@@ -1,0 +1,57 @@
+import { NextResponse } from "next/server";
+import { canWrite, loadExperiment, saveExperiment } from "@/lib/experiment";
+
+export const dynamic = "force-dynamic";
+
+type Body =
+  | { op: "approve" }
+  | { op: "done"; at?: string }
+  | { op: "undo-done" }
+  | { op: "household"; monthKwh: number; monthKwhSource: string; tariff: "seb-d" | "tnb-2025"; notes: string }
+  | { op: "confirm-appliance"; text: string }
+  | { op: "note"; text: string };
+
+export async function POST(req: Request) {
+  if (!canWrite()) return NextResponse.json({ error: "This public demo is read-only. Run JimatProof locally to run your own experiment." }, { status: 403 });
+  const body = (await req.json()) as Body;
+  const exp = loadExperiment();
+  const now = new Date().toISOString();
+  switch (body.op) {
+    case "approve":
+      if (!exp.plan) return NextResponse.json({ error: "No plan to approve." }, { status: 400 });
+      exp.plan.approvedAt = now;
+      exp.log.push({ at: now, text: "Owner approved the plan." });
+      break;
+    case "done": {
+      if (!exp.plan?.approvedAt) return NextResponse.json({ error: "Approve the plan first." }, { status: 400 });
+      const at = body.at && !Number.isNaN(Date.parse(body.at)) ? new Date(body.at).toISOString() : now;
+      exp.plan.doneAt = at;
+      exp.log.push({ at: now, text: `Owner made the change (${at}).` });
+      break;
+    }
+    case "undo-done":
+      if (exp.plan) exp.plan.doneAt = undefined;
+      exp.log.push({ at: now, text: "Owner undid 'change made'." });
+      break;
+    case "household":
+      exp.household = {
+        tariff: body.tariff === "tnb-2025" ? "tnb-2025" : "seb-d",
+        monthKwh: Math.max(1, Math.min(5000, Number(body.monthKwh) || 300)),
+        monthKwhSource: String(body.monthKwhSource || "").slice(0, 200),
+        notes: String(body.notes || "").slice(0, 600),
+      };
+      exp.log.push({ at: now, text: "Owner updated household details." });
+      break;
+    case "confirm-appliance":
+      exp.applianceConfirmed = String(body.text || "").slice(0, 120) || null;
+      exp.log.push({ at: now, text: `Owner confirmed the appliance: ${exp.applianceConfirmed}.` });
+      break;
+    case "note":
+      exp.log.push({ at: now, text: String(body.text || "").slice(0, 300) });
+      break;
+    default:
+      return NextResponse.json({ error: "unknown op" }, { status: 400 });
+  }
+  saveExperiment(exp);
+  return NextResponse.json({ ok: true });
+}

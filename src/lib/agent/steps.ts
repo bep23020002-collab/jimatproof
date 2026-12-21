@@ -1,0 +1,364 @@
+// The agent's four LLM decisions, each with a deterministic fallback.
+//   identify  – what appliance is this, from its power signature?
+//   label     – read the appliance's rating label photo; does it match the meter?
+//   plan      – pick ONE change that fits the owner's routine (tool-using loop)
+//   explain   – why did each day after the change pass or fail?
+// Numbers always come from code; the number guard rejects any figure the model made up.
+
+import { WINDOWS } from "../days";
+import type { MvResult } from "../mv";
+import { USE_METRIC, type UseMetric, type UseResult } from "../mvUses";
+import { round } from "../readings";
+import { type Facts, type SavingEstimate, estimateSaving } from "./facts";
+import { type ToolCallTrace, geminiConfigured, runAgent } from "./gemini";
+import { allowedNumbers, checkObject } from "./guard";
+
+export type Source = "gemini" | "template" | "template-guard";
+
+export interface StepResult<T> {
+  output: T;
+  source: Source;
+  model?: string;
+  trace?: ToolCallTrace[];
+  /** Why the template was used, if it was. */
+  fallbackReason?: string;
+  at: string;
+}
+
+const SYSTEM = `You are JimatProof, an energy agent for a household in Sarawak, Malaysia.
+You work from summaries of a real GridGuard power meter. Rules:
+- Never compute money or energy yourself. Use tools or the numbers given. Quote numbers exactly as given.
+- Be concrete and brief. Plain English a student or parent understands.
+- Respect the owner's comfort and safety. Suggest ONE change at a time. Never suggest unplugging fridges, routers or medical devices.
+- Say when you are unsure.`;
+
+async function withFallback<T>(
+  facts: unknown,
+  llm: () => Promise<{ answer: T; trace?: ToolCallTrace[]; model: string }>,
+  template: () => T,
+): Promise<StepResult<T>> {
+  const at = new Date().toISOString();
+  if (!geminiConfigured()) return { output: template(), source: "template", fallbackReason: "No Gemini API key on this server.", at };
+  try {
+    const { answer, trace, model } = await llm();
+    const g = checkObject(answer, allowedNumbers({ facts, trace }));
+    if (!g.ok)
+      return { output: template(), source: "template-guard", model, trace, fallbackReason: `Number guard rejected figures not in the facts: ${g.unknown.join(", ")}`, at };
+    return { output: answer, source: "gemini", model, trace, at };
+  } catch (e) {
+    return { output: template(), source: "template", fallbackReason: `Gemini call failed: ${e instanceof Error ? e.message : String(e)}`, at };
+  }
+}
+
+// ---------------- identify ----------------
+
+export interface Identification {
+  appliance: string;
+  confidence: "high" | "medium" | "low";
+  evidence: string[];
+  questionForOwner: string;
+}
+
+const IDENTIFY_SCHEMA = {
+  type: "object",
+  properties: {
+    appliance: { type: "string" },
+    confidence: { type: "string", enum: ["high", "medium", "low"] },
+    evidence: { type: "array", items: { type: "string" } },
+    questionForOwner: { type: "string" },
+  },
+  required: ["appliance", "confidence", "evidence", "questionForOwner"],
+};
+
+export function identify(facts: Facts): Promise<StepResult<Identification>> {
+  const s = facts.signature;
+  const blocks = ["00–03", "03–06", "06–09", "09–12", "12–15", "15–18", "18–21", "21–24"];
+  const sig = { ...s, hourShareLabels: blocks };
+  return withFallback(
+    sig,
+    () =>
+      runAgent<Identification>({
+        system: SYSTEM,
+        prompt: `This is the power signature of the one large load on meter "${facts.meterName}" (a single circuit in a Sarawak home).
+Signature (watts above standby, run and pause lengths in minutes, share of running time per local 3-hour block):
+${JSON.stringify(sig)}
+What appliance is it most likely to be? Give 2–4 short evidence points that cite the signature numbers, a confidence, and one question the owner can answer to confirm.`,
+        schema: IDENTIFY_SCHEMA,
+      }),
+    () => ({
+      appliance: s.stepW >= 600 && s.medianPauseMin > 0 && s.medianPauseMin <= 20 ? "Air conditioner (about 1 HP)" : "Large resistive or motor load",
+      confidence: s.medianPauseMin > 0 ? "medium" : "low",
+      evidence: [
+        `Draws about ${s.stepW} W above standby while running (most runs ${s.stepP10W}–${s.stepP90W} W).`,
+        `Runs last about ${s.medianRunMin} min with ${s.medianPauseMin} min pauses, like a thermostat cycling.`,
+        `Ran ${s.totalOnHours} h over ${s.days} days.`,
+      ],
+      questionForOwner: "Is this circuit your air conditioner? What is the rated power on its label?",
+    }),
+  );
+}
+
+// ---------------- label photo ----------------
+
+export interface LabelReading {
+  found: boolean;
+  ratedInputW: number | null;
+  ratedCurrentA: number | null;
+  ratedVoltageV: number | null;
+  coolingCapacity: string | null;
+  model: string | null;
+  notes: string;
+}
+
+export interface LabelCheck {
+  label: LabelReading;
+  /** Measured typical running power (from the meter) vs the label, deterministic. */
+  measuredW: number;
+  expectedW: number | null;
+  differencePct: number | null;
+  verdict: "match" | "mismatch" | "unknown";
+}
+
+const LABEL_SCHEMA = {
+  type: "object",
+  properties: {
+    found: { type: "boolean" },
+    ratedInputW: { type: "number", nullable: true },
+    ratedCurrentA: { type: "number", nullable: true },
+    ratedVoltageV: { type: "number", nullable: true },
+    coolingCapacity: { type: "string", nullable: true },
+    model: { type: "string", nullable: true },
+    notes: { type: "string" },
+  },
+  required: ["found", "ratedInputW", "ratedCurrentA", "ratedVoltageV", "coolingCapacity", "model", "notes"],
+};
+
+export async function readLabel(facts: Facts, image: { mimeType: string; data: string }): Promise<StepResult<LabelCheck>> {
+  const at = new Date().toISOString();
+  const measuredW = facts.signature.stepW;
+  if (!geminiConfigured())
+    return {
+      output: { label: { found: false, ratedInputW: null, ratedCurrentA: null, ratedVoltageV: null, coolingCapacity: null, model: null, notes: "Needs Gemini to read the photo." }, measuredW, expectedW: null, differencePct: null, verdict: "unknown" },
+      source: "template",
+      fallbackReason: "No Gemini API key on this server.",
+      at,
+    };
+  try {
+    const { answer, model } = await runAgent<LabelReading>({
+      system: "You read appliance rating labels. Copy values exactly as printed; use null when a value is not visible. For air conditioners, ratedInputW is the COOLING rated input power in watts.",
+      prompt: "Read this rating label. Return the cooling rated input power (W), rated current (A), voltage (V), cooling capacity as printed (e.g. '9000 Btu/h' or '2.64 kW'), and the model name.",
+      images: [image],
+      schema: LABEL_SCHEMA,
+    });
+    // Deterministic comparison: watts from the label, or V × A × typical power factor if only current is printed.
+    let expectedW = answer.ratedInputW ?? null;
+    let how = "";
+    if (expectedW === null && answer.ratedCurrentA) {
+      expectedW = round((answer.ratedVoltageV ?? 230) * answer.ratedCurrentA * 0.9, 0);
+      how = " (estimated from rated current × voltage × 0.9 power factor)";
+    }
+    const differencePct = expectedW ? round(((measuredW - expectedW) / expectedW) * 100, 1) : null;
+    const verdict = differencePct === null ? "unknown" : Math.abs(differencePct) <= 20 ? "match" : "mismatch";
+    return {
+      output: { label: { ...answer, notes: answer.notes + how }, measuredW, expectedW, differencePct, verdict },
+      source: "gemini",
+      model,
+      at,
+    };
+  } catch (e) {
+    return {
+      output: { label: { found: false, ratedInputW: null, ratedCurrentA: null, ratedVoltageV: null, coolingCapacity: null, model: null, notes: "Could not read the photo." }, measuredW, expectedW: null, differencePct: null, verdict: "unknown" },
+      source: "template",
+      fallbackReason: `Gemini call failed: ${e instanceof Error ? e.message : String(e)}`,
+      at,
+    };
+  }
+}
+
+// ---------------- plan ----------------
+
+export interface Plan {
+  action: string;
+  why: string;
+  windowId: string;
+  metric: UseMetric;
+  reductionPct: number;
+  howToVerify: string;
+  daysNeeded: number;
+  risks: string;
+}
+
+export interface PlanWithNumbers extends Plan {
+  /** Recomputed by code from the chosen window/metric/reduction — the model's own numbers are not used. */
+  estimate: SavingEstimate;
+}
+
+const METRICS: UseMetric[] = ["avgW", "minutes", "kwh"];
+
+const PLAN_SCHEMA = {
+  type: "object",
+  properties: {
+    action: { type: "string" },
+    why: { type: "string" },
+    windowId: { type: "string", enum: WINDOWS.map((w) => w.id) },
+    metric: { type: "string", enum: METRICS },
+    reductionPct: { type: "number" },
+    howToVerify: { type: "string" },
+    daysNeeded: { type: "integer" },
+    risks: { type: "string" },
+  },
+  required: ["action", "why", "windowId", "metric", "reductionPct", "howToVerify", "daysNeeded", "risks"],
+};
+
+export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
+  const tools = [
+    {
+      decl: {
+        name: "get_window_averages",
+        description: "Per time window: average appliance kWh and running hours per normal day, and the median use (average watts while in use, minutes, kWh).",
+        parameters: { type: "object", properties: {} },
+      },
+      run: () => ({ windows: WINDOWS.map((w) => ({ id: w.id, label: w.label, perDay: facts.averages[w.id], perUse: facts.useMedians[w.id] })) }),
+    },
+    {
+      decl: {
+        name: "list_uses",
+        description: "Every use of the appliance: local start/end, minutes, kWh, average watts while in use, outdoor °C and rain during it.",
+        parameters: { type: "object", properties: {} },
+      },
+      run: () => ({ uses: facts.uses }),
+    },
+    {
+      decl: {
+        name: "estimate_saving",
+        description:
+          "Deterministic estimate of a change: per-use value before/after and what it is worth on the household's real tariff (whole bill before vs after, including band edges). Call it for every option you consider.",
+        parameters: {
+          type: "object",
+          properties: {
+            windowId: { type: "string", enum: WINDOWS.map((w) => w.id) },
+            metric: {
+              type: "string",
+              enum: METRICS,
+              description: "How the meter will check it: avgW = average power while in use (for a higher temperature setting), minutes = length of each use (for a timer), kwh = energy per use.",
+            },
+            reductionPct: { type: "number", description: "Expected reduction, percent (0–100). Be modest." },
+          },
+          required: ["windowId", "metric", "reductionPct"],
+        },
+      },
+      run: (a: Record<string, unknown>) => estimateSaving(facts, String(a.windowId), toMetric(a.metric), Number(a.reductionPct)),
+    },
+    {
+      decl: {
+        name: "get_bill",
+        description: "The household's monthly bill on its tariff, average price per kWh, band rules, and how many kWh less would move the whole bill to a cheaper band.",
+        parameters: { type: "object", properties: {} },
+      },
+      run: () => ({ household: facts.household, billing: facts.billing }),
+    },
+  ];
+  const template = (): Plan => {
+    const best = [...WINDOWS.filter((w) => w.id !== "all")].sort((a, b) => facts.averages[b.id].applianceKwh - facts.averages[a.id].applianceKwh)[0];
+    return {
+      action: `In ${best.label.toLowerCase()}, set the air conditioner 2 °C warmer than usual and use the fan with it.`,
+      why: `${best.label} is when it uses the most energy on normal days.`,
+      windowId: best.id,
+      metric: "avgW",
+      reductionPct: 15,
+      howToVerify: `Each use in ${best.label.toLowerCase()} after the change is compared with normal uses at the same outdoor temperature (${USE_METRIC.avgW.label}).`,
+      daysNeeded: 2,
+      risks: "Hot or rainy days change aircon use on their own; one good day is not proof.",
+    };
+  };
+  const res = await withFallback(
+    facts,
+    () =>
+      runAgent<Plan>({
+        system: SYSTEM,
+        prompt: `Owner's notes about their routine and limits: "${facts.household.notes || "none given"}".
+Find the ONE change to how they use this appliance that is most likely to cut their bill without hurting their comfort, and that the meter can verify within 2–3 days.
+Use the tools: look at the window averages and the uses (note the outdoor temperatures), check the bill, and call estimate_saving for at least two different options before choosing.
+Choose the metric that matches the change (avgW for a temperature setting, minutes for a timer). Pick a modest reductionPct. In "why", cite numbers the tools returned.`,
+        tools,
+        schema: PLAN_SCHEMA,
+      }),
+    template,
+  );
+  const p = res.output;
+  const windowId = WINDOWS.some((w) => w.id === p.windowId) ? p.windowId : "all";
+  const metric = toMetric(p.metric);
+  const reductionPct = Math.max(5, Math.min(60, Number(p.reductionPct) || 15));
+  return { ...res, output: { ...p, windowId, metric, reductionPct, estimate: estimateSaving(facts, windowId, metric, reductionPct) } };
+}
+
+function toMetric(v: unknown): UseMetric {
+  return v === "minutes" || v === "kwh" ? v : "avgW";
+}
+
+// ---------------- explain ----------------
+
+export interface Explanation {
+  headline: string;
+  perUse: { use: string; explanation: string }[];
+  nextStep: string;
+}
+
+const EXPLAIN_SCHEMA = {
+  type: "object",
+  properties: {
+    headline: { type: "string" },
+    perUse: { type: "array", items: { type: "object", properties: { use: { type: "string" }, explanation: { type: "string" } }, required: ["use", "explanation"] } },
+    nextStep: { type: "string" },
+  },
+  required: ["headline", "perUse", "nextStep"],
+};
+
+const fmtUse = (t: number) => new Date(t + 8 * 3_600_000).toISOString().slice(0, 16).replace("T", " ");
+
+export function explain(facts: Facts, planText: string, r: UseResult, daily: MvResult | null): Promise<StepResult<Explanation>> {
+  const after = r.rows.filter((x) => x.side === "after").map((x) => ({ use: fmtUse(x.start), minutes: x.minutes, kwh: x.kwh, avgW: x.avgW, tempC: x.tempC, rainMm: x.rainMm, adjusted: x.adjusted, lowerThanNormal: x.lower }));
+  const context = {
+    plan: planText,
+    window: r.plan.windowLabel,
+    metric: r.plan.metricLabel,
+    verdict: r.overall,
+    medianBefore: r.medianBefore,
+    medianAfter: r.medianAfter,
+    changePct: r.changePct,
+    p: r.test?.p ?? null,
+    weatherAdjusted: r.weatherAdjusted,
+    weatherModel: r.weatherModel,
+    usesAfter: after,
+    dailyTotals: daily ? { baselineMean: daily.baseline.mean, reportingMean: daily.reporting.mean, days: daily.reporting.days.map((d) => ({ day: d.day, value: d.value })) } : null,
+    notes: r.notes,
+  };
+  return withFallback(
+    context,
+    () =>
+      runAgent<Explanation>({
+        system: SYSTEM,
+        prompt: `The owner made this change: "${planText}". Here is the per-use verification (computed by code — do not change the verdict), with outdoor weather:
+${JSON.stringify(context)}
+Write a one-line honest headline that states the verdict, one short explanation per use after the change (cite its numbers, temperature or rain if relevant, and whether it was lower than normal), and one next step. If it did not work, say so plainly.`,
+        schema: EXPLAIN_SCHEMA,
+      }),
+    () => ({
+      headline:
+        r.overall === "verified"
+          ? `Verified: ${r.plan.metricLabel} is ${Math.abs(r.changePct ?? 0)}% lower after the change (p = ${r.test?.p}).`
+          : r.overall === "likely"
+            ? `Likely: ${Math.abs(r.changePct ?? 0)}% lower so far, but not yet proven (p = ${r.test?.p}).`
+            : r.overall === "waiting"
+              ? "Waiting for more uses after the change."
+              : r.overall === "inconclusive"
+                ? "Not enough normal uses yet to judge."
+                : `Not verified: uses after the change are not clearly lower${r.changePct !== null ? ` (${r.changePct}%)` : ""}.`,
+      perUse: after.map((u) => ({
+        use: u.use,
+        explanation: `${u.minutes} min, ${u.kwh} kWh, ${u.avgW} W on average${u.tempC !== null ? ` at ${u.tempC} °C outside` : ""}: ${u.lowerThanNormal ? "lower than a normal use" : "not lower than a normal use"}.`,
+      })),
+      nextStep: r.overall === "verified" ? "Keep the habit; the agent keeps checking." : "Keep the change for another day so the meter can tell.",
+    }),
+  );
+}

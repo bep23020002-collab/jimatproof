@@ -1,0 +1,143 @@
+// The facts the agent is allowed to see and quote. Built by deterministic code from
+// the meter readings, the weather and the tariff. Only these summaries are ever sent
+// to Gemini — never the raw readings.
+
+import { type DayStats, WINDOWS, dayStats, windowById } from "../days";
+import { USE_METRIC, type Use, type UseMetric, inWindow, toUses } from "../mvUses";
+import { type Reading, localHour, mean, round } from "../readings";
+import { type Session, type Signature, detectRuns, groupSessions, signature, standbyW } from "../sessions";
+import { median } from "../stats";
+import { type TariffId, bill, savingValue, sebKwhToLowerBand } from "../tariff";
+import type { WeatherData } from "../weather";
+
+export interface HouseholdInfo {
+  tariff: TariffId;
+  /** Whole-house kWh per month, from the owner's latest bill. */
+  monthKwh: number;
+  monthKwhSource: string;
+  /** Free text from the owner: routines and limits the agent must respect. */
+  notes: string;
+}
+
+export interface Facts {
+  meterName: string;
+  place: string;
+  signature: Signature;
+  /** Every use of the appliance, local time, with the outdoor temperature during it. */
+  uses: { start: string; end: string; minutes: number; kwh: number; avgW: number; tempC: number | null; rainMm: number | null }[];
+  /** Median per use in each window (normal days so far). */
+  useMedians: Record<string, { uses: number; avgW: number | null; minutes: number | null; kwh: number | null }>;
+  days: { day: string; windows: Record<string, { applianceKwh: number; onHours: number; coverage: number }> }[];
+  /** Average per day over days with good coverage, per window. */
+  averages: Record<string, { applianceKwh: number; onHours: number; days: number }>;
+  household: HouseholdInfo;
+  billing: {
+    monthBillRm: number;
+    averageSenPerKwh: number;
+    bandNote: string;
+    /** The appliance's share of the monthly bill, estimated from the meter days. */
+    applianceMonthKwh: number;
+    applianceSharePct: number;
+    /** What 1 kWh/day less (30 kWh/month) is worth on this bill. */
+    rmPer30KwhSaved: number;
+    lowerBand: { kwh: number; toSen: number } | null;
+  };
+}
+
+const fmtLocal = (t: number) => new Date(t + 8 * 3_600_000).toISOString().slice(0, 16).replace("T", " ");
+
+export function buildFacts(
+  readings: Reading[],
+  household: HouseholdInfo,
+  weather: WeatherData | null,
+  opts: { meterName?: string; beforeT?: number } = {},
+): { facts: Facts; dayStatsAll: DayStats[]; sessions: Session[]; uses: Use[] } {
+  const runs = detectRuns(readings);
+  const sessions = groupSessions(runs);
+  const uses = toUses(sessions, weather);
+  const sig = signature(readings, runs, sessions, localHour);
+  const stats = dayStats(readings, runs, standbyW(readings));
+  // Normal days only (before any change), so the plan is not based on the change itself.
+  const normalStats = opts.beforeT ? stats.filter((d) => Date.parse(`${d.day}T00:00:00Z`) < opts.beforeT!) : stats;
+  const normalUses = opts.beforeT ? uses.filter((u) => u.end <= opts.beforeT!) : uses;
+  const averages: Facts["averages"] = {};
+  const useMedians: Facts["useMedians"] = {};
+  for (const w of WINDOWS) {
+    const good = normalStats.filter((d) => d.windows[w.id].coverage >= 0.8);
+    averages[w.id] = {
+      applianceKwh: round(mean(good.map((d) => d.windows[w.id].applianceKwh)) || 0, 2),
+      onHours: round(mean(good.map((d) => d.windows[w.id].onHours)) || 0, 2),
+      days: good.length,
+    };
+    const us = normalUses.filter((u) => inWindow(u, w));
+    const med = (f: (u: Use) => number, d: number) => (us.length ? round(median(us.map(f)), d) : null);
+    useMedians[w.id] = { uses: us.length, avgW: med((u) => u.avgW, 0), minutes: med((u) => u.minutes, 0), kwh: med((u) => u.kwh, 2) };
+  }
+  const applianceMonthKwh = round(averages.all.applianceKwh * 30, 1);
+  const b = bill(household.tariff, household.monthKwh);
+  const sv = savingValue(household.tariff, household.monthKwh, 30);
+  const facts: Facts = {
+    meterName: opts.meterName ?? "GridGuard 001",
+    place: weather?.place ?? "Sarawak",
+    signature: sig,
+    uses: uses.map((u) => ({ start: fmtLocal(u.start), end: fmtLocal(u.end), minutes: u.minutes, kwh: u.kwh, avgW: u.avgW, tempC: u.tempC, rainMm: u.rainMm })),
+    useMedians,
+    days: stats.map((d) => ({
+      day: d.day,
+      windows: Object.fromEntries(Object.entries(d.windows).map(([k, v]) => [k, { applianceKwh: v.applianceKwh, onHours: v.onHours, coverage: v.coverage }])),
+    })),
+    averages,
+    household,
+    billing: {
+      monthBillRm: b.totalRm,
+      averageSenPerKwh: b.averageSenPerKwh,
+      bandNote: b.notes[0] ?? "",
+      applianceMonthKwh,
+      applianceSharePct: household.monthKwh > 0 ? round(Math.min(100, (applianceMonthKwh / household.monthKwh) * 100), 0) : 0,
+      rmPer30KwhSaved: sv.savedRm,
+      lowerBand: household.tariff === "seb-d" ? sebKwhToLowerBand(household.monthKwh) : null,
+    },
+  };
+  return { facts, dayStatsAll: stats, sessions, uses };
+}
+
+export interface SavingEstimate {
+  windowLabel: string;
+  metricLabel: string;
+  unit: string;
+  usesSoFar: number;
+  baselinePerUse: number | null;
+  predictedPerUse: number | null;
+  predictedPct: number;
+  baselineKwhPerDay: number;
+  predictedKwhPerDay: number;
+  monthKwh: number;
+  monthRm: number;
+  assumption: string;
+}
+
+/** Deterministic estimate used by the planner tool: never invented by the LLM. */
+export function estimateSaving(facts: Facts, windowId: string, metric: UseMetric, reductionPct: number): SavingEstimate {
+  const w = windowById(windowId);
+  const pct = round(Math.max(0, Math.min(100, Number(reductionPct) || 0)), 0);
+  const m = USE_METRIC[metric];
+  const base = facts.useMedians[windowId]?.[metric] ?? null;
+  const avg = facts.averages[windowId];
+  const predictedKwhPerDay = round((avg.applianceKwh * pct) / 100, 2);
+  const monthKwh = round(predictedKwhPerDay * 30, 1);
+  const v = savingValue(facts.household.tariff, facts.household.monthKwh, monthKwh);
+  return {
+    windowLabel: w.label,
+    metricLabel: m.label,
+    unit: m.unit,
+    usesSoFar: facts.useMedians[windowId]?.uses ?? 0,
+    baselinePerUse: base,
+    predictedPerUse: base === null ? null : round((base * (100 - pct)) / 100, metric === "kwh" ? 2 : 0),
+    predictedPct: pct,
+    baselineKwhPerDay: avg.applianceKwh,
+    predictedKwhPerDay,
+    monthKwh,
+    monthRm: v.savedRm,
+    assumption: `${pct}% less energy in ${w.label.toLowerCase()} than the average normal day (${avg.applianceKwh} kWh over ${avg.days} day(s)), every day for 30 days, valued on the whole bill.`,
+  };
+}

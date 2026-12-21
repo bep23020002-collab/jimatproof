@@ -1,0 +1,27 @@
+{
+  "name": "jimatproof",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An energy agent that proves its savings with a real power meter.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dev:local": "JIMAT_INCLUDE_PRIVATE=1 NEXT_TELEMETRY_DISABLED=1 next dev -p 3210"
+  },
+  "dependencies": {
+    "next": "15.5.31",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "@types/react": "19.1.8",
+    "@types/react-dom": "19.1.6",
+    "typescript": "5.8.3",
+    "vitest": "3.2.4"
+  }
+}

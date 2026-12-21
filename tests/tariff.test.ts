@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { savingValue, sebBand, sebBill, sebKwhToLowerBand, tnbBill } from "@/lib/tariff";
+
+describe("SEB Tariff D", () => {
+  it("charges the whole month at the band rate", () => {
+    expect(sebBand(150).sen).toBe(18);
+    expect(sebBand(151).sen).toBe(22);
+    expect(sebBill(150, { sarawakDiscount: false }).totalRm).toBe(27);
+    expect(sebBill(151, { sarawakDiscount: false }).totalRm).toBe(33.22);
+  });
+  it("matches the published 1,200 kWh example (RM386.88 before the 25% discount)", () => {
+    expect(sebBill(1200, { sarawakDiscount: false }).totalRm).toBe(386.88);
+  });
+  it("applies the minimum charge and the 25% discount", () => {
+    expect(sebBill(10, { sarawakDiscount: false }).totalRm).toBe(5);
+    expect(sebBill(300).totalRm).toBe(56.25); // 300 × 25 sen = 75, minus 25 %
+  });
+  it("values a saving across a band edge correctly", () => {
+    // 310 kWh is in the 27 sen band; saving 12 kWh drops all 298 kWh to 25 sen.
+    const v = savingValue("seb-d", 310, 12, { sarawakDiscount: false });
+    expect(v.crossesBand).toBe(true);
+    expect(v.savedRm).toBe(r(310 * 0.27 - 298 * 0.25));
+    // RM9.20 for 12 kWh: each saved kWh is worth ~3× the 25–27 sen unit price.
+    expect(v.effectiveSenPerSavedKwh).toBe(76.67);
+    expect(sebKwhToLowerBand(310)).toEqual({ kwh: 10, toSen: 25 });
+    expect(sebKwhToLowerBand(120)).toBeNull();
+  });
+});
+
+describe("TNB 2025", () => {
+  it("matches the published 1,200 kWh April 2026 example (RM567.95)", () => {
+    expect(tnbBill(1200, { afaSen: -0.47, tnbProtectionKwh: 600 }).totalRm).toBe(567.95);
+  });
+  it("waives AFA, retail and SST under the protection limit", () => {
+    const b = tnbBill(400, { afaSen: 3.79, tnbProtectionKwh: 600 });
+    // 400 × (27.03 + 4.55 + 12.85 − 17) sen = 109.72; KWTBB 1.6 % = 1.76
+    expect(b.totalRm).toBe(111.48);
+  });
+});
+
+function r(v: number) {
+  return Math.round(v * 100) / 100;
+}

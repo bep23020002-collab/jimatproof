@@ -1,0 +1,659 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import type { ToolCallTrace } from "@/lib/agent/gemini";
+import type { StepResult } from "@/lib/agent/steps";
+import { WINDOWS, windowById } from "@/lib/days";
+import { savingValue } from "@/lib/tariff";
+import type { AppState } from "@/lib/state";
+import { DayChart, DayStrip, type Phase, STRIP_TICKS, UseScatter } from "./charts";
+
+const VERDICT_TEXT = {
+  verified: "Verified.",
+  likely: "Likely, not proven yet.",
+  not_verified: "Not verified.",
+  waiting: "Waiting for uses after the change.",
+  inconclusive: "Not enough normal uses to judge.",
+} as const;
+
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fmtDay(day: string) {
+  const d = new Date(`${day}T00:00:00Z`);
+  return `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
+}
+function fmtTime(iso?: string) {
+  if (!iso) return "";
+  const d = new Date(Date.parse(iso) + 8 * 3_600_000);
+  return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} MYT`;
+}
+const rm = (v: number) => `RM${v.toFixed(2)}`;
+
+export default function Dashboard({ state }: { state: AppState }) {
+  const router = useRouter();
+  const { facts, experiment: exp, mv, series, dayStats } = state;
+  const [sel, setSel] = useState(series.length ? series[series.length - 1].day : "");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const plan = exp.plan;
+  const win = plan ? windowById(plan.output.windowId) : null;
+
+  async function post(url: string, body: unknown, label: string) {
+    setBusy(label);
+    setError(null);
+    try {
+      const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function uploadLabel(file: File) {
+    setBusy("label");
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append("photo", file);
+      const res = await fetch("/api/label", { method: "POST", body: fd });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const phaseOf = (day: string): Phase => {
+    if (!state.actionDay) return "before";
+    if (day === state.transitionDay) return "transition";
+    return day >= state.actionDay ? "after" : "before";
+  };
+  const windowMinutes = win ? { from: (win.fromHour - 8) * 60, to: (win.toHour - 8) * 60 } : undefined;
+  const selSeries = series.find((s) => s.day === sel);
+  const selStats = dayStats.find((d) => d.day === sel);
+
+  // Money for the measured result: deterministic, on the household's tariff. A projection, labelled as one.
+  const mvUse = state.mvUse;
+  const measured = useMemo(() => {
+    if (!mvUse || mvUse.changePct === null || mvUse.changePct >= 0 || mvUse.overall === "not_verified") return null;
+    const baseKwhPerDay = facts.averages[mvUse.plan.windowId]?.applianceKwh ?? 0;
+    const kwhPerDay = (baseKwhPerDay * Math.abs(mvUse.changePct)) / 100;
+    const month = kwhPerDay * 30;
+    return { baseKwhPerDay, kwhPerDay, month, value: savingValue(exp.household.tariff, exp.household.monthKwh, month) };
+  }, [mvUse, facts.averages, exp.household]);
+
+  const verdict = (() => {
+    if (!plan) return { cls: "wait", tag: "Measuring", big: `Learning the normal pattern: ${dayStats.length} meter day${dayStats.length === 1 ? "" : "s"} recorded`, sub: "The agent proposes one change once it has seen normal days. Nothing changes without your approval." };
+    if (!plan.approvedAt) return { cls: "wait", tag: "Proposed", big: plan.output.action, sub: "Waiting for the owner's approval." };
+    if (!plan.doneAt) return { cls: "wait", tag: "Approved", big: plan.output.action, sub: "Approved. The meter starts checking once the owner says the change is made." };
+    if (!mvUse) return { cls: "wait", tag: "Checking", big: "Checking…", sub: "" };
+    const pct = mvUse.changePct === null ? "" : `${Math.abs(mvUse.changePct)}%`;
+    const map = {
+      verified: { cls: "ok", tag: "Verified", big: `${pct} less ${mvUse.plan.metricLabel}${measured ? ` ≈ ${rm(measured.value.savedRm)} a month` : ""}` },
+      likely: { cls: "part", tag: "Likely", big: `${pct} less so far — not proven yet` },
+      not_verified: { cls: "bad", tag: "Not verified", big: "No clear saving on the meter" },
+      waiting: { cls: "wait", tag: "Waiting", big: "Waiting for uses after the change" },
+      inconclusive: { cls: "wait", tag: "Not enough data", big: "Need more normal uses to judge" },
+    } as const;
+    const m = map[mvUse.overall];
+    return { ...m, sub: `${plan.output.action} · ${mvUse.rows.filter((r) => r.side === "after").length} use(s) after, ${mvUse.rows.filter((r) => r.side === "before").length} normal use(s) before, in ${mvUse.plan.windowLabel.toLowerCase()}` };
+  })();
+
+  return (
+    <>
+      <header className="top">
+        <div className="wrap">
+          <div className="brand">
+            <b>JimatProof</b>
+            <span>energy tips are cheap — proof isn&apos;t</span>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <span className="badge">
+              <span className="dot" /> Real readings · {facts.meterName} · Sarawak
+            </span>
+            <span className="badge">{state.gemini.configured ? `AI: ${state.gemini.model}` : "AI offline: templates"}</span>
+          </div>
+        </div>
+      </header>
+
+      <main className="wrap">
+        <div className="hero">
+          <h1>An energy agent that suggests one change — then proves, with your own meter, whether it saved money.</h1>
+          <p>
+            JimatProof reads a real GridGuard power meter on an air-conditioner circuit in a Sarawak home. It identifies the appliance, prices it on the
+            real SEB tariff, proposes one change that fits the household, waits for approval, and then verifies the result day by day against normal days.
+            When it did not work, it says so.
+          </p>
+        </div>
+
+        <div className="verdict">
+          <span className={`tag ${verdict.cls}`}>{verdict.tag}</span>
+          <span className="big">{verdict.big}</span>
+          <span className="sub">{verdict.sub}</span>
+        </div>
+        {error && <p className="err">{error}</p>}
+
+        <section className="block">
+          <h2>What the meter saw, day by day (08:00 → 08:00)</h2>
+          <div className="card">
+            <div className="axis">
+              <span />
+              <span className="ticks">
+                {STRIP_TICKS.map((t, i) => (
+                  <span key={i}>{t}</span>
+                ))}
+              </span>
+              <span style={{ textAlign: "right" }}>{win ? win.label.split(" (")[0] : "Whole day"}</span>
+            </div>
+            <div className="strips">
+              {series.map((s) => {
+                const st = dayStats.find((d) => d.day === s.day)!;
+                const w = st.windows[win?.id ?? "all"];
+                const ph = phaseOf(s.day);
+                return (
+                  <button key={s.day} className={`strip ${sel === s.day ? "sel" : ""}`} onClick={() => setSel(s.day)}>
+                    <span className="d">
+                      {fmtDay(s.day)}
+                      <small>{ph === "after" ? "after the change" : ph === "transition" ? "change made today" : "normal day"}</small>
+                    </span>
+                    <DayStrip s={s} phase={ph} window={windowMinutes} />
+                    <span className="n">
+                      {w.applianceKwh.toFixed(2)} kWh · {w.onHours.toFixed(1)} h<small>{Math.round(w.coverage * 100)}% of readings present</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="legend">
+              <span><i style={{ background: "var(--before)" }} />air conditioner running, normal days</span>
+              <span><i style={{ background: "var(--after)" }} />running, after the change</span>
+              {win && <span><i style={{ background: "var(--accent-soft)" }} />measured window</span>}
+              <span><i style={{ background: "var(--line)" }} />no readings (meter offline)</span>
+            </div>
+            {selSeries && (
+              <div style={{ marginTop: 14 }}>
+                <div className="muted" style={{ fontSize: 13, marginBottom: 4 }}>
+                  {fmtDay(sel)} — power every 2 minutes ·{" "}
+                  <a href={`/data/${sel}`}>download the raw readings (CSV)</a>
+                  {!state.files.find((f) => f.day === sel)?.published && " (private local file)"}
+                </div>
+                <DayChart s={selSeries} />
+                {selStats && (
+                  <table className="t">
+                    <thead>
+                      <tr>
+                        <th>Window</th>
+                        <th className="r">Appliance kWh</th>
+                        <th className="r">Hours running</th>
+                        <th className="r">Readings present</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {WINDOWS.map((w) => (
+                        <tr key={w.id}>
+                          <td>{w.label}</td>
+                          <td className="r">{selStats.windows[w.id].applianceKwh.toFixed(2)}</td>
+                          <td className="r">{selStats.windows[w.id].onHours.toFixed(2)}</td>
+                          <td className="r">{Math.round(selStats.windows[w.id].coverage * 100)}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="block">
+          <h2>The agent</h2>
+          <div className="steps">
+            {/* 1. Identify */}
+            <Step n={1} done={Boolean(exp.identify)} title="Identify the appliance from its power signature">
+              {exp.identify ? (
+                <>
+                  <p>
+                    <b>{exp.identify.output.appliance}</b> · confidence {exp.identify.output.confidence}
+                  </p>
+                  <ul>
+                    {exp.identify.output.evidence.map((e, i) => (
+                      <li key={i}>{e}</li>
+                    ))}
+                  </ul>
+                  <p className="muted">Question for the owner: {exp.identify.output.questionForOwner}</p>
+                  <Source r={exp.identify} />
+                </>
+              ) : (
+                <p>The agent looks at the step size, run lengths, thermostat pauses and time of day — not the raw readings.</p>
+              )}
+              <details className="math">
+                <summary>Show the signature the agent sees</summary>
+                <pre>{JSON.stringify(facts.signature, null, 2)}</pre>
+              </details>
+              <p>
+                Owner says: <b>{exp.applianceConfirmed ?? "not confirmed yet"}</b>
+              </p>
+              {exp.label ? (
+                <div className="card" style={{ marginTop: 8 }}>
+                  <b>Rating label check</b>{" "}
+                  <span className={exp.label.output.verdict === "match" ? "ok-t" : exp.label.output.verdict === "mismatch" ? "bad-t" : "muted"}>
+                    {exp.label.output.verdict === "match" ? "✓ matches the meter" : exp.label.output.verdict === "mismatch" ? "✗ does not match" : "could not compare"}
+                  </span>
+                  <p className="mono">
+                    Label: {exp.label.output.label.ratedInputW ?? "?"} W rated input, {exp.label.output.label.ratedCurrentA ?? "?"} A,{" "}
+                    {exp.label.output.label.coolingCapacity ?? "capacity n/a"} · Meter: {exp.label.output.measuredW} W while running
+                    {exp.label.output.differencePct !== null ? ` (${exp.label.output.differencePct > 0 ? "+" : ""}${exp.label.output.differencePct}%)` : ""}
+                  </p>
+                  <p className="muted">{exp.label.output.label.notes}</p>
+                  <Source r={exp.label} />
+                </div>
+              ) : null}
+              {state.writable && (
+                <div className="btns">
+                  <button className="btn" disabled={!!busy} onClick={() => post("/api/agent", { step: "identify" }, "identify")}>
+                    {busy === "identify" ? "Thinking…" : exp.identify ? "Identify again" : "Identify the appliance"}
+                  </button>
+                  <button
+                    className="btn"
+                    disabled={!!busy}
+                    onClick={() => {
+                      const t = window.prompt("What is the appliance on this meter?", exp.applianceConfirmed ?? "Air conditioner");
+                      if (t !== null) post("/api/experiment", { op: "confirm-appliance", text: t }, "confirm");
+                    }}
+                  >
+                    Confirm appliance
+                  </button>
+                  <label className="btn">
+                    {busy === "label" ? "Reading label…" : "Upload rating-label photo"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => e.target.files?.[0] && uploadLabel(e.target.files[0])} />
+                  </label>
+                </div>
+              )}
+            </Step>
+
+            {/* 2. Price */}
+            <Step n={2} done title="Price it on the real tariff">
+              <div className="grid2">
+                <div>
+                  <div className="kpi">
+                    {facts.billing.applianceMonthKwh} kWh/month
+                    <small>
+                      air conditioner, at the average of the normal days so far ({facts.averages.all.days} full day{facts.averages.all.days === 1 ? "" : "s"})
+                    </small>
+                  </div>
+                </div>
+                <div>
+                  <div className="kpi">
+                    {rm(facts.billing.rmPer30KwhSaved)}
+                    <small>what 1 kWh less per day (30 kWh/month) is worth on this bill</small>
+                  </div>
+                </div>
+              </div>
+              <p>
+                Household: {exp.household.monthKwh} kWh/month on {exp.household.tariff === "seb-d" ? "SEB Tariff D (Sarawak)" : "TNB 2025 (Peninsular)"} —{" "}
+                <span className="muted">{exp.household.monthKwhSource}</span>. Bill ≈ {rm(facts.billing.monthBillRm)} ({facts.billing.averageSenPerKwh} sen/kWh on average).
+              </p>
+              {facts.billing.lowerBand && (
+                <p>
+                  <b>Band edge:</b> SEB charges the <i>whole</i> month at one band rate. {facts.billing.lowerBand.kwh} kWh less this month would move every unit
+                  down to {facts.billing.lowerBand.toSen} sen.
+                </p>
+              )}
+              <details className="math">
+                <summary>Show the math</summary>
+                <pre>{facts.billing.bandNote}</pre>
+                <BillLines tariff={exp.household.tariff} monthKwh={exp.household.monthKwh} />
+              </details>
+            </Step>
+
+            {/* 3. Propose */}
+            <Step n={3} done={Boolean(plan)} title="Propose one change that fits the household">
+              {plan ? (
+                <>
+                  <p>
+                    <b>{plan.output.action}</b>
+                  </p>
+                  <p>{plan.output.why}</p>
+                  <div className="grid2">
+                    <div className="kpi">
+                      {plan.output.estimate.predictedPerUse ?? "—"} {plan.output.estimate.unit}
+                      <small>
+                        predicted {plan.output.estimate.metricLabel} (normal: {plan.output.estimate.baselinePerUse ?? "—"} {plan.output.estimate.unit} over{" "}
+                        {plan.output.estimate.usesSoFar} uses), {plan.output.estimate.predictedPct}% less
+                      </small>
+                    </div>
+                    <div className="kpi">
+                      ≈ {rm(plan.output.estimate.monthRm)}/month
+                      <small>
+                        projection: {plan.output.estimate.predictedKwhPerDay} kWh/day × 30 on the whole bill — not a measurement
+                      </small>
+                    </div>
+                  </div>
+                  <p className="muted">Assumption: {plan.output.estimate.assumption}</p>
+                  <p>How it will be checked: {plan.output.howToVerify}</p>
+                  <p className="muted">Risks: {plan.output.risks}</p>
+                  <Source r={plan} />
+                </>
+              ) : (
+                <p>The agent compares options with deterministic tools (window averages, sessions, the bill) and picks one change. It cannot invent numbers.</p>
+              )}
+              {state.writable && (
+                <div className="btns">
+                  <button className="btn" disabled={!!busy || (!!plan?.doneAt)} onClick={() => post("/api/agent", { step: "plan" }, "plan")}>
+                    {busy === "plan" ? "Comparing options…" : plan ? "Ask for a different plan" : "Ask the agent for a plan"}
+                  </button>
+                </div>
+              )}
+            </Step>
+
+            {/* 4. Approve */}
+            <Step n={4} done={Boolean(plan?.approvedAt)} title="Owner approves (nothing happens without it)">
+              {plan?.approvedAt ? <p>Approved {fmtTime(plan.approvedAt)}.</p> : <p>The owner reads the plan and approves it, or asks for another.</p>}
+              {state.writable && plan && !plan.approvedAt && (
+                <div className="btns">
+                  <button className="btn primary" disabled={!!busy} onClick={() => post("/api/experiment", { op: "approve" }, "approve")}>
+                    Approve this plan
+                  </button>
+                </div>
+              )}
+            </Step>
+
+            {/* 5. Change */}
+            <Step n={5} done={Boolean(plan?.doneAt)} title="Owner makes the change">
+              {plan?.doneAt ? (
+                <p>
+                  Change made {fmtTime(plan.doneAt)}. First full day measured: <b>{state.actionDay ? fmtDay(state.actionDay) : "—"}</b>
+                  {state.transitionDay ? ` (${fmtDay(state.transitionDay)} is left out: the change was made part-way through the window).` : "."}
+                </p>
+              ) : (
+                <p>The relay on this meter is not used: the owner changes the setting on the air conditioner and presses the button.</p>
+              )}
+              {state.writable && plan?.approvedAt && (
+                <div className="btns">
+                  {!plan.doneAt ? (
+                    <button className="btn primary" disabled={!!busy} onClick={() => post("/api/experiment", { op: "done" }, "done")}>
+                      I made the change now
+                    </button>
+                  ) : (
+                    <button className="btn" disabled={!!busy} onClick={() => post("/api/experiment", { op: "undo-done" }, "undo")}>
+                      Undo
+                    </button>
+                  )}
+                </div>
+              )}
+            </Step>
+
+            {/* 6. Verify */}
+            <Step n={6} done={mvUse?.overall === "verified"} title="Verify with the meter, use by use">
+              {mvUse ? (
+                <>
+                  <p>
+                    <b>{VERDICT_TEXT[mvUse.overall]}</b>{" "}
+                    {mvUse.changePct !== null && (
+                      <span className={mvUse.changePct < 0 ? "ok-t" : "bad-t"}>
+                        {mvUse.changePct > 0 ? "+" : ""}
+                        {mvUse.changePct}% {mvUse.plan.metricLabel}
+                      </span>
+                    )}
+                    {mvUse.test && <span className="muted"> · p = {mvUse.test.p}</span>}
+                  </p>
+                  <UseScatter result={mvUse} />
+                  <table className="t">
+                    <thead>
+                      <tr>
+                        <th>Use</th>
+                        <th>Side</th>
+                        <th className="r">Minutes</th>
+                        <th className="r">kWh</th>
+                        <th className="r">Avg W</th>
+                        <th className="r">Outside</th>
+                        <th className="r">vs normal</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {mvUse.rows.map((u) => (
+                        <tr key={u.id}>
+                          <td>{fmtTime(new Date(u.start).toISOString()).replace(" MYT", "")}</td>
+                          <td className={u.side === "after" ? "" : "muted"}>{u.side === "after" ? "after" : "normal"}</td>
+                          <td className="r">{u.minutes}</td>
+                          <td className="r">{u.kwh}</td>
+                          <td className="r">{u.avgW}</td>
+                          <td className="r">{u.tempC === null ? "—" : `${u.tempC}°C`}{u.rainMm ? ` · ${u.rainMm}mm` : ""}</td>
+                          <td className={`r ${u.side === "after" ? (u.lower ? "ok-t" : "bad-t") : "muted"}`}>
+                            {u.adjusted !== null && mvUse.weatherAdjusted ? `${Math.round(u.adjusted * 100)}%` : u.side === "after" ? (u.lower ? "lower" : "not lower") : ""}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <details className="math" open>
+                    <summary>Show the math</summary>
+                    <pre>
+                      {`Compared: ${mvUse.plan.metricLabel} for uses that start in ${mvUse.plan.windowLabel.toLowerCase()}.
+${mvUse.notes.join("\n")}
+Median before: ${mvUse.medianBefore ?? "n/a"} · median after: ${mvUse.medianAfter ?? "n/a"} · change ${mvUse.changePct ?? "n/a"}% (predicted −${mvUse.plan.predictedPct ?? "?"}%)
+${mvUse.test ? `Permutation test: shuffled the before/after labels ${mvUse.test.iterations.toLocaleString()} times; a gap at least this large happened by chance in p = ${mvUse.test.p} of them.` : "Permutation test: not run yet."}
+${mvUse.rule}
+${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of ${measured.baseKwhPerDay} kWh/day = ${measured.kwhPerDay.toFixed(2)} kWh/day × 30 = ${measured.month.toFixed(1)} kWh/month → bill ${rm(measured.value.billBefore.totalRm)} → ${rm(measured.value.billAfter.totalRm)} = ${rm(measured.value.savedRm)}/month${measured.value.crossesBand ? " (crosses an SEB band edge)" : ""}` : ""}`}
+                    </pre>
+                  </details>
+                  {mv && (
+                    <details className="math">
+                      <summary>Daily totals in this window (context)</summary>
+                      <table className="t">
+                        <tbody>
+                          {[...mv.baseline.days.map((d) => ({ ...d, side: "normal" })), ...mv.reporting.days.map((d) => ({ ...d, side: "after" }))].map((d) => (
+                            <tr key={d.day}>
+                              <td>{fmtDay(d.day)}</td>
+                              <td className="muted">{d.side}</td>
+                              <td className="r">{d.value ?? "—"} kWh</td>
+                              <td className="muted">{d.excluded ?? ""}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </details>
+                  )}
+                  {exp.explain && (
+                    <div className="card" style={{ marginTop: 10 }}>
+                      <b>{exp.explain.output.headline}</b>
+                      <ul>
+                        {exp.explain.output.perUse.map((p) => (
+                          <li key={p.use}>
+                            {p.use}: {p.explanation}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="muted">Next: {exp.explain.output.nextStep}</p>
+                      <Source r={exp.explain} />
+                    </div>
+                  )}
+                  {state.writable && (
+                    <div className="btns">
+                      <button className="btn" disabled={!!busy} onClick={() => post("/api/agent", { step: "explain" }, "explain")}>
+                        {busy === "explain" ? "Explaining…" : "Ask the agent to explain the result"}
+                      </button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p>
+                  After the change, every use of the air conditioner is compared with normal uses at the same outdoor temperature (Sibu, hourly). A
+                  permutation test says how often chance alone would look this good. It is called verified only when uses are clearly lower on at least two
+                  days.
+                </p>
+              )}
+            </Step>
+          </div>
+        </section>
+
+        {state.writable && <Household state={state} busy={busy} onSave={(b) => post("/api/experiment", { op: "household", ...b }, "household")} />}
+
+        <section className="block">
+          <h2>How it works, honestly</h2>
+          <div className="grid2">
+            <div className="card">
+              <b>Code does the numbers</b>
+              <ul>
+                <li>Appliance runs, daily energy, data coverage and the before/after test are plain TypeScript with unit tests.</li>
+                <li>Bills use the official SEB Tariff D bands (whole month at one band rate, SST above 600 kWh, the 2026–27 Sarawak 25% discount) and TNB&apos;s July 2025 tariff.</li>
+                <li>Projections are labelled as projections. Only meter days count as proof.</li>
+              </ul>
+            </div>
+            <div className="card">
+              <b>Gemini does the judgement</b>
+              <ul>
+                <li>Names the appliance from its signature and reads its rating-label photo.</li>
+                <li>Chooses one change that fits the owner&apos;s routine, calling the tools above.</li>
+                <li>Explains each day&apos;s result. A number guard rejects any figure not computed by code.</li>
+                <li>Gemini receives summaries only — never the raw readings.</li>
+              </ul>
+            </div>
+          </div>
+          <div className="card" style={{ marginTop: 12 }}>
+            <b>Built before vs during the hackathons</b>
+            <table className="t">
+              <tbody>
+                <tr>
+                  <td>Before (existing, reused as a data source)</td>
+                  <td>GridGuard ESP32 meter hardware, firmware and its Google Drive logging (the author&apos;s final-year project).</td>
+                </tr>
+                <tr>
+                  <td>During (new, from 21 Dec 2026)</td>
+                  <td>This app: appliance detection, tariff engine, M&amp;V verification, the Gemini agent and tools, the number guard, this dashboard. All meter days shown were recorded from 20 Dec 2026 on.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div className="card" style={{ marginTop: 12 }}>
+            <b>Data</b>
+            <p className="muted" style={{ margin: "6px 0" }}>
+              Readings from GridGuard 001, exported each day from its Google Drive log (timestamp and watts only). Download:{" "}
+              {state.files
+                .filter((f) => f.published)
+                .map((f, i) => (
+                  <span key={f.day}>
+                    {i ? " · " : ""}
+                    <a href={`/data/${f.day}`}>{f.day}</a>
+                  </span>
+                ))}
+            </p>
+          </div>
+        </section>
+
+        {exp.log.length > 0 && (
+          <section className="block">
+            <h2>Experiment log</h2>
+            <div className="card mono">
+              {exp.log
+                .slice()
+                .reverse()
+                .map((l, i) => (
+                  <div key={i}>
+                    {fmtTime(l.at)} — {l.text}
+                  </div>
+                ))}
+            </div>
+          </section>
+        )}
+      </main>
+      <footer>
+        <div className="wrap">
+          JimatProof · made for SLAY HACKS 2026 and GenHacks 2026 · page computed {fmtTime(state.generatedAt)} · {state.writable ? "local mode" : "read-only public demo"}
+        </div>
+      </footer>
+    </>
+  );
+}
+
+function Step({ n, done, title, children }: { n: number; done: boolean; title: string; children: React.ReactNode }) {
+  return (
+    <div className={`step ${done ? "done" : ""}`}>
+      <div className="num">{n}</div>
+      <div className="card">
+        <h3>{title}</h3>
+        <div className="body">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function Source({ r }: { r: StepResult<unknown> & { trace?: ToolCallTrace[] } }) {
+  return (
+    <div className="src">
+      {r.source === "gemini" ? <span className="pill ai">Gemini · {r.model}</span> : <span className="pill warn">Template{r.source === "template-guard" ? " (number guard)" : ""}</span>}
+      <span>{fmtTime(r.at)}</span>
+      {r.fallbackReason && <span title={r.fallbackReason}>{r.fallbackReason}</span>}
+      {r.trace && r.trace.length > 0 && (
+        <details>
+          <summary style={{ cursor: "pointer" }}>{r.trace.length} tool call{r.trace.length === 1 ? "" : "s"}</summary>
+          <pre className="mono">{r.trace.map((t) => `${t.name}(${JSON.stringify(t.args)}) → ${JSON.stringify(t.result).slice(0, 400)}`).join("\n\n")}</pre>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function BillLines({ tariff, monthKwh }: { tariff: "seb-d" | "tnb-2025"; monthKwh: number }) {
+  const v = savingValue(tariff, monthKwh, 30);
+  return (
+    <pre>
+      {[`Bill at ${monthKwh} kWh:`, ...v.billBefore.lines.map((l) => `  ${l.label}: ${rm(l.rm)}`), `  Total ${rm(v.billBefore.totalRm)}`, "", `Bill at ${v.monthKwhAfter} kWh (30 kWh less):`, ...v.billAfter.lines.map((l) => `  ${l.label}: ${rm(l.rm)}`), `  Total ${rm(v.billAfter.totalRm)}`, "", `Difference ${rm(v.savedRm)} = ${v.effectiveSenPerSavedKwh} sen per saved kWh${v.crossesBand ? " (crosses a band edge)" : ""}`].join("\n")}
+    </pre>
+  );
+}
+
+function Household({ state, busy, onSave }: { state: AppState; busy: string | null; onSave: (b: { monthKwh: number; monthKwhSource: string; tariff: string; notes: string }) => void }) {
+  const h = state.experiment.household;
+  const [monthKwh, setMonthKwh] = useState(String(h.monthKwh));
+  const [src, setSrc] = useState(h.monthKwhSource);
+  const [tariff, setTariff] = useState<string>(h.tariff);
+  const [notes, setNotes] = useState(h.notes);
+  return (
+    <section className="block">
+      <h2>Household (local mode only)</h2>
+      <form
+        className="card house"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave({ monthKwh: Number(monthKwh), monthKwhSource: src, tariff, notes });
+        }}
+      >
+        <div className="grid2">
+          <label>
+            Whole-house kWh last month (from the bill)
+            <input value={monthKwh} onChange={(e) => setMonthKwh(e.target.value)} inputMode="numeric" />
+          </label>
+          <label>
+            Tariff
+            <select value={tariff} onChange={(e) => setTariff(e.target.value)}>
+              <option value="seb-d">SEB Tariff D (Sarawak)</option>
+              <option value="tnb-2025">TNB 2025 (Peninsular)</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          Where the kWh figure comes from
+          <input value={src} onChange={(e) => setSrc(e.target.value)} />
+        </label>
+        <label>
+          Routine and limits the agent must respect
+          <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. I study in my room 2–6 pm; I sleep at 1 am and need the aircon to fall asleep." />
+        </label>
+        <div>
+          <button className="btn primary" disabled={!!busy}>
+            Save
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
