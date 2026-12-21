@@ -16,7 +16,16 @@
 //   https://www.mytnb.com.my/tariff/PDF/jadual-tarif-elektrik-terkini-2-julai-2025.pdf
 //   Formula checked against the published example: 1,200 kWh in April 2026 = RM567.95.
 
-export type TariffId = "seb-d" | "tnb-2025";
+// Flat rate (room sub-meter): many renters, students included, are billed by the landlord
+//   from a room sub-meter at one flat price per kWh. SEB/TNB bands do not apply to them.
+
+export type TariffId = "seb-d" | "tnb-2025" | "flat";
+
+export const TARIFF_LABEL: Record<TariffId, string> = {
+  "seb-d": "SEB Tariff D (Sarawak)",
+  "tnb-2025": "TNB 2025 (Peninsular)",
+  flat: "Flat rate from the landlord (room sub-meter)",
+};
 
 export interface BillLine {
   label: string;
@@ -41,6 +50,8 @@ export interface TariffOptions {
   afaSen?: number;
   /** TNB only: kWh up to which AFA, the retail charge and SST are waived (600; 800 for Sep–Dec 2026). */
   tnbProtectionKwh?: number;
+  /** Flat only: price per kWh in sen (e.g. 35). */
+  flatSen?: number;
 }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -132,8 +143,24 @@ export function tnbBill(kwhRaw: number, opts: TariffOptions = {}): Bill {
   return { tariff: "tnb-2025", kwh: r2(kwh), totalRm: r2(total), averageSenPerKwh: kwh > 0 ? r2((total / kwh) * 100) : 0, lines, notes };
 }
 
+// ---------- Flat rate (room sub-meter) ----------
+
+export function flatBill(kwhRaw: number, opts: TariffOptions = {}): Bill {
+  const kwh = Math.max(0, kwhRaw);
+  const sen = opts.flatSen ?? 35;
+  const total = (kwh * sen) / 100;
+  return {
+    tariff: "flat",
+    kwh: r2(kwh),
+    totalRm: r2(total),
+    averageSenPerKwh: sen,
+    lines: [{ label: `${r2(kwh)} kWh × ${sen} sen (flat rate from the landlord)`, rm: r2(total) }],
+    notes: [`Billed by the landlord from a room sub-meter at a flat ${sen} sen/kWh, so every kWh saved is worth exactly ${sen} sen; utility bands do not apply.`],
+  };
+}
+
 export function bill(tariff: TariffId, kwh: number, opts: TariffOptions = {}): Bill {
-  return tariff === "seb-d" ? sebBill(kwh, opts) : tnbBill(kwh, opts);
+  return tariff === "seb-d" ? sebBill(kwh, opts) : tariff === "tnb-2025" ? tnbBill(kwh, opts) : flatBill(kwh, opts);
 }
 
 export interface SavingValue {

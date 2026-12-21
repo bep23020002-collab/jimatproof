@@ -7,7 +7,7 @@ type Body =
   | { op: "approve" }
   | { op: "done"; at?: string }
   | { op: "undo-done" }
-  | { op: "household"; monthKwh: number; monthKwhSource: string; tariff: "seb-d" | "tnb-2025"; notes: string }
+  | { op: "household"; monthKwh: number; monthKwhSource: string; tariff: "seb-d" | "tnb-2025" | "flat"; flatSenPerKwh?: number; notes: string }
   | { op: "confirm-appliance"; text: string }
   | { op: "note"; text: string };
 
@@ -35,7 +35,8 @@ export async function POST(req: Request) {
       break;
     case "household":
       exp.household = {
-        tariff: body.tariff === "tnb-2025" ? "tnb-2025" : "seb-d",
+        tariff: body.tariff === "tnb-2025" || body.tariff === "flat" ? body.tariff : "seb-d",
+        flatSenPerKwh: body.tariff === "flat" ? Math.max(1, Math.min(200, Number(body.flatSenPerKwh) || 35)) : undefined,
         monthKwh: Math.max(1, Math.min(5000, Number(body.monthKwh) || 300)),
         monthKwhSource: String(body.monthKwhSource || "").slice(0, 200),
         notes: String(body.notes || "").slice(0, 600),

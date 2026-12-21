@@ -55,3 +55,16 @@ describe("number guard", () => {
     expect(checkObject({ a: ["fine 899 W", { b: "costs 3,200 W" }] }, ok).unknown).toEqual(["3,200"]);
   });
 });
+
+import { flatBill, savingValue as sv2 } from "@/lib/tariff";
+
+describe("flat landlord rate (room sub-meter)", () => {
+  it("charges every kWh at the same price", () => {
+    // October 2026 room bill: 102.6 kWh at 35 sen = RM35.91 (the landlord billed RM35.90).
+    expect(flatBill(102.6, { flatSen: 35 }).totalRm).toBe(35.91);
+    const v = sv2("flat", 102.6, 10, { flatSen: 35 });
+    expect(v.savedRm).toBe(3.5);
+    expect(v.effectiveSenPerSavedKwh).toBe(35);
+    expect(v.crossesBand).toBe(false);
+  });
+});

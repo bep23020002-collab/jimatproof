@@ -7,16 +7,22 @@ import { USE_METRIC, type Use, type UseMetric, inWindow, toUses } from "../mvUse
 import { type Reading, localHour, mean, round } from "../readings";
 import { type Session, type Signature, detectRuns, groupSessions, signature, standbyW } from "../sessions";
 import { median } from "../stats";
-import { type TariffId, bill, savingValue, sebKwhToLowerBand } from "../tariff";
+import { type TariffId, type TariffOptions, bill, savingValue, sebBand, sebKwhToLowerBand } from "../tariff";
 import type { WeatherData } from "../weather";
 
 export interface HouseholdInfo {
   tariff: TariffId;
-  /** Whole-house kWh per month, from the owner's latest bill. */
+  /** Flat tariff only: the landlord's price per kWh, in sen. */
+  flatSenPerKwh?: number;
+  /** kWh per month on the bill the owner pays (whole house, or their room sub-meter), from their latest bill. */
   monthKwh: number;
   monthKwhSource: string;
   /** Free text from the owner: routines and limits the agent must respect. */
   notes: string;
+}
+
+export function tariffOpts(h: HouseholdInfo): TariffOptions {
+  return { flatSen: h.flatSenPerKwh };
 }
 
 export interface Facts {
@@ -41,6 +47,8 @@ export interface Facts {
     /** What 1 kWh/day less (30 kWh/month) is worth on this bill. */
     rmPer30KwhSaved: number;
     lowerBand: { kwh: number; toSen: number } | null;
+    /** For a flat sub-meter rate: what SEB Tariff D charges per kWh at the same monthly use (context only). */
+    sebSenSameUse: number | null;
   };
 }
 
@@ -74,8 +82,8 @@ export function buildFacts(
     useMedians[w.id] = { uses: us.length, avgW: med((u) => u.avgW, 0), minutes: med((u) => u.minutes, 0), kwh: med((u) => u.kwh, 2) };
   }
   const applianceMonthKwh = round(averages.all.applianceKwh * 30, 1);
-  const b = bill(household.tariff, household.monthKwh);
-  const sv = savingValue(household.tariff, household.monthKwh, 30);
+  const b = bill(household.tariff, household.monthKwh, tariffOpts(household));
+  const sv = savingValue(household.tariff, household.monthKwh, 30, tariffOpts(household));
   const facts: Facts = {
     meterName: opts.meterName ?? "GridGuard 001",
     place: weather?.place ?? "Sarawak",
@@ -96,6 +104,7 @@ export function buildFacts(
       applianceSharePct: household.monthKwh > 0 ? round(Math.min(100, (applianceMonthKwh / household.monthKwh) * 100), 0) : 0,
       rmPer30KwhSaved: sv.savedRm,
       lowerBand: household.tariff === "seb-d" ? sebKwhToLowerBand(household.monthKwh) : null,
+      sebSenSameUse: household.tariff === "flat" ? sebBand(household.monthKwh).sen : null,
     },
   };
   return { facts, dayStatsAll: stats, sessions, uses };
@@ -125,7 +134,7 @@ export function estimateSaving(facts: Facts, windowId: string, metric: UseMetric
   const avg = facts.averages[windowId];
   const predictedKwhPerDay = round((avg.applianceKwh * pct) / 100, 2);
   const monthKwh = round(predictedKwhPerDay * 30, 1);
-  const v = savingValue(facts.household.tariff, facts.household.monthKwh, monthKwh);
+  const v = savingValue(facts.household.tariff, facts.household.monthKwh, monthKwh, tariffOpts(facts.household));
   return {
     windowLabel: w.label,
     metricLabel: m.label,

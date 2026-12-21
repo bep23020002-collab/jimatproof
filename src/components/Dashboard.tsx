@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import type { ToolCallTrace } from "@/lib/agent/gemini";
 import type { StepResult } from "@/lib/agent/steps";
 import { WINDOWS, windowById } from "@/lib/days";
-import { savingValue } from "@/lib/tariff";
+import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import type { AppState } from "@/lib/state";
 import { DayChart, DayStrip, type Phase, STRIP_TICKS, UseScatter } from "./charts";
 
@@ -87,7 +87,7 @@ export default function Dashboard({ state }: { state: AppState }) {
     const baseKwhPerDay = facts.averages[mvUse.plan.windowId]?.applianceKwh ?? 0;
     const kwhPerDay = (baseKwhPerDay * Math.abs(mvUse.changePct)) / 100;
     const month = kwhPerDay * 30;
-    return { baseKwhPerDay, kwhPerDay, month, value: savingValue(exp.household.tariff, exp.household.monthKwh, month) };
+    return { baseKwhPerDay, kwhPerDay, month, value: savingValue(exp.household.tariff, exp.household.monthKwh, month, { flatSen: exp.household.flatSenPerKwh }) };
   }, [mvUse, facts.averages, exp.household]);
 
   const verdict = (() => {
@@ -298,9 +298,17 @@ export default function Dashboard({ state }: { state: AppState }) {
                 </div>
               </div>
               <p>
-                Household: {exp.household.monthKwh} kWh/month on {exp.household.tariff === "seb-d" ? "SEB Tariff D (Sarawak)" : "TNB 2025 (Peninsular)"} —{" "}
-                <span className="muted">{exp.household.monthKwhSource}</span>. Bill ≈ {rm(facts.billing.monthBillRm)} ({facts.billing.averageSenPerKwh} sen/kWh on average).
+                {exp.household.tariff === "flat" ? "Room" : "Household"}: {exp.household.monthKwh} kWh/month on {TARIFF_LABEL[exp.household.tariff]}
+                {exp.household.tariff === "flat" ? ` at ${exp.household.flatSenPerKwh ?? 35} sen/kWh` : ""} —{" "}
+                <span className="muted">{exp.household.monthKwhSource}</span>. Bill ≈ {rm(facts.billing.monthBillRm)} ({facts.billing.averageSenPerKwh} sen/kWh
+                {exp.household.tariff === "flat" ? "" : " on average"}).
               </p>
+              {facts.billing.sebSenSameUse !== null && (
+                <p className="muted">
+                  For comparison, SEB Tariff D charges {facts.billing.sebSenSameUse} sen/kWh for the same monthly use (before the 25% Sarawak discount).
+                  Renters on a sub-meter pay the landlord&apos;s price, so every kWh they save is worth more to them.
+                </p>
+              )}
               {facts.billing.lowerBand && (
                 <p>
                   <b>Band edge:</b> SEB charges the <i>whole</i> month at one band rate. {facts.billing.lowerBand.kwh} kWh less this month would move every unit
@@ -310,7 +318,7 @@ export default function Dashboard({ state }: { state: AppState }) {
               <details className="math">
                 <summary>Show the math</summary>
                 <pre>{facts.billing.bandNote}</pre>
-                <BillLines tariff={exp.household.tariff} monthKwh={exp.household.monthKwh} />
+                <BillLines tariff={exp.household.tariff} monthKwh={exp.household.monthKwh} flatSen={exp.household.flatSenPerKwh} />
               </details>
             </Step>
 
@@ -613,8 +621,8 @@ function Source({ r }: { r: StepResult<unknown> & { trace?: ToolCallTrace[] } })
   );
 }
 
-function BillLines({ tariff, monthKwh }: { tariff: "seb-d" | "tnb-2025"; monthKwh: number }) {
-  const v = savingValue(tariff, monthKwh, 30);
+function BillLines({ tariff, monthKwh, flatSen }: { tariff: TariffId; monthKwh: number; flatSen?: number }) {
+  const v = savingValue(tariff, monthKwh, 30, { flatSen });
   return (
     <pre>
       {[`Bill at ${monthKwh} kWh:`, ...v.billBefore.lines.map((l) => `  ${l.label}: ${rm(l.rm)}`), `  Total ${rm(v.billBefore.totalRm)}`, "", `Bill at ${v.monthKwhAfter} kWh (30 kWh less):`, ...v.billAfter.lines.map((l) => `  ${l.label}: ${rm(l.rm)}`), `  Total ${rm(v.billAfter.totalRm)}`, "", `Difference ${rm(v.savedRm)} = ${v.effectiveSenPerSavedKwh} sen per saved kWh${v.crossesBand ? " (crosses a band edge)" : ""}`].join("\n")}
@@ -622,8 +630,9 @@ function BillLines({ tariff, monthKwh }: { tariff: "seb-d" | "tnb-2025"; monthKw
   );
 }
 
-function Household({ state, busy, onSave }: { state: AppState; busy: string | null; onSave: (b: { monthKwh: number; monthKwhSource: string; tariff: string; notes: string }) => void }) {
+function Household({ state, busy, onSave }: { state: AppState; busy: string | null; onSave: (b: { monthKwh: number; monthKwhSource: string; tariff: string; flatSenPerKwh: number; notes: string }) => void }) {
   const h = state.experiment.household;
+  const [flatSen, setFlatSen] = useState(String(h.flatSenPerKwh ?? 35));
   const [monthKwh, setMonthKwh] = useState(String(h.monthKwh));
   const [src, setSrc] = useState(h.monthKwhSource);
   const [tariff, setTariff] = useState<string>(h.tariff);
@@ -635,12 +644,12 @@ function Household({ state, busy, onSave }: { state: AppState; busy: string | nu
         className="card house"
         onSubmit={(e) => {
           e.preventDefault();
-          onSave({ monthKwh: Number(monthKwh), monthKwhSource: src, tariff, notes });
+          onSave({ monthKwh: Number(monthKwh), monthKwhSource: src, tariff, flatSenPerKwh: Number(flatSen), notes });
         }}
       >
         <div className="grid2">
           <label>
-            Whole-house kWh last month (from the bill)
+            kWh last month on the bill you pay
             <input value={monthKwh} onChange={(e) => setMonthKwh(e.target.value)} inputMode="numeric" />
           </label>
           <label>
@@ -648,9 +657,16 @@ function Household({ state, busy, onSave }: { state: AppState; busy: string | nu
             <select value={tariff} onChange={(e) => setTariff(e.target.value)}>
               <option value="seb-d">SEB Tariff D (Sarawak)</option>
               <option value="tnb-2025">TNB 2025 (Peninsular)</option>
+              <option value="flat">Flat rate from the landlord (room sub-meter)</option>
             </select>
           </label>
         </div>
+        {tariff === "flat" && (
+          <label>
+            Landlord&apos;s price, sen per kWh
+            <input value={flatSen} onChange={(e) => setFlatSen(e.target.value)} inputMode="decimal" />
+          </label>
+        )}
         <label>
           Where the kWh figure comes from
           <input value={src} onChange={(e) => setSrc(e.target.value)} />
