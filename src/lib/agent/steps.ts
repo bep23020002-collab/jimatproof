@@ -83,7 +83,7 @@ export function windowShares(facts: Facts): Record<string, number> {
   return { day: round((tot.day / sum) * 100, 0), evening: round((tot.evening / sum) * 100, 0), night: round((tot.night / sum) * 100, 0) };
 }
 
-export function identify(facts: Facts): Promise<StepResult<Identification>> {
+export function identify(facts: Facts, ownerAppliance: string | null = null): Promise<StepResult<Identification>> {
   const s = facts.signature;
   const blocks = ["00–03", "03–06", "06–09", "09–12", "12–15", "15–18", "18–21", "21–24"];
   const shares = windowShares(facts);
@@ -92,6 +92,7 @@ export function identify(facts: Facts): Promise<StepResult<Identification>> {
     energySharePct: { "daytime 08–18": shares.day, "evening 18–23": shares.evening, "late night 23–08": shares.night },
     uses: facts.uses.map((u) => ({ start: u.start, end: u.end, minutes: u.minutes, kwh: u.kwh, avgW: u.avgW })),
     ownerSays: facts.household.notes || "nothing yet",
+    ownerSaysTheApplianceIs: ownerAppliance ?? "not said yet",
   };
   const nightOnly = /night|晚上|夜/i.test(facts.household.notes) && /only|只/i.test(facts.household.notes);
   return withFallback(
@@ -101,7 +102,7 @@ export function identify(facts: Facts): Promise<StepResult<Identification>> {
         system: SYSTEM,
         prompt: `This is the one large load on meter "${facts.meterName}" (a single circuit in a Sarawak home), and what its owner has told us.
 ${JSON.stringify(ctx)}
-1. What appliance is it most likely to be? Give 2–4 short evidence points that cite the numbers (write shares as percentages) and a confidence.
+1. What appliance is it most likely to be? If the owner named the model, check whether the meter's signature fits it (an inverter air conditioner varies its power instead of only switching on and off) and say so. Give 2–4 short evidence points that cite the numbers (write shares as percentages) and a confidence.
 2. Compare the owner's CURRENT account ("ownerSays") with the meter. Earlier, already-corrected statements are not conflicts. If they disagree (for example about WHEN or HOW MUCH the appliance runs), list each disagreement in "conflicts" with the meter evidence (dates, local times, kWh). Do not assume either side is wrong: the meter may be on a different circuit, another person may use the appliance, or the owner may be generalising. Only list a conflict when the owner's current account cannot be true given the meter; a vague account ("sometimes") is not a conflict. Leave "conflicts" empty if they agree.
 3. Ask ONE question that would settle the biggest uncertainty.`,
         schema: IDENTIFY_SCHEMA,

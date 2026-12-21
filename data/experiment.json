@@ -6,7 +6,7 @@
     "monthKwhSource": "the owner's room sub-meter bill from the landlord, October 2026: 102.6 kWh, RM35.90",
     "notes": "Student renting a room; the landlord bills the room sub-meter at a flat 35 sen/kWh. The air conditioner is used at night, and sometimes in the daytime too. Usually set in the low-to-mid 20s °C."
   },
-  "applianceConfirmed": "Air conditioner (confirmed by the owner)",
+  "applianceConfirmed": "Probably a Midea AirStill 1.5 HP inverter air conditioner, model MSFAB-13CRFN8 (owner, not yet checked on the label)",
   "log": [
     {
       "at": "2026-12-21T13:39:46.010Z",
@@ -83,26 +83,37 @@
     {
       "at": "2026-12-21T13:52:41.328Z",
       "text": "Agent identified the load (gemini)."
+    },
+    {
+      "at": "2026-12-21T13:54:44.518Z",
+      "text": "Owner confirmed the appliance: Probably a Midea AirStill 1.5 HP inverter air conditioner, model MSFAB-13CRFN8 (owner, not yet checked on the label)."
+    },
+    {
+      "at": "2026-12-21T13:54:44.530Z",
+      "text": "Owner corrected the agent: “It is probably a Midea AirStill 1.5 HP inverter (MSFAB-13CRFN8).”"
+    },
+    {
+      "at": "2026-12-21T13:54:44.624Z",
+      "text": "Agent identified the load (gemini)."
     }
   ],
   "identify": {
     "output": {
-      "appliance": "air conditioner",
+      "appliance": "Midea AirStill 1.5 HP inverter air conditioner",
       "confidence": "high",
       "evidence": [
-        "Step power is around 899W (stepP10W 830, stepP90W 934), typical for a room air conditioner.",
-        "Owner says the air conditioner is used at night and sometimes daytime.",
-        "Daytime 08-18 energy share is 64 percent, late night 23-08 is 23 percent, and evening is 13 percent."
+        "The median power step of 899 W matches a 1.5 HP air conditioner.",
+        "The running sessions average around 33.6 minutes to 130.3 minutes, typical for cooling use.",
+        "Daytime usage accounts for 64% of energy, which aligns with daytime cooling.",
+        "Late night usage accounts for 23% of energy, matching nighttime cooling."
       ],
-      "conflicts": [
-        "Owner says the air conditioner is used at night and sometimes in the daytime, but the meter shows heavy daytime use on 2026-12-20 between 10:00 and 13:00 consuming 2.808 kWh."
-      ],
-      "questionForOwner": "Are you or anyone else home using the room air conditioner during the middle of the day between 10:00 and 13:00?"
+      "conflicts": [],
+      "questionForOwner": "Could you check the physical label on the unit to confirm the exact model number?"
     },
     "source": "gemini",
     "model": "gemini-3.5-flash-lite",
     "trace": [],
-    "at": "2026-12-21T13:52:41.328Z",
+    "at": "2026-12-21T13:54:44.624Z",
     "ownerNotes": "Student renting a room; the landlord bills the room sub-meter at a flat 35 sen/kWh. The air conditioner is used at night, and sometimes in the daytime too. Usually set in the low-to-mid 20s °C."
   },
   "corrections": [
@@ -113,7 +124,16 @@
         "The owner states the AC is used 'ONLY AT NIGHT', but the meter shows 64% of energy use is during the day (08–18).",
         "Significant daytime usage was recorded on Dec 20 (10:00–14:00, 2.808 kWh) and Dec 21 (14:00–17:00, 1.442 kWh)."
       ],
-      "ownerNow": "Actually I sometimes turn it on in the daytime too."
+      "ownerNow": "Actually I sometimes turn it on in the daytime too.",
+      "kind": "meter-corrects-owner"
+    },
+    {
+      "at": "2026-12-21T13:54:44.530Z",
+      "kind": "owner-corrects-agent",
+      "agentSaid": "Air conditioner, about 1.0 HP (non-inverter), from the 899 W step and on/off cycling.",
+      "ownerSaid": "It is probably a Midea AirStill 1.5 HP inverter (MSFAB-13CRFN8).",
+      "meterShowed": [],
+      "ownerNow": "It is probably a Midea AirStill 1.5 HP inverter (MSFAB-13CRFN8)."
     }
   ]
 }

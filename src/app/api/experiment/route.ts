@@ -11,7 +11,8 @@ type Body =
   | { op: "confirm-appliance"; text: string }
   | { op: "note"; text: string }
   | { op: "clear-plan"; reason: string }
-  | { op: "correct"; ownerSaid: string; ownerNow: string };
+  | { op: "correct"; ownerSaid: string; ownerNow: string }
+  | { op: "correct-agent"; agentSaid: string; ownerSaid: string };
 
 export async function POST(req: Request) {
   if (!canWrite()) return NextResponse.json({ error: "This public demo is read-only. Run JimatProof locally to run your own experiment." }, { status: 403 });
@@ -54,11 +55,18 @@ export async function POST(req: Request) {
       const meterShowed = exp.identify?.output.conflicts ?? [];
       exp.corrections = [
         ...(exp.corrections ?? []),
-        { at: now, ownerSaid: String(body.ownerSaid).slice(0, 300), meterShowed, ownerNow: String(body.ownerNow).slice(0, 300) },
+        { at: now, kind: "meter-corrects-owner", ownerSaid: String(body.ownerSaid).slice(0, 300), meterShowed, ownerNow: String(body.ownerNow).slice(0, 300) },
       ];
       exp.log.push({ at: now, text: `Owner corrected their account: “${String(body.ownerNow).slice(0, 200)}”` });
       break;
     }
+    case "correct-agent":
+      exp.corrections = [
+        ...(exp.corrections ?? []),
+        { at: now, kind: "owner-corrects-agent", agentSaid: String(body.agentSaid).slice(0, 300), ownerSaid: String(body.ownerSaid).slice(0, 300), meterShowed: [], ownerNow: String(body.ownerSaid).slice(0, 300) },
+      ];
+      exp.log.push({ at: now, text: `Owner corrected the agent: “${String(body.ownerSaid).slice(0, 200)}”` });
+      break;
     case "clear-plan":
       if (exp.plan?.approvedAt) return NextResponse.json({ error: "An approved plan cannot be cleared." }, { status: 409 });
       exp.plan = undefined;

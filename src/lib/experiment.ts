@@ -10,13 +10,27 @@ import type { HouseholdInfo } from "./agent/facts";
 import { type Window, meterDay, windowById, windowRange } from "./days";
 import { addDays } from "./readings";
 
+/**
+ * A correction on the record. "meter-corrects-owner": the owner revised their account after the
+ * agent showed meter evidence. "owner-corrects-agent": the owner corrected the agent's guess.
+ */
+export interface Correction {
+  at: string;
+  kind?: "meter-corrects-owner" | "owner-corrects-agent";
+  ownerSaid: string;
+  meterShowed: string[];
+  ownerNow: string;
+  /** owner-corrects-agent only: what the agent had concluded. */
+  agentSaid?: string;
+}
+
 export interface Experiment {
   household: HouseholdInfo;
   /** What the owner says the metered appliance is. */
   applianceConfirmed: string | null;
   identify?: StepResult<Identification> & { ownerNotes?: string };
   /** Times the meter and the owner disagreed, and how it was settled (kept for the record). */
-  corrections?: { at: string; ownerSaid: string; meterShowed: string[]; ownerNow: string }[];
+  corrections?: Correction[];
   label?: StepResult<LabelCheck> & { photo?: string };
   plan?: StepResult<PlanWithNumbers> & {
     approvedAt?: string;

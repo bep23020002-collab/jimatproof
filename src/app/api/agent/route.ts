@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const now = new Date().toISOString();
   let result: unknown;
   if (step === "identify") {
-    const r = await identify(state.facts);
+    const r = await identify(state.facts, exp.applianceConfirmed);
     exp.identify = { ...r, ownerNotes: exp.household.notes };
     exp.log.push({ at: now, text: `Agent identified the load (${r.source}).` });
     result = r;

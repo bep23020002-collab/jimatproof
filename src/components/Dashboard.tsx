@@ -246,18 +246,26 @@ export default function Dashboard({ state }: { state: AppState }) {
                     </div>
                   )}
                   <p className="muted">Question for the owner: {exp.identify.output.questionForOwner}</p>
-                  {(exp.corrections ?? []).map((c, i) => (
-                    <div key={i} className="card" style={{ margin: "8px 0" }}>
-                      <b>Settled {fmtTime(c.at)}: the meter corrected the owner&apos;s account</b>
-                      <p className="muted" style={{ margin: "4px 0" }}>Owner said: “{c.ownerSaid}”</p>
-                      <ul>
-                        {c.meterShowed.map((m, j) => (
-                          <li key={j}>{m}</li>
-                        ))}
-                      </ul>
-                      <p style={{ margin: 0 }}>Owner now: “{c.ownerNow}”</p>
-                    </div>
-                  ))}
+                  {(exp.corrections ?? []).map((c, i) =>
+                    c.kind === "owner-corrects-agent" ? (
+                      <div key={i} className="card" style={{ margin: "8px 0" }}>
+                        <b>Settled {fmtTime(c.at)}: the owner corrected the agent</b>
+                        <p className="muted" style={{ margin: "4px 0" }}>Agent had said: “{c.agentSaid}”</p>
+                        <p style={{ margin: 0 }}>Owner: “{c.ownerSaid}”</p>
+                      </div>
+                    ) : (
+                      <div key={i} className="card" style={{ margin: "8px 0" }}>
+                        <b>Settled {fmtTime(c.at)}: the meter corrected the owner&apos;s account</b>
+                        <p className="muted" style={{ margin: "4px 0" }}>Owner said: “{c.ownerSaid}”</p>
+                        <ul>
+                          {c.meterShowed.map((m, j) => (
+                            <li key={j}>{m}</li>
+                          ))}
+                        </ul>
+                        <p style={{ margin: 0 }}>Owner now: “{c.ownerNow}”</p>
+                      </div>
+                    ),
+                  )}
                   <Source r={exp.identify} />
                 </>
               ) : (
