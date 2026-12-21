@@ -33,7 +33,9 @@ export function geminiConfigured(): boolean {
  * closed to new users, the newest Flash models are often busy (503), Pro is not in the free tier.
  * GEMINI_MODEL, if set, is tried first.
  */
-export const MODEL_CHAIN = ["gemini-3-flash-preview", "gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+export const MODEL_CHAIN = ["gemini-3.8-flash", "gemini-3-flash-preview", "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+
+/** Free tier (checked 21 Dec 2026): 20 requests per day per model, so every request counts. */
 
 /** Models that were busy recently are skipped for a while (per server instance). */
 const busyUntil = new Map<string, number>();
@@ -56,6 +58,8 @@ class GeminiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** For 429: how long until the quota resets, ms (from the API's RetryInfo). */
+    readonly retryAfterMs = 0,
   ) {
     super(message);
   }
@@ -83,10 +87,15 @@ async function call(model: string, body: Record<string, unknown>): Promise<Gemin
   if (!res.ok) {
     const text = await res.text();
     let msg = text.slice(0, 200);
+    let retryAfterMs = 0;
     try {
-      msg = (JSON.parse(text) as { error?: { message?: string } }).error?.message?.slice(0, 200) ?? msg;
+      const err = (JSON.parse(text) as { error?: { message?: string; details?: { retryDelay?: string; violations?: { quotaId?: string }[] }[] } }).error;
+      const quota = err?.details?.flatMap((d) => d.violations ?? []).find((v) => v.quotaId)?.quotaId;
+      msg = quota ? `quota ${quota}` : (err?.message?.slice(0, 200) ?? msg);
+      const delay = err?.details?.find((d) => d.retryDelay)?.retryDelay;
+      if (delay) retryAfterMs = Number.parseFloat(delay) * 1000;
     } catch {}
-    throw new GeminiError(`${model} ${res.status}: ${msg}`, res.status);
+    throw new GeminiError(`${model} ${res.status}: ${msg}`, res.status, retryAfterMs);
   }
   const json = (await res.json()) as { candidates?: { content?: GeminiContent; finishReason?: string }[] };
   const content = json.candidates?.[0]?.content;
@@ -109,7 +118,7 @@ export async function runAgent<T>(opts: Parameters<typeof runAgentOn>[1]): Promi
       } catch (e) {
         if (e instanceof GeminiError && e.retryable) {
           errors.push(e.message);
-          if (e.status !== 404) busyUntil.set(model, Date.now() + BUSY_MS);
+          if (e.status !== 404) busyUntil.set(model, Date.now() + Math.max(BUSY_MS, e.retryAfterMs));
           if (e.status === 503 && attempt === 0 && errors.length === 1) {
             await sleep(1500);
             continue;

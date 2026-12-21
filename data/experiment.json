@@ -99,6 +99,18 @@
     {
       "at": "2026-12-21T14:02:37.068Z",
       "text": "Owner updated household details."
+    },
+    {
+      "at": "2026-12-21T14:04:37.156Z",
+      "text": "Added the published specification for Midea AirStill 1.5HP MSFAB-13CRFN8 (Midea Malaysia AirStill Catalogue 2026, p. 8)."
+    },
+    {
+      "at": "2026-12-21T14:04:37.465Z",
+      "text": "Agent identified the load (template)."
+    },
+    {
+      "at": "2026-12-21T14:12:00.000Z",
+      "text": "A re-run failed (all Gemini models busy or over quota); the earlier Gemini identification was kept."
     }
   ],
   "identify": {
@@ -139,5 +151,19 @@
       "meterShowed": [],
       "ownerNow": "It is probably a Midea AirStill 1.5 HP inverter (MSFAB-13CRFN8)."
     }
-  ]
+  ],
+  "spec": {
+    "model": "Midea AirStill 1.5HP MSFAB-13CRFN8",
+    "source": "Midea Malaysia AirStill Catalogue 2026, p. 8",
+    "sourceUrl": "https://www.midea.com/content/dam/midea-aem/my/air-conditioners/residential-air-conditioners/wall-mounted-inverter/airstill-series-/AirStill-Catalogue-2026.pdf",
+    "readBy": "table read by Gemini (gemini-3.5-flash-lite); the min–max figures match a separate text extraction",
+    "inverter": true,
+    "ratedInputW": 946,
+    "minInputW": 77,
+    "maxInputW": 1105,
+    "ratedCurrentA": 4.3,
+    "coolingRatedBtuh": 12300,
+    "cspf": 6.33,
+    "checkedOnLabel": false
+  }
 }

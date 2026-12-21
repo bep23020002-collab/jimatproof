@@ -109,7 +109,11 @@ ${JSON.stringify(ctx)}
         schema: IDENTIFY_SCHEMA,
       }),
     () => ({
-      appliance: s.stepW >= 600 && s.medianPauseMin > 0 && s.medianPauseMin <= 20 ? "Air conditioner (about 1 HP)" : "Large resistive or motor load",
+      appliance: ownerAppliance
+        ? `${ownerAppliance} (as the owner says)`
+        : s.stepW >= 600 && s.medianPauseMin > 0 && s.medianPauseMin <= 20
+          ? "Air conditioner (about 1 HP)"
+          : "Large resistive or motor load",
       confidence: s.medianPauseMin > 0 ? "medium" : "low",
       evidence: [
         `Draws about ${s.stepW} W above standby while running (most runs ${s.stepP10W}–${s.stepP90W} W).`,
@@ -316,8 +320,10 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
       runAgent<Plan>({
         system: SYSTEM,
         prompt: `Owner's notes about their routine and limits: "${facts.household.notes || "none given"}".
+Facts you already have (no need to fetch them again):
+${JSON.stringify({ windows: WINDOWS.map((w) => ({ id: w.id, label: w.label, perDay: facts.averages[w.id], perUse: facts.useMedians[w.id] })), bill: facts.billing, tariff: facts.household.tariff, flatSenPerKwh: facts.household.flatSenPerKwh ?? null, applianceSpec: facts.applianceSpec })}
 Find the ONE change to how they use this appliance that is most likely to cut their bill without hurting their comfort, and that the meter can verify within 2–3 days.
-Use the tools: look at the window averages and the uses (note the outdoor temperatures), check the bill, and call estimate_saving for at least two different options before choosing.
+Requests are limited, so be efficient: in ONE turn, call estimate_saving for 2–3 different options at once (parallel calls), plus list_uses if you need individual uses and outdoor temperatures. Then decide.
 Choose the metric that matches the change (avgW for a temperature setting, minutes for a timer). Pick a modest reductionPct. In "why", cite numbers the tools returned.
 "action" must be ONE concrete instruction the owner can follow tomorrow, with exact settings or times (e.g. "Set 25 °C instead of 23 °C from 12:00 to 18:00"). If the owner's notes do not give what you need (such as the current temperature setting), use your best assumption in the action and ask for it in "askOwner"; otherwise leave "askOwner" empty.`,
         tools,
