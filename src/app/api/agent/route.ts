@@ -16,10 +16,16 @@ export async function POST(req: Request) {
   let result: unknown;
   if (step === "identify") {
     const r = await identify(state.facts);
-    exp.identify = r;
+    exp.identify = { ...r, ownerNotes: exp.household.notes };
     exp.log.push({ at: now, text: `Agent identified the load (${r.source}).` });
     result = r;
   } else if (step === "plan") {
+    if ((exp.identify?.output.conflicts ?? []).length > 0)
+      return NextResponse.json(
+        { error: "The meter and the owner disagree. Settle it first: update the household notes, then identify again." },
+        { status: 409 },
+      );
+    if (exp.plan?.approvedAt) return NextResponse.json({ error: "A plan is already approved." }, { status: 409 });
     const r = await plan(state.facts);
     exp.plan = r; // a new plan replaces the old one and clears approval
     exp.explain = undefined;

@@ -9,7 +9,9 @@ type Body =
   | { op: "undo-done" }
   | { op: "household"; monthKwh: number; monthKwhSource: string; tariff: "seb-d" | "tnb-2025" | "flat"; flatSenPerKwh?: number; notes: string }
   | { op: "confirm-appliance"; text: string }
-  | { op: "note"; text: string };
+  | { op: "note"; text: string }
+  | { op: "clear-plan"; reason: string }
+  | { op: "correct"; ownerSaid: string; ownerNow: string };
 
 export async function POST(req: Request) {
   if (!canWrite()) return NextResponse.json({ error: "This public demo is read-only. Run JimatProof locally to run your own experiment." }, { status: 403 });
@@ -46,6 +48,22 @@ export async function POST(req: Request) {
     case "confirm-appliance":
       exp.applianceConfirmed = String(body.text || "").slice(0, 120) || null;
       exp.log.push({ at: now, text: `Owner confirmed the appliance: ${exp.applianceConfirmed}.` });
+      break;
+    case "correct": {
+      // The owner revises what they told the agent after seeing the meter's evidence.
+      const meterShowed = exp.identify?.output.conflicts ?? [];
+      exp.corrections = [
+        ...(exp.corrections ?? []),
+        { at: now, ownerSaid: String(body.ownerSaid).slice(0, 300), meterShowed, ownerNow: String(body.ownerNow).slice(0, 300) },
+      ];
+      exp.log.push({ at: now, text: `Owner corrected their account: “${String(body.ownerNow).slice(0, 200)}”` });
+      break;
+    }
+    case "clear-plan":
+      if (exp.plan?.approvedAt) return NextResponse.json({ error: "An approved plan cannot be cleared." }, { status: 409 });
+      exp.plan = undefined;
+      exp.explain = undefined;
+      exp.log.push({ at: now, text: `Unapproved plan withdrawn: ${String(body.reason || "").slice(0, 200)}` });
       break;
     case "note":
       exp.log.push({ at: now, text: String(body.text || "").slice(0, 300) });

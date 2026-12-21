@@ -148,3 +148,7 @@ footer { color: var(--ink-3); font-size: 13px; padding: 30px 0 50px; border-top:
   .verdict { grid-template-columns: 1fr; }
   .verdict .sub { grid-column: 1; }
 }
+
+.conflict { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); border: 1px solid transparent; color: var(--ink); }
+.conflict b { color: var(--warn); }
+.conflict ul { margin: 6px 0; }

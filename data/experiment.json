@@ -1,0 +1,119 @@
+{
+  "household": {
+    "tariff": "flat",
+    "flatSenPerKwh": 35,
+    "monthKwh": 102.6,
+    "monthKwhSource": "the owner's room sub-meter bill from the landlord, October 2026: 102.6 kWh, RM35.90",
+    "notes": "Student renting a room; the landlord bills the room sub-meter at a flat 35 sen/kWh. The air conditioner is used at night, and sometimes in the daytime too. Usually set in the low-to-mid 20s °C."
+  },
+  "applianceConfirmed": "Air conditioner (confirmed by the owner)",
+  "log": [
+    {
+      "at": "2026-12-21T13:39:46.010Z",
+      "text": "Agent identified the load (template)."
+    },
+    {
+      "at": "2026-12-21T13:40:47.165Z",
+      "text": "Agent identified the load (template-guard)."
+    },
+    {
+      "at": "2026-12-21T13:41:12.083Z",
+      "text": "Agent identified the load (gemini)."
+    },
+    {
+      "at": "2026-12-21T13:41:24.751Z",
+      "text": "Agent proposed: Raise your temperature setting by 1°C or 2°C. (gemini)."
+    },
+    {
+      "at": "2026-12-21T13:42:19.716Z",
+      "text": "Agent proposed: Set your air conditioner to 25 °C instead of your current setting between 08:00 and 18:00. (gemini)."
+    },
+    {
+      "at": "2026-12-21T13:47:57.827Z",
+      "text": "Owner updated household details."
+    },
+    {
+      "at": "2026-12-21T13:47:57.836Z",
+      "text": "Owner confirmed the appliance: Air conditioner (confirmed by the owner)."
+    },
+    {
+      "at": "2026-12-21T13:48:21.640Z",
+      "text": "Agent proposed: Set your air conditioner to 25 °C instead of your current low-to-mid 20s setting from 08:00 to 18:00. (gemini)."
+    },
+    {
+      "at": "2026-12-21T13:50:35.912Z",
+      "text": "Owner updated household details."
+    },
+    {
+      "at": "2026-12-21T13:50:35.929Z",
+      "text": "Owner corrected the agent: the air conditioner is used only at night (the agent had assumed afternoon use from the meter)."
+    },
+    {
+      "at": "2026-12-21T13:50:36.071Z",
+      "text": "Agent identified the load (gemini)."
+    },
+    {
+      "at": "2026-12-21T13:51:48.848Z",
+      "text": "Unapproved plan withdrawn: made before the owner corrected when the air conditioner is used"
+    },
+    {
+      "at": "2026-12-21T13:51:48.855Z",
+      "text": "Owner updated household details."
+    },
+    {
+      "at": "2026-12-21T13:51:48.861Z",
+      "text": "Owner, after seeing the meter evidence: 'Actually I sometimes turn it on in the daytime too.' The meter was right."
+    },
+    {
+      "at": "2026-12-21T13:51:48.974Z",
+      "text": "Agent identified the load (gemini)."
+    },
+    {
+      "at": "2026-12-21T13:52:08.686Z",
+      "text": "Owner updated household details."
+    },
+    {
+      "at": "2026-12-21T13:52:08.760Z",
+      "text": "Agent identified the load (gemini)."
+    },
+    {
+      "at": "2026-12-21T13:52:41.269Z",
+      "text": "Owner updated household details."
+    },
+    {
+      "at": "2026-12-21T13:52:41.328Z",
+      "text": "Agent identified the load (gemini)."
+    }
+  ],
+  "identify": {
+    "output": {
+      "appliance": "air conditioner",
+      "confidence": "high",
+      "evidence": [
+        "Step power is around 899W (stepP10W 830, stepP90W 934), typical for a room air conditioner.",
+        "Owner says the air conditioner is used at night and sometimes daytime.",
+        "Daytime 08-18 energy share is 64 percent, late night 23-08 is 23 percent, and evening is 13 percent."
+      ],
+      "conflicts": [
+        "Owner says the air conditioner is used at night and sometimes in the daytime, but the meter shows heavy daytime use on 2026-12-20 between 10:00 and 13:00 consuming 2.808 kWh."
+      ],
+      "questionForOwner": "Are you or anyone else home using the room air conditioner during the middle of the day between 10:00 and 13:00?"
+    },
+    "source": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "trace": [],
+    "at": "2026-12-21T13:52:41.328Z",
+    "ownerNotes": "Student renting a room; the landlord bills the room sub-meter at a flat 35 sen/kWh. The air conditioner is used at night, and sometimes in the daytime too. Usually set in the low-to-mid 20s °C."
+  },
+  "corrections": [
+    {
+      "at": "2026-12-21T13:51:48.974Z",
+      "ownerSaid": "The air conditioner is used only at night.",
+      "meterShowed": [
+        "The owner states the AC is used 'ONLY AT NIGHT', but the meter shows 64% of energy use is during the day (08–18).",
+        "Significant daytime usage was recorded on Dec 20 (10:00–14:00, 2.808 kWh) and Dec 21 (14:00–17:00, 1.442 kWh)."
+      ],
+      "ownerNow": "Actually I sometimes turn it on in the daytime too."
+    }
+  ]
+}

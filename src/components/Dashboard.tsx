@@ -38,6 +38,7 @@ export default function Dashboard({ state }: { state: AppState }) {
   const [error, setError] = useState<string | null>(null);
   const plan = exp.plan;
   const win = plan ? windowById(plan.output.windowId) : null;
+  const conflicts = (exp.identify?.output.conflicts ?? []).length;
 
   async function post(url: string, body: unknown, label: string) {
     setBusy(label);
@@ -228,7 +229,35 @@ export default function Dashboard({ state }: { state: AppState }) {
                       <li key={i}>{e}</li>
                     ))}
                   </ul>
+                  {(exp.identify.output.conflicts ?? []).length > 0 && (
+                    <div className="conflict">
+                      <b>The meter disagrees with what the owner told us</b>
+                      <p className="muted" style={{ margin: "4px 0" }}>
+                        Owner: “{exp.household.notes}”
+                      </p>
+                      <ul>
+                        {exp.identify.output.conflicts.map((c, i) => (
+                          <li key={i}>{c}</li>
+                        ))}
+                      </ul>
+                      <p className="muted" style={{ margin: 0 }}>
+                        The agent does not pick a side: it asks, and nothing is proposed until this is settled.
+                      </p>
+                    </div>
+                  )}
                   <p className="muted">Question for the owner: {exp.identify.output.questionForOwner}</p>
+                  {(exp.corrections ?? []).map((c, i) => (
+                    <div key={i} className="card" style={{ margin: "8px 0" }}>
+                      <b>Settled {fmtTime(c.at)}: the meter corrected the owner&apos;s account</b>
+                      <p className="muted" style={{ margin: "4px 0" }}>Owner said: “{c.ownerSaid}”</p>
+                      <ul>
+                        {c.meterShowed.map((m, j) => (
+                          <li key={j}>{m}</li>
+                        ))}
+                      </ul>
+                      <p style={{ margin: 0 }}>Owner now: “{c.ownerNow}”</p>
+                    </div>
+                  ))}
                   <Source r={exp.identify} />
                 </>
               ) : (
@@ -360,9 +389,14 @@ export default function Dashboard({ state }: { state: AppState }) {
               )}
               {state.writable && (
                 <div className="btns">
-                  <button className="btn" disabled={!!busy || (!!plan?.doneAt)} onClick={() => post("/api/agent", { step: "plan" }, "plan")}>
+                  <button
+                    className="btn"
+                    disabled={!!busy || !!plan?.approvedAt || conflicts > 0}
+                    onClick={() => post("/api/agent", { step: "plan" }, "plan")}
+                  >
                     {busy === "plan" ? "Comparing options…" : plan ? "Ask for a different plan" : "Ask the agent for a plan"}
                   </button>
+                  {conflicts > 0 && <span className="muted">Settle the owner/meter disagreement in step 1 first.</span>}
                 </div>
               )}
             </Step>

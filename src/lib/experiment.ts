@@ -14,7 +14,9 @@ export interface Experiment {
   household: HouseholdInfo;
   /** What the owner says the metered appliance is. */
   applianceConfirmed: string | null;
-  identify?: StepResult<Identification>;
+  identify?: StepResult<Identification> & { ownerNotes?: string };
+  /** Times the meter and the owner disagreed, and how it was settled (kept for the record). */
+  corrections?: { at: string; ownerSaid: string; meterShowed: string[]; ownerNow: string }[];
   label?: StepResult<LabelCheck> & { photo?: string };
   plan?: StepResult<PlanWithNumbers> & {
     approvedAt?: string;

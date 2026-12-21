@@ -58,6 +58,8 @@ export interface Identification {
   appliance: string;
   confidence: "high" | "medium" | "low";
   evidence: string[];
+  /** Where the owner's own account disagrees with the meter, with the meter evidence. */
+  conflicts: string[];
   questionForOwner: string;
 }
 
@@ -67,24 +69,41 @@ const IDENTIFY_SCHEMA = {
     appliance: { type: "string" },
     confidence: { type: "string", enum: ["high", "medium", "low"] },
     evidence: { type: "array", items: { type: "string" } },
+    conflicts: { type: "array", items: { type: "string" } },
     questionForOwner: { type: "string" },
   },
-  required: ["appliance", "confidence", "evidence", "questionForOwner"],
+  required: ["appliance", "confidence", "evidence", "conflicts", "questionForOwner"],
 };
+
+/** Share of the appliance's energy in each window, over all days (deterministic). */
+export function windowShares(facts: Facts): Record<string, number> {
+  const tot = { day: 0, evening: 0, night: 0 };
+  for (const d of facts.days) for (const k of Object.keys(tot) as (keyof typeof tot)[]) tot[k] += d.windows[k]?.applianceKwh ?? 0;
+  const sum = tot.day + tot.evening + tot.night || 1;
+  return { day: round((tot.day / sum) * 100, 0), evening: round((tot.evening / sum) * 100, 0), night: round((tot.night / sum) * 100, 0) };
+}
 
 export function identify(facts: Facts): Promise<StepResult<Identification>> {
   const s = facts.signature;
   const blocks = ["00–03", "03–06", "06–09", "09–12", "12–15", "15–18", "18–21", "21–24"];
-  const sig = { ...s, hourShareLabels: blocks };
+  const shares = windowShares(facts);
+  const ctx = {
+    signature: { ...s, hourShareLabels: blocks },
+    energySharePct: { "daytime 08–18": shares.day, "evening 18–23": shares.evening, "late night 23–08": shares.night },
+    uses: facts.uses.map((u) => ({ start: u.start, end: u.end, minutes: u.minutes, kwh: u.kwh, avgW: u.avgW })),
+    ownerSays: facts.household.notes || "nothing yet",
+  };
+  const nightOnly = /night|晚上|夜/i.test(facts.household.notes) && /only|只/i.test(facts.household.notes);
   return withFallback(
-    sig,
+    ctx,
     () =>
       runAgent<Identification>({
         system: SYSTEM,
-        prompt: `This is the power signature of the one large load on meter "${facts.meterName}" (a single circuit in a Sarawak home).
-Signature (watts above standby, run and pause lengths in minutes, share of running time per local 3-hour block):
-${JSON.stringify(sig)}
-What appliance is it most likely to be? Give 2–4 short evidence points that cite the signature numbers (write shares as percentages, e.g. 24.4%), a confidence, and one question the owner can answer to confirm.`,
+        prompt: `This is the one large load on meter "${facts.meterName}" (a single circuit in a Sarawak home), and what its owner has told us.
+${JSON.stringify(ctx)}
+1. What appliance is it most likely to be? Give 2–4 short evidence points that cite the numbers (write shares as percentages) and a confidence.
+2. Compare the owner's CURRENT account ("ownerSays") with the meter. Earlier, already-corrected statements are not conflicts. If they disagree (for example about WHEN or HOW MUCH the appliance runs), list each disagreement in "conflicts" with the meter evidence (dates, local times, kWh). Do not assume either side is wrong: the meter may be on a different circuit, another person may use the appliance, or the owner may be generalising. Only list a conflict when the owner's current account cannot be true given the meter; a vague account ("sometimes") is not a conflict. Leave "conflicts" empty if they agree.
+3. Ask ONE question that would settle the biggest uncertainty.`,
         schema: IDENTIFY_SCHEMA,
       }),
     () => ({
@@ -95,7 +114,11 @@ What appliance is it most likely to be? Give 2–4 short evidence points that ci
         `Runs last about ${s.medianRunMin} min with ${s.medianPauseMin} min pauses, like a thermostat cycling.`,
         `Ran ${s.totalOnHours} h over ${s.days} days.`,
       ],
-      questionForOwner: "Is this circuit your air conditioner? What is the rated power on its label?",
+      conflicts:
+        nightOnly && shares.day + shares.evening > 30
+          ? [`The owner says it runs only at night, but ${shares.day}% of its energy on this meter was used between 08:00 and 18:00.`]
+          : [],
+      questionForOwner: nightOnly ? "Is this meter on your own room's air conditioner, and does anyone else use it during the day?" : "Is this circuit your air conditioner? What is the rated power on its label?",
     }),
   );
 }
