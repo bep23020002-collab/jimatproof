@@ -340,6 +340,11 @@ export default function Dashboard({ state }: { state: AppState }) {
                   <p className="muted">Assumption: {plan.output.estimate.assumption}</p>
                   <p>How it will be checked: {plan.output.howToVerify}</p>
                   <p className="muted">Risks: {plan.output.risks}</p>
+                  {plan.output.askOwner && (
+                    <p>
+                      <b>The agent asks:</b> {plan.output.askOwner}
+                    </p>
+                  )}
                   <Source r={plan} />
                 </>
               ) : (
@@ -592,6 +597,12 @@ function Source({ r }: { r: StepResult<unknown> & { trace?: ToolCallTrace[] } })
       {r.source === "gemini" ? <span className="pill ai">Gemini · {r.model}</span> : <span className="pill warn">Template{r.source === "template-guard" ? " (number guard)" : ""}</span>}
       <span>{fmtTime(r.at)}</span>
       {r.fallbackReason && <span title={r.fallbackReason}>{r.fallbackReason}</span>}
+      {r.rejected !== undefined && (
+        <details>
+          <summary style={{ cursor: "pointer" }}>Gemini&apos;s rejected draft</summary>
+          <pre className="mono">{JSON.stringify(r.rejected, null, 2)}</pre>
+        </details>
+      )}
       {r.trace && r.trace.length > 0 && (
         <details>
           <summary style={{ cursor: "pointer" }}>{r.trace.length} tool call{r.trace.length === 1 ? "" : "s"}</summary>

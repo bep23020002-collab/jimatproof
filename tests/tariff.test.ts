@@ -41,3 +41,17 @@ describe("TNB 2025", () => {
 function r(v: number) {
   return Math.round(v * 100) / 100;
 }
+
+import { allowedNumbers, checkNumbers, checkObject } from "@/lib/agent/guard";
+
+describe("number guard", () => {
+  const facts = { stepW: 899, share: [0.244, 0.287], kwh: 1.894, window: "Daytime (08:00–18:00)" };
+  const ok = allowedNumbers(facts);
+  it("accepts numbers from the facts, roundings, percentages of shares, times and small counts", () => {
+    expect(checkNumbers("It draws about 899 W, 1.9 kWh, 24.4% of the time, between 08:00 and 18:00, on 2 days.", ok).ok).toBe(true);
+  });
+  it("rejects invented figures, also inside nested objects", () => {
+    expect(checkNumbers("This saves RM 45 a month.", ok).unknown).toEqual(["45"]);
+    expect(checkObject({ a: ["fine 899 W", { b: "costs 3,200 W" }] }, ok).unknown).toEqual(["3,200"]);
+  });
+});

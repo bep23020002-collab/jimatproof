@@ -22,6 +22,8 @@ export interface StepResult<T> {
   trace?: ToolCallTrace[];
   /** Why the template was used, if it was. */
   fallbackReason?: string;
+  /** The model's draft when the number guard rejected it (shown for transparency). */
+  rejected?: unknown;
   at: string;
 }
 
@@ -43,7 +45,7 @@ async function withFallback<T>(
     const { answer, trace, model } = await llm();
     const g = checkObject(answer, allowedNumbers({ facts, trace }));
     if (!g.ok)
-      return { output: template(), source: "template-guard", model, trace, fallbackReason: `Number guard rejected figures not in the facts: ${g.unknown.join(", ")}`, at };
+      return { output: template(), source: "template-guard", model, trace, rejected: answer, fallbackReason: `Number guard rejected figures not in the facts: ${g.unknown.join(", ")}`, at };
     return { output: answer, source: "gemini", model, trace, at };
   } catch (e) {
     return { output: template(), source: "template", fallbackReason: `Gemini call failed: ${e instanceof Error ? e.message : String(e)}`, at };
@@ -82,7 +84,7 @@ export function identify(facts: Facts): Promise<StepResult<Identification>> {
         prompt: `This is the power signature of the one large load on meter "${facts.meterName}" (a single circuit in a Sarawak home).
 Signature (watts above standby, run and pause lengths in minutes, share of running time per local 3-hour block):
 ${JSON.stringify(sig)}
-What appliance is it most likely to be? Give 2–4 short evidence points that cite the signature numbers, a confidence, and one question the owner can answer to confirm.`,
+What appliance is it most likely to be? Give 2–4 short evidence points that cite the signature numbers (write shares as percentages, e.g. 24.4%), a confidence, and one question the owner can answer to confirm.`,
         schema: IDENTIFY_SCHEMA,
       }),
     () => ({
@@ -186,6 +188,8 @@ export interface Plan {
   howToVerify: string;
   daysNeeded: number;
   risks: string;
+  /** Information the agent still needs from the owner (e.g. the current temperature setting). */
+  askOwner: string;
 }
 
 export interface PlanWithNumbers extends Plan {
@@ -206,8 +210,9 @@ const PLAN_SCHEMA = {
     howToVerify: { type: "string" },
     daysNeeded: { type: "integer" },
     risks: { type: "string" },
+    askOwner: { type: "string" },
   },
-  required: ["action", "why", "windowId", "metric", "reductionPct", "howToVerify", "daysNeeded", "risks"],
+  required: ["action", "why", "windowId", "metric", "reductionPct", "howToVerify", "daysNeeded", "risks", "askOwner"],
 };
 
 export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
@@ -269,6 +274,7 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
       howToVerify: `Each use in ${best.label.toLowerCase()} after the change is compared with normal uses at the same outdoor temperature (${USE_METRIC.avgW.label}).`,
       daysNeeded: 2,
       risks: "Hot or rainy days change aircon use on their own; one good day is not proof.",
+      askOwner: "What temperature is the air conditioner usually set to?",
     };
   };
   const res = await withFallback(
@@ -279,7 +285,8 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
         prompt: `Owner's notes about their routine and limits: "${facts.household.notes || "none given"}".
 Find the ONE change to how they use this appliance that is most likely to cut their bill without hurting their comfort, and that the meter can verify within 2–3 days.
 Use the tools: look at the window averages and the uses (note the outdoor temperatures), check the bill, and call estimate_saving for at least two different options before choosing.
-Choose the metric that matches the change (avgW for a temperature setting, minutes for a timer). Pick a modest reductionPct. In "why", cite numbers the tools returned.`,
+Choose the metric that matches the change (avgW for a temperature setting, minutes for a timer). Pick a modest reductionPct. In "why", cite numbers the tools returned.
+"action" must be ONE concrete instruction the owner can follow tomorrow, with exact settings or times (e.g. "Set 25 °C instead of 23 °C from 12:00 to 18:00"). If the owner's notes do not give what you need (such as the current temperature setting), use your best assumption in the action and ask for it in "askOwner"; otherwise leave "askOwner" empty.`,
         tools,
         schema: PLAN_SCHEMA,
       }),

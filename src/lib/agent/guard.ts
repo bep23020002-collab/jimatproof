@@ -23,6 +23,8 @@ export function allowedNumbers(facts: unknown): number[] {
   for (const n of numbersIn(JSON.stringify(facts))) {
     set.add(n.value);
     set.add(Math.abs(n.value));
+    // Shares stored as 0–1 may be written as percentages (0.244 → 24.4 %).
+    if (Math.abs(n.value) > 0 && Math.abs(n.value) <= 1) set.add(Math.abs(n.value) * 100);
   }
   return [...set];
 }

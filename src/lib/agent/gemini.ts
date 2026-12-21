@@ -28,35 +28,106 @@ export function geminiConfigured(): boolean {
   return Boolean(process.env.GEMINI_API_KEY);
 }
 
-export function geminiModel(): string {
-  return process.env.GEMINI_MODEL || "gemini-2.5-flash";
+/**
+ * Models to try, best first. Checked on 21 Dec 2026 with this project's key: gemini-2.5-flash is
+ * closed to new users, the newest Flash models are often busy (503), Pro is not in the free tier.
+ * GEMINI_MODEL, if set, is tried first.
+ */
+export const MODEL_CHAIN = ["gemini-3-flash-preview", "gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+
+/** Models that were busy recently are skipped for a while (per server instance). */
+const busyUntil = new Map<string, number>();
+const BUSY_MS = 10 * 60_000;
+
+export function geminiModels(): string[] {
+  const first = process.env.GEMINI_MODEL?.trim();
+  const all = first ? [first, ...MODEL_CHAIN.filter((m) => m !== first)] : MODEL_CHAIN;
+  const now = Date.now();
+  const free = all.filter((m) => (busyUntil.get(m) ?? 0) < now);
+  return free.length ? [...free, ...all.filter((m) => !free.includes(m))] : all;
 }
 
-async function call(body: Record<string, unknown>): Promise<GeminiContent> {
+/** The first model in the chain (what the UI shows before any call is made). */
+export function geminiModel(): string {
+  return geminiModels()[0];
+}
+
+class GeminiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+  /** Busy, rate-limited, unavailable or server error: worth trying another model. */
+  get retryable() {
+    return [404, 429, 500, 502, 503, 504].includes(this.status);
+  }
+}
+
+async function call(model: string, body: Record<string, unknown>): Promise<GeminiContent> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not set");
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel())}:generateContent`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(45_000),
-  });
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch (e) {
+    throw new GeminiError(`${model} did not answer in 20 s (${e instanceof Error ? e.name : "error"})`, 504);
+  }
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Gemini ${res.status}: ${text.slice(0, 300)}`);
+    let msg = text.slice(0, 200);
+    try {
+      msg = (JSON.parse(text) as { error?: { message?: string } }).error?.message?.slice(0, 200) ?? msg;
+    } catch {}
+    throw new GeminiError(`${model} ${res.status}: ${msg}`, res.status);
   }
-  const json = (await res.json()) as { candidates?: { content?: GeminiContent }[] };
+  const json = (await res.json()) as { candidates?: { content?: GeminiContent; finishReason?: string }[] };
   const content = json.candidates?.[0]?.content;
-  if (!content?.parts) throw new Error("Gemini returned no content");
+  if (!content?.parts) throw new GeminiError(`${model} returned no content (${json.candidates?.[0]?.finishReason ?? "no candidate"})`, 502);
   return { role: "model", parts: content.parts };
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Run the whole agent conversation on one model; if that model is busy or unavailable,
+ * start again on the next one (thought signatures cannot move between models).
+ */
+export async function runAgent<T>(opts: Parameters<typeof runAgentOn>[1]): Promise<{ answer: T; trace: ToolCallTrace[]; model: string }> {
+  const errors: string[] = [];
+  for (const model of geminiModels()) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await runAgentOn<T>(model, opts);
+      } catch (e) {
+        if (e instanceof GeminiError && e.retryable) {
+          errors.push(e.message);
+          if (e.status !== 404) busyUntil.set(model, Date.now() + BUSY_MS);
+          if (e.status === 503 && attempt === 0 && errors.length === 1) {
+            await sleep(1500);
+            continue;
+          }
+          break;
+        }
+        throw e;
+      }
+    }
+  }
+  throw new Error(`All Gemini models were busy or unavailable: ${errors.join(" | ")}`);
 }
 
 /**
  * Run a tool-using conversation, then ask for a final JSON answer that matches `schema`.
  * Tools are plain functions; every call is traced so the UI can show it.
  */
-export async function runAgent<T>(opts: {
+async function runAgentOn<T>(model: string, opts: {
   system: string;
   prompt: string;
   tools?: { decl: FunctionDeclaration; run: (args: Record<string, unknown>) => unknown }[];
@@ -74,7 +145,7 @@ export async function runAgent<T>(opts: {
 
   if (tools.length > 0) {
     for (let round = 0; round < max; round++) {
-      const reply = await call({
+      const reply = await call(model, {
         systemInstruction: system,
         contents,
         tools: [{ functionDeclarations: tools.map((t) => t.decl) }],
@@ -103,12 +174,17 @@ export async function runAgent<T>(opts: {
     contents.push({ role: "user", parts: [{ text: "Now give your final answer as JSON matching the schema. Quote only numbers you were given." }] });
   }
 
-  const final = await call({
+  const final = await call(model, {
     systemInstruction: system,
     contents,
     generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseSchema: opts.schema },
   });
   const text = final.parts.map((p) => p.text ?? "").join("").trim();
-  const answer = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")) as T;
-  return { answer, trace, model: geminiModel() };
+  let answer: T;
+  try {
+    answer = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")) as T;
+  } catch {
+    throw new GeminiError(`${model} did not return valid JSON`, 502);
+  }
+  return { answer, trace, model };
 }
