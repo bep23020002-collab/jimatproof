@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { canWrite, loadExperiment, saveExperiment } from "@/lib/experiment";
+import type { ApplianceSpec } from "@/lib/spec";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,8 @@ type Body =
   | { op: "note"; text: string }
   | { op: "clear-plan"; reason: string }
   | { op: "correct"; ownerSaid: string; ownerNow: string }
-  | { op: "correct-agent"; agentSaid: string; ownerSaid: string };
+  | { op: "correct-agent"; agentSaid: string; ownerSaid: string }
+  | { op: "spec"; spec: ApplianceSpec };
 
 export async function POST(req: Request) {
   if (!canWrite()) return NextResponse.json({ error: "This public demo is read-only. Run JimatProof locally to run your own experiment." }, { status: 403 });
@@ -66,6 +68,10 @@ export async function POST(req: Request) {
         { at: now, kind: "owner-corrects-agent", agentSaid: String(body.agentSaid).slice(0, 300), ownerSaid: String(body.ownerSaid).slice(0, 300), meterShowed: [], ownerNow: String(body.ownerSaid).slice(0, 300) },
       ];
       exp.log.push({ at: now, text: `Owner corrected the agent: “${String(body.ownerSaid).slice(0, 200)}”` });
+      break;
+    case "spec":
+      exp.spec = body.spec;
+      exp.log.push({ at: now, text: `Added the published specification for ${body.spec.model} (${body.spec.source}).` });
       break;
     case "clear-plan":
       if (exp.plan?.approvedAt) return NextResponse.json({ error: "An approved plan cannot be cleared." }, { status: 409 });

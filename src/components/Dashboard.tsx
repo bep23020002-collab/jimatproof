@@ -278,6 +278,25 @@ export default function Dashboard({ state }: { state: AppState }) {
               <p>
                 Owner says: <b>{exp.applianceConfirmed ?? "not confirmed yet"}</b>
               </p>
+              {exp.spec && state.specCheck && (
+                <div className="card" style={{ marginTop: 8 }}>
+                  <b>Published spec vs the meter</b>{" "}
+                  <span className={state.specCheck.withinRange ? "ok-t" : state.specCheck.withinRange === false ? "bad-t" : "muted"}>
+                    {state.specCheck.withinRange ? "✓ consistent" : state.specCheck.withinRange === false ? "✗ not consistent" : ""}
+                  </span>
+                  <p className="mono" style={{ margin: "6px 0" }}>
+                    {exp.spec.model}: {exp.spec.inverter ? "inverter" : "fixed speed"}
+                    {exp.spec.minInputW !== null && exp.spec.maxInputW !== null ? `, input ${exp.spec.minInputW}–${exp.spec.maxInputW} W` : ""}
+                    {exp.spec.ratedInputW !== null ? `, rated ${exp.spec.ratedInputW} W` : ""}
+                    {exp.spec.cspf !== null ? `, CSPF ${exp.spec.cspf}` : ""}
+                  </p>
+                  <p style={{ margin: "6px 0" }}>{state.specCheck.summary}</p>
+                  <p className="muted" style={{ margin: 0 }}>
+                    Source: <a href={exp.spec.sourceUrl}>{exp.spec.source}</a> · {exp.spec.readBy}
+                    {exp.spec.checkedOnLabel ? " · model confirmed on the unit's label" : " · model not yet confirmed on the unit's label"}
+                  </p>
+                </div>
+              )}
               {exp.label ? (
                 <div className="card" style={{ marginTop: 8 }}>
                   <b>Rating label check</b>{" "}

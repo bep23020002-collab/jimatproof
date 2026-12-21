@@ -9,6 +9,7 @@ import type { Explanation, Identification, LabelCheck, PlanWithNumbers, StepResu
 import type { HouseholdInfo } from "./agent/facts";
 import { type Window, meterDay, windowById, windowRange } from "./days";
 import { addDays } from "./readings";
+import type { ApplianceSpec } from "./spec";
 
 /**
  * A correction on the record. "meter-corrects-owner": the owner revised their account after the
@@ -32,6 +33,8 @@ export interface Experiment {
   /** Times the meter and the owner disagreed, and how it was settled (kept for the record). */
   corrections?: Correction[];
   label?: StepResult<LabelCheck> & { photo?: string };
+  /** The maker's published specification for the model the owner named. */
+  spec?: ApplianceSpec;
   plan?: StepResult<PlanWithNumbers> & {
     approvedAt?: string;
     /** When the owner says they made the change. */

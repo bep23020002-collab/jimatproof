@@ -4,7 +4,7 @@
     "flatSenPerKwh": 35,
     "monthKwh": 102.6,
     "monthKwhSource": "the owner's room sub-meter bill from the landlord, October 2026: 102.6 kWh, RM35.90",
-    "notes": "Student renting a room; the landlord bills the room sub-meter at a flat 35 sen/kWh. The air conditioner is used at night, and sometimes in the daytime too. Usually set in the low-to-mid 20s °C."
+    "notes": "Student renting a room; the landlord bills the room sub-meter at a flat 35 sen/kWh. The air conditioner is used at night, and sometimes in the daytime too. Daytime setting is about 21 °C. At night it is switched off by its timer."
   },
   "applianceConfirmed": "Probably a Midea AirStill 1.5 HP inverter air conditioner, model MSFAB-13CRFN8 (owner, not yet checked on the label)",
   "log": [
@@ -95,6 +95,10 @@
     {
       "at": "2026-12-21T13:54:44.624Z",
       "text": "Agent identified the load (gemini)."
+    },
+    {
+      "at": "2026-12-21T14:02:37.068Z",
+      "text": "Owner updated household details."
     }
   ],
   "identify": {

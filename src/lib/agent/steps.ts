@@ -93,6 +93,7 @@ export function identify(facts: Facts, ownerAppliance: string | null = null): Pr
     uses: facts.uses.map((u) => ({ start: u.start, end: u.end, minutes: u.minutes, kwh: u.kwh, avgW: u.avgW })),
     ownerSays: facts.household.notes || "nothing yet",
     ownerSaysTheApplianceIs: ownerAppliance ?? "not said yet",
+    publishedSpec: facts.applianceSpec ?? "not known",
   };
   const nightOnly = /night|晚上|夜/i.test(facts.household.notes) && /only|只/i.test(facts.household.notes);
   return withFallback(
@@ -277,6 +278,14 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
         },
       },
       run: (a: Record<string, unknown>) => estimateSaving(facts, String(a.windowId), toMetric(a.metric), Number(a.reductionPct)),
+    },
+    {
+      decl: {
+        name: "get_appliance_spec",
+        description: "The maker's published specification for the owner's model (if known) and how the meter's running power compares with it.",
+        parameters: { type: "object", properties: {} },
+      },
+      run: () => ({ spec: facts.applianceSpec ?? "not known" }),
     },
     {
       decl: {

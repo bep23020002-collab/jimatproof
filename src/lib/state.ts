@@ -9,6 +9,7 @@ import { type Experiment, actionDays, canWrite, loadExperiment } from "./experim
 import { type MvResult, verify } from "./mv";
 import { type Reading, localTime } from "./readings";
 import { type Run, detectRuns } from "./sessions";
+import { type SpecCheck, checkSpec } from "./spec";
 
 export interface DaySeries {
   day: string;
@@ -29,6 +30,7 @@ export interface AppState {
   mvUse: UseResult | null;
   uses: Use[];
   weather: { place: string; source: string; hours: number } | null;
+  specCheck: SpecCheck | null;
   actionDay: string | null;
   transitionDay: string | null;
   files: { day: string; readings: number; published: boolean }[];
@@ -67,7 +69,7 @@ export function getState(): AppState {
   const experiment = loadExperiment();
   const weather = loadWeather();
   const doneT = experiment.plan?.doneAt ? Date.parse(experiment.plan.doneAt) : undefined;
-  const { facts, dayStatsAll, uses } = buildFacts(readings, experiment.household, weather, { beforeT: doneT });
+  const { facts, dayStatsAll, uses } = buildFacts(readings, experiment.household, weather, { beforeT: doneT, spec: experiment.spec });
   const runs = detectRuns(readings);
   let mv: MvResult | null = null;
   let mvUse: UseResult | null = null;
@@ -94,6 +96,7 @@ export function getState(): AppState {
     mvUse,
     uses,
     weather: weather ? { place: weather.place, source: weather.source, hours: Object.keys(weather.hours).length } : null,
+    specCheck: experiment.spec ? checkSpec(experiment.spec, facts.signature.stepW) : null,
     actionDay,
     transitionDay,
     files,

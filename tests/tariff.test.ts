@@ -68,3 +68,18 @@ describe("flat landlord rate (room sub-meter)", () => {
     expect(v.crossesBand).toBe(false);
   });
 });
+
+import { checkSpec } from "@/lib/spec";
+
+describe("spec check", () => {
+  it("places the measured running power inside an inverter's range", () => {
+    const c = checkSpec(
+      { model: "X", source: "s", sourceUrl: "u", readBy: "r", inverter: true, ratedInputW: 1000, minInputW: 80, maxInputW: 1100, ratedCurrentA: null, coolingRatedBtuh: null, cspf: null, checkedOnLabel: false },
+      899,
+    );
+    expect(c.withinRange).toBe(true);
+    expect(c.shareOfMaxPct).toBe(82);
+    expect(c.vsRatedPct).toBe(-10);
+    expect(c.summary).toContain("working hard");
+  });
+});

@@ -9,6 +9,7 @@ import { type Session, type Signature, detectRuns, groupSessions, signature, sta
 import { median } from "../stats";
 import { type TariffId, type TariffOptions, bill, savingValue, sebBand, sebKwhToLowerBand } from "../tariff";
 import type { WeatherData } from "../weather";
+import { type ApplianceSpec, checkSpec } from "../spec";
 
 export interface HouseholdInfo {
   tariff: TariffId;
@@ -37,6 +38,8 @@ export interface Facts {
   /** Average per day over days with good coverage, per window. */
   averages: Record<string, { applianceKwh: number; onHours: number; days: number }>;
   household: HouseholdInfo;
+  /** The maker's published spec for the owner's model and how the meter compares (if known). */
+  applianceSpec: (Omit<ApplianceSpec, "sourceUrl"> & { measuredVsSpec: string; shareOfMaxPct: number | null }) | null;
   billing: {
     monthBillRm: number;
     averageSenPerKwh: number;
@@ -58,7 +61,7 @@ export function buildFacts(
   readings: Reading[],
   household: HouseholdInfo,
   weather: WeatherData | null,
-  opts: { meterName?: string; beforeT?: number } = {},
+  opts: { meterName?: string; beforeT?: number; spec?: ApplianceSpec } = {},
 ): { facts: Facts; dayStatsAll: DayStats[]; sessions: Session[]; uses: Use[] } {
   const runs = detectRuns(readings);
   const sessions = groupSessions(runs);
@@ -96,6 +99,13 @@ export function buildFacts(
     })),
     averages,
     household,
+    applianceSpec: opts.spec
+      ? (() => {
+          const c = checkSpec(opts.spec!, sig.stepW);
+          const { sourceUrl: _u, ...rest } = opts.spec!;
+          return { ...rest, measuredVsSpec: c.summary, shareOfMaxPct: c.shareOfMaxPct };
+        })()
+      : null,
     billing: {
       monthBillRm: b.totalRm,
       averageSenPerKwh: b.averageSenPerKwh,
