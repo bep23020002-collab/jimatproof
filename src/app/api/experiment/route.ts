@@ -8,13 +8,16 @@ type Body =
   | { op: "approve" }
   | { op: "done"; at?: string }
   | { op: "undo-done" }
-  | { op: "household"; monthKwh: number; monthKwhSource: string; tariff: "seb-d" | "tnb-2025" | "flat"; flatSenPerKwh?: number; notes: string }
+  | { op: "household"; monthKwh: number; monthKwhSource: string; tariff: "seb-d" | "tnb-2025" | "flat"; flatSenPerKwh?: number; notes: string; meterPayer?: "owner" | "landlord" }
   | { op: "confirm-appliance"; text: string }
   | { op: "note"; text: string }
   | { op: "clear-plan"; reason: string }
   | { op: "correct"; ownerSaid: string; ownerNow: string }
   | { op: "correct-agent"; agentSaid: string; ownerSaid: string }
-  | { op: "spec"; spec: ApplianceSpec };
+  | { op: "spec"; spec: ApplianceSpec }
+  | { op: "clear-spec"; reason: string }
+  | { op: "monitor-only"; reason: string }
+  | { op: "correction-followup"; index: number; text: string };
 
 export async function POST(req: Request) {
   if (!canWrite()) return NextResponse.json({ error: "This public demo is read-only. Run JimatProof locally to run your own experiment." }, { status: 403 });
@@ -45,6 +48,7 @@ export async function POST(req: Request) {
         monthKwh: Math.max(1, Math.min(5000, Number(body.monthKwh) || 300)),
         monthKwhSource: String(body.monthKwhSource || "").slice(0, 200),
         notes: String(body.notes || "").slice(0, 600),
+        meterPayer: body.meterPayer === "landlord" ? "landlord" : "owner",
       };
       exp.log.push({ at: now, text: "Owner updated household details." });
       break;
@@ -73,6 +77,21 @@ export async function POST(req: Request) {
       exp.spec = body.spec;
       exp.log.push({ at: now, text: `Added the published specification for ${body.spec.model} (${body.spec.source}).` });
       break;
+    case "monitor-only":
+      exp.monitorOnly = { since: now, reason: String(body.reason || "").slice(0, 300) };
+      exp.log.push({ at: now, text: `Monitor only: ${exp.monitorOnly.reason}` });
+      break;
+    case "clear-spec":
+      exp.spec = undefined;
+      exp.log.push({ at: now, text: `Published spec removed: ${String(body.reason || "").slice(0, 200)}` });
+      break;
+    case "correction-followup": {
+      const c = exp.corrections?.[body.index];
+      if (!c) return NextResponse.json({ error: "No such correction." }, { status: 400 });
+      c.followUp = String(body.text || "").slice(0, 400);
+      exp.log.push({ at: now, text: `Follow-up added to an earlier correction: ${c.followUp}` });
+      break;
+    }
     case "clear-plan":
       if (exp.plan?.approvedAt) return NextResponse.json({ error: "An approved plan cannot be cleared." }, { status: 409 });
       exp.plan = undefined;

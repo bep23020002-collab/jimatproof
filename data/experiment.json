@@ -3,10 +3,11 @@
     "tariff": "flat",
     "flatSenPerKwh": 35,
     "monthKwh": 102.6,
-    "monthKwhSource": "the owner's room sub-meter bill from the landlord, October 2026: 102.6 kWh, RM35.90",
-    "notes": "Student renting a room; the landlord bills the room sub-meter at a flat 35 sen/kWh. The air conditioner is used at night, and sometimes in the daytime too. Daytime setting is about 21 °C. At night it is switched off by its timer."
+    "monthKwhSource": "the owner's own room sub-meter bill, October 2026: 102.6 kWh, RM35.90 (the living room is not on it)",
+    "notes": "Student renting a room in a shared house. This meter (GridGuard 001) is on the shared living-room air conditioner, which all the housemates use. The landlord pays the living room's electricity (on the house's SEB bill), so savings there go to the landlord.",
+    "meterPayer": "landlord"
   },
-  "applianceConfirmed": "Probably a Midea AirStill 1.5 HP inverter air conditioner, model MSFAB-13CRFN8 (owner, not yet checked on the label)",
+  "applianceConfirmed": "The shared living-room air conditioner (model not known yet)",
   "log": [
     {
       "at": "2026-12-21T13:39:46.010Z",
@@ -111,6 +112,42 @@
     {
       "at": "2026-12-21T14:12:00.000Z",
       "text": "A re-run failed (all Gemini models busy or over quota); the earlier Gemini identification was kept."
+    },
+    {
+      "at": "2026-12-21T14:11:35.798Z",
+      "text": "Published spec removed: it is the owner's own room air conditioner; this meter is on the living-room air conditioner"
+    },
+    {
+      "at": "2026-12-21T14:11:35.813Z",
+      "text": "Owner corrected the agent: “No — this meter is probably on the living-room air conditioner, not my room's.”"
+    },
+    {
+      "at": "2026-12-21T14:11:35.821Z",
+      "text": "Follow-up added to an earlier correction: The owner later realised this meter is on the shared living-room air conditioner. 'Only at night' was about the owner's own room; the daytime use belongs to the living room."
+    },
+    {
+      "at": "2026-12-21T14:11:35.829Z",
+      "text": "Owner confirmed the appliance: The shared living-room air conditioner (model not known yet)."
+    },
+    {
+      "at": "2026-12-21T14:11:35.837Z",
+      "text": "Owner updated household details."
+    },
+    {
+      "at": "2026-12-21T14:11:35.848Z",
+      "text": "Found by the evidence: this meter's air conditioner used more energy (about 116 kWh/month in December) than the owner's whole room bill (102.6 kWh in October), and mostly in the daytime — the meter turned out to be on the living-room air conditioner."
+    },
+    {
+      "at": "2026-12-21T14:13:28.507Z",
+      "text": "Owner updated household details."
+    },
+    {
+      "at": "2026-12-21T14:17:46.266Z",
+      "text": "Owner updated household details."
+    },
+    {
+      "at": "2026-12-21T14:17:46.274Z",
+      "text": "Monitor only: The owner chose not to ask the housemates to change the shared air conditioner."
     }
   ],
   "identify": {
@@ -141,7 +178,8 @@
         "Significant daytime usage was recorded on Dec 20 (10:00–14:00, 2.808 kWh) and Dec 21 (14:00–17:00, 1.442 kWh)."
       ],
       "ownerNow": "Actually I sometimes turn it on in the daytime too.",
-      "kind": "meter-corrects-owner"
+      "kind": "meter-corrects-owner",
+      "followUp": "The owner later realised this meter is on the shared living-room air conditioner. 'Only at night' was about the owner's own room; the daytime use belongs to the living room."
     },
     {
       "at": "2026-12-21T13:54:44.530Z",
@@ -150,20 +188,18 @@
       "ownerSaid": "It is probably a Midea AirStill 1.5 HP inverter (MSFAB-13CRFN8).",
       "meterShowed": [],
       "ownerNow": "It is probably a Midea AirStill 1.5 HP inverter (MSFAB-13CRFN8)."
+    },
+    {
+      "at": "2026-12-21T14:11:35.813Z",
+      "kind": "owner-corrects-agent",
+      "agentSaid": "This meter's load is the owner's Midea AirStill 1.5 HP inverter (his room's air conditioner).",
+      "ownerSaid": "No — this meter is probably on the living-room air conditioner, not my room's.",
+      "meterShowed": [],
+      "ownerNow": "No — this meter is probably on the living-room air conditioner, not my room's."
     }
   ],
-  "spec": {
-    "model": "Midea AirStill 1.5HP MSFAB-13CRFN8",
-    "source": "Midea Malaysia AirStill Catalogue 2026, p. 8",
-    "sourceUrl": "https://www.midea.com/content/dam/midea-aem/my/air-conditioners/residential-air-conditioners/wall-mounted-inverter/airstill-series-/AirStill-Catalogue-2026.pdf",
-    "readBy": "table read by Gemini (gemini-3.5-flash-lite); the min–max figures match a separate text extraction",
-    "inverter": true,
-    "ratedInputW": 946,
-    "minInputW": 77,
-    "maxInputW": 1105,
-    "ratedCurrentA": 4.3,
-    "coolingRatedBtuh": 12300,
-    "cspf": 6.33,
-    "checkedOnLabel": false
+  "monitorOnly": {
+    "since": "2026-12-21T14:17:46.274Z",
+    "reason": "The owner chose not to ask the housemates to change the shared air conditioner."
   }
 }

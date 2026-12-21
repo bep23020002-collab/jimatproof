@@ -10,6 +10,7 @@ import { type MvResult, verify } from "./mv";
 import { type Reading, localTime } from "./readings";
 import { type Run, detectRuns } from "./sessions";
 import { type SpecCheck, checkSpec } from "./spec";
+import { type Validation, validate } from "./validate";
 
 export interface DaySeries {
   day: string;
@@ -31,6 +32,8 @@ export interface AppState {
   uses: Use[];
   weather: { place: string; source: string; hours: number } | null;
   specCheck: SpecCheck | null;
+  /** Placebo and detection tests of the verifier on the real uses (method validation, not a saving). */
+  validation: Validation;
   actionDay: string | null;
   transitionDay: string | null;
   files: { day: string; readings: number; published: boolean }[];
@@ -97,6 +100,11 @@ export function getState(): AppState {
     uses,
     weather: weather ? { place: weather.place, source: weather.source, hours: Object.keys(weather.hours).length } : null,
     specCheck: experiment.spec ? checkSpec(experiment.spec, facts.signature.stepW) : null,
+    validation: validate(
+      doneT ? uses.filter((u) => u.end <= doneT) : uses,
+      experiment.plan?.output.windowId ?? "all",
+      experiment.plan?.output.metric ?? "avgW",
+    ),
     actionDay,
     transitionDay,
     files,

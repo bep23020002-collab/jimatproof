@@ -20,7 +20,16 @@ export interface HouseholdInfo {
   monthKwhSource: string;
   /** Free text from the owner: routines and limits the agent must respect. */
   notes: string;
+  /** Who pays for the metered appliance's electricity (default: the owner, on the bill above). */
+  meterPayer?: "owner" | "landlord";
 }
+
+/**
+ * What one kWh is worth on a landlord's SEB Tariff D bill when the house's monthly total is not
+ * known (and is not published): from 18 sen (lowest band) to 31.5 sen + 8% SST, after the 25%
+ * Sarawak discount. A band edge can make a single kWh worth more.
+ */
+export const LANDLORD_SEB_SEN_RANGE: [number, number] = [13.5, 25.5];
 
 export function tariffOpts(h: HouseholdInfo): TariffOptions {
   return { flatSen: h.flatSenPerKwh };
@@ -52,6 +61,8 @@ export interface Facts {
     lowerBand: { kwh: number; toSen: number } | null;
     /** For a flat sub-meter rate: what SEB Tariff D charges per kWh at the same monthly use (context only). */
     sebSenSameUse: number | null;
+    /** When the landlord pays for the metered appliance: its monthly cost on the landlord's SEB bill, as a range. */
+    landlord: { senMin: number; senMax: number; applianceMonthRmMin: number; applianceMonthRmMax: number } | null;
   };
 }
 
@@ -114,7 +125,16 @@ export function buildFacts(
       applianceSharePct: household.monthKwh > 0 ? round(Math.min(100, (applianceMonthKwh / household.monthKwh) * 100), 0) : 0,
       rmPer30KwhSaved: sv.savedRm,
       lowerBand: household.tariff === "seb-d" ? sebKwhToLowerBand(household.monthKwh) : null,
-      sebSenSameUse: household.tariff === "flat" ? sebBand(household.monthKwh).sen : null,
+      sebSenSameUse: household.tariff === "flat" && household.meterPayer !== "landlord" ? sebBand(household.monthKwh).sen : null,
+      landlord:
+        household.meterPayer === "landlord"
+          ? {
+              senMin: LANDLORD_SEB_SEN_RANGE[0],
+              senMax: LANDLORD_SEB_SEN_RANGE[1],
+              applianceMonthRmMin: round((applianceMonthKwh * LANDLORD_SEB_SEN_RANGE[0]) / 100, 2),
+              applianceMonthRmMax: round((applianceMonthKwh * LANDLORD_SEB_SEN_RANGE[1]) / 100, 2),
+            }
+          : null,
     },
   };
   return { facts, dayStatsAll: stats, sessions, uses };
@@ -132,6 +152,10 @@ export interface SavingEstimate {
   predictedKwhPerDay: number;
   monthKwh: number;
   monthRm: number;
+  /** Set when the landlord pays: the saving on the landlord's SEB bill, as a range (RM per month). */
+  monthRmRange: [number, number] | null;
+  /** Who would see the saving on their bill. */
+  payer: "owner" | "landlord";
   assumption: string;
 }
 
@@ -144,7 +168,11 @@ export function estimateSaving(facts: Facts, windowId: string, metric: UseMetric
   const avg = facts.averages[windowId];
   const predictedKwhPerDay = round((avg.applianceKwh * pct) / 100, 2);
   const monthKwh = round(predictedKwhPerDay * 30, 1);
+  const landlord = facts.household.meterPayer === "landlord";
   const v = savingValue(facts.household.tariff, facts.household.monthKwh, monthKwh, tariffOpts(facts.household));
+  const range: [number, number] | null = landlord
+    ? [round((monthKwh * LANDLORD_SEB_SEN_RANGE[0]) / 100, 2), round((monthKwh * LANDLORD_SEB_SEN_RANGE[1]) / 100, 2)]
+    : null;
   return {
     windowLabel: w.label,
     metricLabel: m.label,
@@ -156,7 +184,9 @@ export function estimateSaving(facts: Facts, windowId: string, metric: UseMetric
     baselineKwhPerDay: avg.applianceKwh,
     predictedKwhPerDay,
     monthKwh,
-    monthRm: v.savedRm,
+    monthRm: range ? round((range[0] + range[1]) / 2, 2) : v.savedRm,
+    monthRmRange: range,
+    payer: landlord ? "landlord" : "owner",
     assumption: `${pct}% less energy in ${w.label.toLowerCase()} than the average normal day (${avg.applianceKwh} kWh over ${avg.days} day(s)), every day for 30 days, valued on the whole bill.`,
   };
 }

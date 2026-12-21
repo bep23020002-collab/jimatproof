@@ -8,6 +8,7 @@ import { WINDOWS, windowById } from "@/lib/days";
 import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import type { AppState } from "@/lib/state";
 import { DayChart, DayStrip, type Phase, STRIP_TICKS, UseScatter } from "./charts";
+import type { Validation } from "@/lib/validate";
 
 const VERDICT_TEXT = {
   verified: "Verified.",
@@ -92,6 +93,13 @@ export default function Dashboard({ state }: { state: AppState }) {
   }, [mvUse, facts.averages, exp.household]);
 
   const verdict = (() => {
+    if (exp.monitorOnly && !plan?.doneAt)
+      return {
+        cls: "wait",
+        tag: "Monitoring",
+        big: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner — and no saving claimed`,
+        sub: `${exp.monitorOnly.reason} The verifier is tested on the real readings instead: ${state.validation.note}`,
+      };
     if (!plan) return { cls: "wait", tag: "Measuring", big: `Learning the normal pattern: ${dayStats.length} meter day${dayStats.length === 1 ? "" : "s"} recorded`, sub: "The agent proposes one change once it has seen normal days. Nothing changes without your approval." };
     if (!plan.approvedAt) return { cls: "wait", tag: "Proposed", big: plan.output.action, sub: "Waiting for the owner's approval." };
     if (!plan.doneAt) return { cls: "wait", tag: "Approved", big: plan.output.action, sub: "Approved. The meter starts checking once the owner says the change is made." };
@@ -127,11 +135,12 @@ export default function Dashboard({ state }: { state: AppState }) {
 
       <main className="wrap">
         <div className="hero">
-          <h1>An energy agent that suggests one change — then proves, with your own meter, whether it saved money.</h1>
+          <h1>An energy agent that only claims savings it can prove — with a real meter.</h1>
           <p>
-            JimatProof reads a real GridGuard power meter on an air-conditioner circuit in a Sarawak home. It identifies the appliance, prices it on the
-            real SEB tariff, proposes one change that fits the household, waits for approval, and then verifies the result day by day against normal days.
-            When it did not work, it says so.
+            JimatProof reads a real GridGuard power meter on the shared living-room air conditioner of a student rental house in Sibu, Sarawak. It
+            identifies the appliance from its power signature, checks that against what people tell it, prices it on the real tariff, proposes one change,
+            and verifies any change use by use against normal uses at the same outdoor temperature. It is tested on days when nothing changed, so you can
+            see it does not invent savings.
           </p>
         </div>
 
@@ -252,6 +261,7 @@ export default function Dashboard({ state }: { state: AppState }) {
                         <b>Settled {fmtTime(c.at)}: the owner corrected the agent</b>
                         <p className="muted" style={{ margin: "4px 0" }}>Agent had said: “{c.agentSaid}”</p>
                         <p style={{ margin: 0 }}>Owner: “{c.ownerSaid}”</p>
+                        {c.followUp && <p className="muted" style={{ margin: "6px 0 0" }}>Later: {c.followUp}</p>}
                       </div>
                     ) : (
                       <div key={i} className="card" style={{ margin: "8px 0" }}>
@@ -263,6 +273,7 @@ export default function Dashboard({ state }: { state: AppState }) {
                           ))}
                         </ul>
                         <p style={{ margin: 0 }}>Owner now: “{c.ownerNow}”</p>
+                        {c.followUp && <p className="muted" style={{ margin: "6px 0 0" }}>Later: {c.followUp}</p>}
                       </div>
                     ),
                   )}
@@ -348,13 +359,27 @@ export default function Dashboard({ state }: { state: AppState }) {
                 </div>
                 <div>
                   <div className="kpi">
-                    {rm(facts.billing.rmPer30KwhSaved)}
-                    <small>what 1 kWh less per day (30 kWh/month) is worth on this bill</small>
+                    {facts.billing.landlord
+                      ? `${rm((30 * facts.billing.landlord.senMin) / 100)}–${rm((30 * facts.billing.landlord.senMax) / 100)}`
+                      : rm(facts.billing.rmPer30KwhSaved)}
+                    <small>
+                      what 1 kWh less per day (30 kWh/month) is worth{facts.billing.landlord ? " to the landlord, who pays this bill" : " on this bill"}
+                    </small>
                   </div>
                 </div>
               </div>
+              {facts.billing.landlord && (
+                <p>
+                  <b>Who pays:</b> the landlord, on the house&apos;s SEB bill. This air conditioner costs the landlord about{" "}
+                  <b>
+                    {rm(facts.billing.landlord.applianceMonthRmMin)}–{rm(facts.billing.landlord.applianceMonthRmMax)} a month
+                  </b>{" "}
+                  ({facts.billing.landlord.senMin}–{facts.billing.landlord.senMax} sen/kWh after the 25% Sarawak discount; the exact rate depends on the whole
+                  house&apos;s use, which is not published). The tenants do not see this cost.
+                </p>
+              )}
               <p>
-                {exp.household.tariff === "flat" ? "Room" : "Household"}: {exp.household.monthKwh} kWh/month on {TARIFF_LABEL[exp.household.tariff]}
+                {exp.household.tariff === "flat" ? "The owner's own room (for context)" : "Household"}: {exp.household.monthKwh} kWh/month on {TARIFF_LABEL[exp.household.tariff]}
                 {exp.household.tariff === "flat" ? ` at ${exp.household.flatSenPerKwh ?? 35} sen/kWh` : ""} —{" "}
                 <span className="muted">{exp.household.monthKwhSource}</span>. Bill ≈ {rm(facts.billing.monthBillRm)} ({facts.billing.averageSenPerKwh} sen/kWh
                 {exp.household.tariff === "flat" ? "" : " on average"}).
@@ -395,7 +420,9 @@ export default function Dashboard({ state }: { state: AppState }) {
                       </small>
                     </div>
                     <div className="kpi">
-                      ≈ {rm(plan.output.estimate.monthRm)}/month
+                      {plan.output.estimate.monthRmRange
+                        ? `${rm(plan.output.estimate.monthRmRange[0])}–${rm(plan.output.estimate.monthRmRange[1])}/month`
+                        : `≈ ${rm(plan.output.estimate.monthRm)}/month`}
                       <small>
                         projection: {plan.output.estimate.predictedKwhPerDay} kWh/day × 30 on the whole bill — not a measurement
                       </small>
@@ -448,7 +475,13 @@ export default function Dashboard({ state }: { state: AppState }) {
                   {state.transitionDay ? ` (${fmtDay(state.transitionDay)} is left out: the change was made part-way through the window).` : "."}
                 </p>
               ) : (
-                <p>The relay on this meter is not used: the owner changes the setting on the air conditioner and presses the button.</p>
+                exp.monitorOnly ? (
+                  <p>
+                    <b>Monitor only.</b> {exp.monitorOnly.reason} No change has been made, so no saving is claimed.
+                  </p>
+                ) : (
+                  <p>The relay on this meter is not used: the owner changes the setting on the air conditioner and presses the button.</p>
+                )
               )}
               {state.writable && plan?.approvedAt && (
                 <div className="btns">
@@ -559,11 +592,15 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
                   )}
                 </>
               ) : (
-                <p>
-                  After the change, every use of the air conditioner is compared with normal uses at the same outdoor temperature (Sibu, hourly). A
-                  permutation test says how often chance alone would look this good. It is called verified only when uses are clearly lower on at least two
-                  days.
-                </p>
+                <>
+                  <p>
+                    {exp.monitorOnly ? <b>No change has been made, so nothing is claimed. </b> : null}
+                    After a change, every use of the air conditioner is compared with normal uses at the same outdoor temperature (Sibu, hourly). A
+                    permutation test says how often chance alone would look this good. It is called verified only when uses are clearly lower on at least two
+                    days.
+                  </p>
+                  <ValidationPanel v={state.validation} />
+                </>
               )}
             </Step>
           </div>
@@ -691,9 +728,10 @@ function BillLines({ tariff, monthKwh, flatSen }: { tariff: TariffId; monthKwh: 
   );
 }
 
-function Household({ state, busy, onSave }: { state: AppState; busy: string | null; onSave: (b: { monthKwh: number; monthKwhSource: string; tariff: string; flatSenPerKwh: number; notes: string }) => void }) {
+function Household({ state, busy, onSave }: { state: AppState; busy: string | null; onSave: (b: { monthKwh: number; monthKwhSource: string; tariff: string; flatSenPerKwh: number; notes: string; meterPayer: string }) => void }) {
   const h = state.experiment.household;
   const [flatSen, setFlatSen] = useState(String(h.flatSenPerKwh ?? 35));
+  const [payer, setPayer] = useState<string>(h.meterPayer ?? "owner");
   const [monthKwh, setMonthKwh] = useState(String(h.monthKwh));
   const [src, setSrc] = useState(h.monthKwhSource);
   const [tariff, setTariff] = useState<string>(h.tariff);
@@ -705,7 +743,7 @@ function Household({ state, busy, onSave }: { state: AppState; busy: string | nu
         className="card house"
         onSubmit={(e) => {
           e.preventDefault();
-          onSave({ monthKwh: Number(monthKwh), monthKwhSource: src, tariff, flatSenPerKwh: Number(flatSen), notes });
+          onSave({ monthKwh: Number(monthKwh), monthKwhSource: src, tariff, flatSenPerKwh: Number(flatSen), notes, meterPayer: payer });
         }}
       >
         <div className="grid2">
@@ -729,6 +767,13 @@ function Household({ state, busy, onSave }: { state: AppState; busy: string | nu
           </label>
         )}
         <label>
+          Who pays for the metered appliance&apos;s electricity
+          <select value={payer} onChange={(e) => setPayer(e.target.value)}>
+            <option value="owner">The owner (on the bill above)</option>
+            <option value="landlord">The landlord (house bill)</option>
+          </select>
+        </label>
+        <label>
           Where the kWh figure comes from
           <input value={src} onChange={(e) => setSrc(e.target.value)} />
         </label>
@@ -743,5 +788,60 @@ function Household({ state, busy, onSave }: { state: AppState; busy: string | nu
         </div>
       </form>
     </section>
+  );
+}
+
+function ValidationPanel({ v }: { v: Validation }) {
+  return (
+    <div className="card" style={{ marginTop: 10 }}>
+      <b>Method check on the real readings (not a saving)</b>
+      <p className="muted" style={{ margin: "4px 0" }}>{v.note}</p>
+      {v.placebo.length > 0 && (
+        <>
+          <table className="t">
+            <thead>
+              <tr>
+                <th>Placebo: pretend change on</th>
+                <th className="r">Uses before / after</th>
+                <th className="r">Change</th>
+                <th className="r">p</th>
+                <th>Verifier said</th>
+              </tr>
+            </thead>
+            <tbody>
+              {v.placebo.map((r) => (
+                <tr key={r.day}>
+                  <td>{r.day}</td>
+                  <td className="r">
+                    {r.before} / {r.after}
+                  </td>
+                  <td className="r">{r.changePct === null ? "—" : `${r.changePct > 0 ? "+" : ""}${r.changePct}%`}</td>
+                  <td className="r">{r.p ?? "—"}</td>
+                  <td className={r.verdict === "verified" ? "bad-t" : "ok-t"}>{r.verdict === "verified" ? "✗ false saving" : `✓ ${r.verdict.replace("_", " ")}`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <table className="t" style={{ marginTop: 10 }}>
+            <thead>
+              <tr>
+                <th>Injected cut (simulated on real uses)</th>
+                <th className="r">Caught</th>
+              </tr>
+            </thead>
+            <tbody>
+              {v.detection.map((d) => (
+                <tr key={d.effectPct}>
+                  <td>{d.effectPct}% lower {v.metric === "minutes" ? "minutes per use" : v.metric === "kwh" ? "kWh per use" : "average power"}</td>
+                  <td className="r">
+                    {d.detected} / {d.runs}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </div>
   );
 }

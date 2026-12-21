@@ -23,6 +23,8 @@ export interface Correction {
   ownerNow: string;
   /** owner-corrects-agent only: what the agent had concluded. */
   agentSaid?: string;
+  /** Added later when something learned afterwards changes how this correction should be read. */
+  followUp?: string;
 }
 
 export interface Experiment {
@@ -41,6 +43,8 @@ export interface Experiment {
     doneAt?: string;
   };
   explain?: StepResult<Explanation>;
+  /** Monitor only: the agent proposes, but no change is made (so no saving is claimed). */
+  monitorOnly?: { since: string; reason: string };
   /** Free-form log shown on the page. */
   log: { at: string; text: string }[];
 }
