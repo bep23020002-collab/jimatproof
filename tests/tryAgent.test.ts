@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parseTryInput, runTryAgent } from "@/lib/agent/tryAgent";
+import { kindMismatch, parseTryInput, runTryAgent } from "@/lib/agent/tryAgent";
 import { analyse, claimTimeShare, timeShare } from "@/lib/claims";
 import { type Reading, localTime } from "@/lib/readings";
 import { takeLiveRun, tryKey } from "@/lib/tryStore";
@@ -170,5 +170,17 @@ describe("small appliances", () => {
     expect(f.uses).toHaveLength(6);
     expect(f.signature.stepW).toBe(45);
     expect(f.signature.onThresholdW).toBeLessThan(20);
+  });
+});
+
+describe("claim-to-test guard", () => {
+  const call = (kind: string) => [{ name: "check_time_share", args: { fromHour: 9, toHour: 17, kind }, result: {} }];
+  it("rejects 'mostly' for a claim that says nobody uses it", () => {
+    expect(kindMismatch("Nobody runs it during office hours, 9 to 5.", call("mostly"), "check_time_share")).toMatch(/instead of "never"/);
+    expect(kindMismatch("It's off during office hours.", call("never"), "check_time_share")).toBeNull();
+  });
+  it("rejects 'never' for a claim with no negation", () => {
+    expect(kindMismatch("It's mostly used in the evening.", call("never"), "check_time_share")).toMatch(/does not say/);
+    expect(kindMismatch("It's mostly used in the evening.", call("mostly"), "check_time_share")).toBeNull();
   });
 });

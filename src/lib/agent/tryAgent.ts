@@ -73,7 +73,8 @@ function tools(a: ClaimInput): { decl: FunctionDeclaration; run: (args: Record<s
     {
       decl: {
         name: "check_time_share",
-        description: "Share of the appliance's energy used between two local hours, with a verdict for a claim that it runs only / mostly / never / sometimes in that window. The window may wrap past midnight (e.g. 22 to 6).",
+        description:
+          "Share of the appliance's energy used between two local hours, with a verdict. kind: 'only' = it runs only then; 'mostly' = it mostly / usually runs then; 'never' = nobody uses it then / it is off then / it never runs then; 'some' = it does run then sometimes. The window may wrap past midnight (e.g. 22 to 6).",
         parameters: {
           type: "object",
           properties: { fromHour: hourArg, toHour: hourArg, kind: { type: "string", enum: ["only", "mostly", "never", "some"] } },
@@ -137,6 +138,23 @@ export function tryFacts(a: ClaimInput) {
   };
 }
 
+const NEGATION = /\b(no ?one|nobody|never|not|isn'?t|doesn'?t|don'?t|off|none)\b|n't\b/i;
+
+/**
+ * Deterministic check that Gemini picked the right kind of time-window test: a claim that says
+ * "nobody / never / off" must be tested as "never", and "never" needs such words.
+ */
+export function kindMismatch(question: string | null, trace: ToolCallTrace[], basedOn: TryAnswer["basedOn"]): string | null {
+  if (!question || basedOn !== "check_time_share") return null;
+  const call = [...trace].reverse().find((x) => x.name === "check_time_share");
+  const kind = String(call?.args.kind ?? "");
+  const negative = NEGATION.test(question);
+  if (negative && kind !== "never")
+    return `The claim says nobody / never / off, but Gemini tested "${kind}" instead of "never", so its answer was not used.`;
+  if (!negative && kind === "never") return `Gemini tested "never" for a claim that does not say nobody / never / off, so its answer was not used.`;
+  return null;
+}
+
 /** The verdict always comes from the code result of the check Gemini named. */
 function codeResultFor(trace: ToolCallTrace[], basedOn: TryAnswer["basedOn"]): ClaimResult | null {
   if (basedOn === "none" || basedOn === "days_to_prove") return null;
@@ -152,7 +170,7 @@ export async function runTryAgent(a: ClaimInput, question: string | null): Promi
   const prompt = q
     ? `Meter summary (computed by code): ${JSON.stringify(facts)}
 Someone says about this appliance: "${q.slice(0, 300)}"
-1. Say in a few words what appliance this most likely is, from its power and pattern.
+1. Leave "appliance" as an empty string: this answer is only about the claim.
 2. Restate the claim as something the meter can test, run the one check that tests it (fill in hours, kind, time or cut size from the claim), and set basedOn to that check.
 3. Explain the check's verdict in 2–3 plain sentences with its numbers. Then one next step: what data or test would settle it, or a practical tip.`
     : `Meter summary (computed by code): ${JSON.stringify(facts)}
@@ -166,6 +184,8 @@ No claim was typed. Read this meter for a non-engineer:
     const check = codeResultFor(trace, answer.basedOn);
     if (!g.ok)
       return { source: "code-only", question: q, answer: null, verdict: check?.verdict ?? null, check, model, trace, rejected: answer, reason: `Number guard rejected figures not in the code's results: ${g.unknown.join(", ")}`, at };
+    const mismatch = kindMismatch(q, trace, answer.basedOn);
+    if (mismatch) return { source: "code-only", question: q, answer: null, verdict: null, check: null, model, trace, rejected: answer, reason: mismatch, at };
     if (answer.basedOn !== "none" && answer.basedOn !== "days_to_prove" && !check)
       return { source: "code-only", question: q, answer: null, verdict: null, check: null, model, trace, rejected: answer, reason: `Gemini cited ${answer.basedOn} without running it, so its answer was not used.`, at };
     return { source: "gemini", question: q, answer, verdict: check?.verdict ?? null, check, model, trace, at };

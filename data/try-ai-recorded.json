@@ -1,0 +1,81 @@
+[
+  {
+    "key": "84ef728bd85b40f1d156e4ad",
+    "question": null,
+    "result": {
+      "source": "gemini",
+      "question": null,
+      "answer": {
+        "appliance": "Fixed-speed air conditioner",
+        "claimTested": "It mostly runs between 08:00 and 18:00.",
+        "basedOn": "check_time_share",
+        "explanation": "The meter shows that 64% of its energy falls between 08:00 and 18:00, which is about 2.44 of its 3.84 kWh a day. Its runs use a steady 895 W (mostly 830–945 W) with a typical pause of 10.3 minutes.",
+        "nextStep": "Log the meter for 3 more days while keeping the thermostat temperature fixed to see if the daytime share stays near 64%."
+      },
+      "verdict": "true",
+      "check": {
+        "id": "share-mostly-8-18",
+        "claim": "It mostly runs between 08:00 and 18:00.",
+        "verdict": "true",
+        "evidence": "64% of its energy falls between 08:00 and 18:00: about 2.44 of its 3.84 kWh a day.",
+        "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_inverter",
+          "args": {},
+          "result": {
+            "id": "inverter",
+            "claim": "It is an inverter air conditioner.",
+            "verdict": "unlikely",
+            "evidence": "While running, most runs draw 830–945 W (a 13% spread), and it switches fully off between runs (typical pause 10.3 min).",
+            "rule": "An inverter varies its power. A narrow band (under 20%) with full stops looks fixed-speed; a wide band (40% or more) looks inverter."
+          }
+        },
+        {
+          "name": "check_time_share",
+          "args": {
+            "kind": "mostly",
+            "fromHour": 8,
+            "toHour": 18
+          },
+          "result": {
+            "id": "share-mostly-8-18",
+            "claim": "It mostly runs between 08:00 and 18:00.",
+            "verdict": "true",
+            "evidence": "64% of its energy falls between 08:00 and 18:00: about 2.44 of its 3.84 kWh a day.",
+            "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+          }
+        },
+        {
+          "name": "check_inverter",
+          "args": {},
+          "result": {
+            "id": "inverter",
+            "claim": "It is an inverter air conditioner.",
+            "verdict": "unlikely",
+            "evidence": "While running, most runs draw 830–945 W (a 13% spread), and it switches fully off between runs (typical pause 10.3 min).",
+            "rule": "An inverter varies its power. A narrow band (under 20%) with full stops looks fixed-speed; a wide band (40% or more) looks inverter."
+          }
+        },
+        {
+          "name": "check_time_share",
+          "args": {
+            "fromHour": 8,
+            "toHour": 18,
+            "kind": "mostly"
+          },
+          "result": {
+            "id": "share-mostly-8-18",
+            "claim": "It mostly runs between 08:00 and 18:00.",
+            "verdict": "true",
+            "evidence": "64% of its energy falls between 08:00 and 18:00: about 2.44 of its 3.84 kWh a day.",
+            "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+          }
+        }
+      ],
+      "at": "2026-12-22T11:16:07.299Z"
+    }
+  }
+]

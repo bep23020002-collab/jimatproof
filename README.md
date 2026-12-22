@@ -47,7 +47,11 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 
 ## Try it on your own data
 
-`/try` checks claims about any appliance from a CSV with a `timestamp` column and a watts column (GridGuard, Shelly, Tuya and most smart-plug exports), in the browser (detection figures there cover all uses, not only daytime): "it only runs at night", "it is an inverter", "each use runs longer when it is hotter" (needs weather), and "a change I made cut its use" (pick the time). It also shows how many days of data it would take to prove a 20% cut. "Load the sample house" uses the real readings. Nothing is uploaded and no AI is called.
+`/try` checks claims about any appliance from a CSV with a `timestamp` column and a watts column (GridGuard, Shelly, Tuya and most smart-plug exports), in the browser (detection figures there cover all uses, not only daytime): "it only runs at night", "it is an inverter", "each use runs longer when it is hotter" (needs weather), and "a change I made cut its use" (pick the time). It also shows how many days of data it would take to prove a 20% cut. "Load the sample house" uses the real readings.
+
+**Ask Gemini** (`/api/try`): type any claim. Gemini turns it into one of six fixed checks (`check_time_share`, `check_night_only`, `check_inverter`, `check_hotter`, `check_change`, `days_to_prove`) and fills in the hours, time or cut size; code runs the check and decides the verdict; Gemini explains it. Its words must pass the number guard, and a code rule checks that the kind of test matches the claim's wording ("nobody / never / off" must be tested as "never"). Only a summary and the list of uses are sent to the server, never the raw readings. The key stays on the server; live runs are capped (`TRY_AI_DAILY_LIMIT`, default 12 a day, and 4 per visitor per hour), repeated questions are cached, and the sample house has recorded runs in `data/try-ai-recorded.json`. Without a key, or when the cap is reached, the page shows the code-only result and says why.
+
+Small appliances work too: "on" means 50 W above standby, or 30% of the way to the appliance's high readings for small loads (never under 5 W), so a 45 W fan is detected and an air conditioner keeps the 50 W rule.
 
 ## How the luck check works
 

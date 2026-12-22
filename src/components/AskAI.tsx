@@ -102,11 +102,13 @@ export default function AskAI({ input, sample }: { input: ClaimInput; sample: bo
           {r.reason && <p className="muted" style={{ margin: "8px 0" }}>{r.reason}</p>}
           {r.answer ? (
             <>
-              <p style={{ margin: "10px 0 4px" }}>
-                <b>Probably:</b> {r.answer.appliance}
-              </p>
+              {r.answer.appliance && (
+                <p style={{ margin: "10px 0 4px" }}>
+                  <b>Probably:</b> {r.answer.appliance}
+                </p>
+              )}
               <p style={{ margin: "4px 0" }}>
-                <b>Tested as:</b> {r.answer.claimTested}{" "}
+                <b>Tested as:</b> {r.check ? r.check.claim : r.answer.claimTested}{" "}
                 {r.verdict ? <span className={`pill-v ${VERDICT_CLASS[r.verdict]}`}>{VERDICT_LABEL[r.verdict]}</span> : r.answer.basedOn === "none" ? <span className="pill-v muted">A meter can&apos;t test this</span> : null}
               </p>
               <p style={{ margin: "8px 0" }}>{r.answer.explanation}</p>
