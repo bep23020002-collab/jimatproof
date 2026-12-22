@@ -89,168 +89,216 @@
       "metric": "avgW",
       "cutPct": 10,
       "catches7Pct": 30,
-      "catches14Pct": 48
+      "catches14Pct": 48,
+      "catches21Pct": 55,
+      "catches28Pct": 50
     },
     {
       "windowId": "day",
       "metric": "avgW",
       "cutPct": 20,
       "catches7Pct": 63,
-      "catches14Pct": 100
+      "catches14Pct": 100,
+      "catches21Pct": 98,
+      "catches28Pct": 100
     },
     {
       "windowId": "day",
       "metric": "avgW",
       "cutPct": 30,
       "catches7Pct": 80,
-      "catches14Pct": 100
+      "catches14Pct": 100,
+      "catches21Pct": 100,
+      "catches28Pct": 100
     },
     {
       "windowId": "day",
       "metric": "avgW",
       "cutPct": 40,
       "catches7Pct": 83,
-      "catches14Pct": 100
+      "catches14Pct": 100,
+      "catches21Pct": 100,
+      "catches28Pct": 100
     },
     {
       "windowId": "day",
       "metric": "minutes",
       "cutPct": 10,
       "catches7Pct": 0,
-      "catches14Pct": 15
+      "catches14Pct": 15,
+      "catches21Pct": 8,
+      "catches28Pct": 10
     },
     {
       "windowId": "day",
       "metric": "minutes",
       "cutPct": 20,
       "catches7Pct": 5,
-      "catches14Pct": 15
+      "catches14Pct": 15,
+      "catches21Pct": 15,
+      "catches28Pct": 15
     },
     {
       "windowId": "day",
       "metric": "minutes",
       "cutPct": 30,
       "catches7Pct": 15,
-      "catches14Pct": 23
+      "catches14Pct": 23,
+      "catches21Pct": 25,
+      "catches28Pct": 33
     },
     {
       "windowId": "day",
       "metric": "minutes",
       "cutPct": 40,
       "catches7Pct": 23,
-      "catches14Pct": 40
+      "catches14Pct": 40,
+      "catches21Pct": 43,
+      "catches28Pct": 60
     },
     {
       "windowId": "evening",
       "metric": "avgW",
       "cutPct": 10,
       "catches7Pct": 13,
-      "catches14Pct": 45
+      "catches14Pct": 45,
+      "catches21Pct": 50,
+      "catches28Pct": 45
     },
     {
       "windowId": "evening",
       "metric": "avgW",
       "cutPct": 20,
       "catches7Pct": 38,
-      "catches14Pct": 88
+      "catches14Pct": 88,
+      "catches21Pct": 95,
+      "catches28Pct": 100
     },
     {
       "windowId": "evening",
       "metric": "avgW",
       "cutPct": 30,
       "catches7Pct": 38,
-      "catches14Pct": 98
+      "catches14Pct": 98,
+      "catches21Pct": 98,
+      "catches28Pct": 100
     },
     {
       "windowId": "evening",
       "metric": "avgW",
       "cutPct": 40,
       "catches7Pct": 38,
-      "catches14Pct": 98
+      "catches14Pct": 98,
+      "catches21Pct": 98,
+      "catches28Pct": 100
     },
     {
       "windowId": "evening",
       "metric": "minutes",
       "cutPct": 10,
       "catches7Pct": 3,
-      "catches14Pct": 5
+      "catches14Pct": 5,
+      "catches21Pct": 13,
+      "catches28Pct": 18
     },
     {
       "windowId": "evening",
       "metric": "minutes",
       "cutPct": 20,
       "catches7Pct": 3,
-      "catches14Pct": 10
+      "catches14Pct": 10,
+      "catches21Pct": 15,
+      "catches28Pct": 30
     },
     {
       "windowId": "evening",
       "metric": "minutes",
       "cutPct": 30,
       "catches7Pct": 5,
-      "catches14Pct": 13
+      "catches14Pct": 13,
+      "catches21Pct": 18,
+      "catches28Pct": 40
     },
     {
       "windowId": "evening",
       "metric": "minutes",
       "cutPct": 40,
       "catches7Pct": 8,
-      "catches14Pct": 20
+      "catches14Pct": 20,
+      "catches21Pct": 28,
+      "catches28Pct": 50
     },
     {
       "windowId": "night",
       "metric": "avgW",
       "cutPct": 10,
       "catches7Pct": 20,
-      "catches14Pct": 45
+      "catches14Pct": 45,
+      "catches21Pct": 38,
+      "catches28Pct": 53
     },
     {
       "windowId": "night",
       "metric": "avgW",
       "cutPct": 20,
       "catches7Pct": 45,
-      "catches14Pct": 95
+      "catches14Pct": 95,
+      "catches21Pct": 100,
+      "catches28Pct": 100
     },
     {
       "windowId": "night",
       "metric": "avgW",
       "cutPct": 30,
       "catches7Pct": 53,
-      "catches14Pct": 98
+      "catches14Pct": 98,
+      "catches21Pct": 100,
+      "catches28Pct": 100
     },
     {
       "windowId": "night",
       "metric": "avgW",
       "cutPct": 40,
       "catches7Pct": 57,
-      "catches14Pct": 98
+      "catches14Pct": 98,
+      "catches21Pct": 100,
+      "catches28Pct": 100
     },
     {
       "windowId": "night",
       "metric": "minutes",
       "cutPct": 10,
       "catches7Pct": 8,
-      "catches14Pct": 18
+      "catches14Pct": 18,
+      "catches21Pct": 18,
+      "catches28Pct": 8
     },
     {
       "windowId": "night",
       "metric": "minutes",
       "cutPct": 20,
       "catches7Pct": 8,
-      "catches14Pct": 23
+      "catches14Pct": 23,
+      "catches21Pct": 30,
+      "catches28Pct": 15
     },
     {
       "windowId": "night",
       "metric": "minutes",
       "cutPct": 30,
       "catches7Pct": 10,
-      "catches14Pct": 23
+      "catches14Pct": 23,
+      "catches21Pct": 40,
+      "catches28Pct": 30
     },
     {
       "windowId": "night",
       "metric": "minutes",
       "cutPct": 40,
       "catches7Pct": 13,
-      "catches14Pct": 33
+      "catches14Pct": 33,
+      "catches21Pct": 43,
+      "catches28Pct": 43
     }
   ],
   "claims": [

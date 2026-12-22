@@ -228,6 +228,38 @@
     {
       "at": "2026-12-22T16:22:49.000Z",
       "text": "Plan prompt changed: Gemini must estimate the cut from the action itself (as an assumption) and say honestly how long a proof would take; it may no longer pick a cut that fits the proof table. A strict review pointed out that the current plan's 20% had been fitted to the test. Code now rejects only a false claim about the days needed. Re-run pending: the free Gemini quota is used up."
+    },
+    {
+      "at": "2026-12-22T19:03:28.000Z",
+      "text": "Plan step changed: estimate_saving now also returns how many days of normal use the meter needs to prove the cut (worked out by code from weeks rebuilt from all 29 days), and Gemini is told to use that number. Before this, Gemini had to read the whole proof table itself and claimed too few days in all 6 runs after the previous prompt change (7 times in all); the provability check rejected each one (guard log). The check itself is unchanged, except that a cut between two sizes in the table is now judged by the smaller size."
+    },
+    {
+      "at": "2026-12-22T19:04:08.322Z",
+      "text": "Agent proposed: Set the living-room air conditioner to 24 °C instead of a lower temperature during the evening window (18:00–23:00). (gemini)."
+    },
+    {
+      "at": "2026-12-22T19:05:18.000Z",
+      "text": "Plan prompt: \"why\" must now say in one sentence why this window rather than the others, with their kWh per day. The plan just before this change picked the evening, the window with the least use, without saying why."
+    },
+    {
+      "at": "2026-12-22T19:05:27.820Z",
+      "text": "Agent proposed: Set the living-room air conditioner timer to turn off after 39 minutes instead of 46 minutes during the daytime window (08:00–18:00). (gemini)."
+    },
+    {
+      "at": "2026-12-22T19:07:38.000Z",
+      "text": "Proof table extended to 21 and 28 days of normal use (the 7- and 14-day figures are unchanged). In every window, a 10% cut in average power is caught less than 80% of the time even with 28 days, so the \"21 days\" that plans used for \"longer than two weeks\" was not a number the table could back. A plan must now give the fewest days that reach 80%, or 0 for \"this meter cannot prove it within four weeks\", and the check compares the plan with that. The plan just before this change (21 days for a 15% shorter timer) would not pass this rule."
+    },
+    {
+      "at": "2026-12-22T19:08:30.840Z",
+      "text": "Agent proposed: Set a 1-hour sleep timer when turning on the air conditioner during daytime use (08:00–18:00). (gemini)."
+    },
+    {
+      "at": "2026-12-22T19:09:11.000Z",
+      "text": "Plan prompt: the action must really change what the meter checks (a timer must be shorter than the typical use in that window; a temperature change must name the new setting), and the plan should be big enough to prove if that stays comfortable, with the cut estimated from the size of the action by a stated rule of thumb, never from the proof table. The plan just before this change proposed a 1-hour timer in the daytime, where the typical use is 46 minutes, so it would have changed little."
+    },
+    {
+      "at": "2026-12-22T19:09:20.124Z",
+      "text": "Agent proposed: Set the living-room air conditioner 1 °C warmer (such as 24 °C instead of 23 °C) during daytime hours (08:00–18:00). (gemini)."
     }
   ],
   "identify": {
@@ -356,38 +388,128 @@
         "askOwner": "What temperature is the air conditioner currently set to during the day?",
         "messageDraft": "Hey everyone, our living-room air conditioner used 107.1 kWh last month. If we bump the temperature up by 1 °C during the day, we can keep the room comfortable while using a bit less electricity."
       }
+    },
+    {
+      "at": "2026-12-22T17:19:29.256Z",
+      "step": "plan",
+      "model": "gemini-3.5-flash-lite",
+      "unknown": "Provability check rejected Gemini's plan: it says 14 days would prove a 10% cut in day avgW, but weeks rebuilt from all 29 days catch it only 48% of the time with 14 days (80% needed).",
+      "draft": {
+        "action": "Set the living-room air conditioner to 24 °C instead of 22 °C during daytime use (08:00–18:00).",
+        "why": "In the Daytime (08:00–18:00) window, the air conditioner averages 1.31 kWh per day and 919 W while in use. Reducing average power by 10% could save 3.9 kWh per month, worth RM 0.53 to RM 0.99 on the landlord's bill. In weeks rebuilt from the real days, 14 days of normal use caught a cut this size 48% of the time.",
+        "windowId": "day",
+        "metric": "avgW",
+        "reductionPct": 10,
+        "howToVerify": "Check the GridGuard meter after 14 days of using the 24 °C setting during daytime hours to see if average power drops from 919 W toward 827 W.",
+        "daysNeeded": 14,
+        "risks": "The living room might feel slightly warmer during the hottest hours of the day.",
+        "askOwner": "What temperature is the living-room air conditioner currently set to?",
+        "messageDraft": "Hey everyone, just a quick thought about our living room air conditioner—since it uses about 1.31 kWh during the day, raising the temperature by a degree or two during daytime hours could help save some energy while keeping the room comfortable for everyone."
+      }
+    },
+    {
+      "at": "2026-12-22T17:44:53.654Z",
+      "step": "plan",
+      "model": "gemini-3.5-flash-lite",
+      "unknown": "Provability check rejected Gemini's plan: it says 14 days would prove a 10% cut in day avgW, but weeks rebuilt from all 29 days catch it only 48% of the time with 14 days (80% needed).",
+      "draft": {
+        "action": "Set the air conditioner 1 °C warmer (for example, 24 °C instead of 23 °C) during daytime hours (08:00–18:00).",
+        "why": "Raising the temperature slightly reduces the average running power. A modest 10% reduction in daytime power saves 3.9 kWh per month, worth RM 0.53 to RM 0.99 on the landlord's bill. In weeks rebuilt from the real days, 14 days of normal use caught a cut this size 48% of the time for power adjustments.",
+        "windowId": "day",
+        "metric": "avgW",
+        "reductionPct": 10,
+        "howToVerify": "Check the GridGuard meter after 14 days of normal use to see if average daytime power drops toward 827 W.",
+        "daysNeeded": 14,
+        "risks": "May feel slightly less cool during the hottest afternoon hours, but comfort should remain stable.",
+        "askOwner": "What is the current temperature setting on the living room air conditioner?",
+        "messageDraft": "Hey everyone! Just a quick thought on the living room air conditioner—since it runs quite a bit during the day (averaging about 1.39 hours daily), nudging the temperature up by just 1 °C to around 24 °C during the day helps keep the house energy use down while keeping us comfortable. Thanks!"
+      }
+    },
+    {
+      "at": "2026-12-22T18:10:27.494Z",
+      "step": "plan",
+      "model": "gemini-3.5-flash-lite",
+      "unknown": "Provability check rejected Gemini's plan: it says 14 days would prove a 10% cut in day avgW, but weeks rebuilt from all 29 days catch it only 48% of the time with 14 days (80% needed).",
+      "draft": {
+        "action": "Set the living room air conditioner to 24 °C instead of a lower temperature during daytime use (08:00–18:00).",
+        "why": "During daytime hours (08:00–18:00), the air conditioner uses an average of 919 W while running, contributing 1.31 kWh per day to the 3.49 kWh daily total. Raising the temperature slightly to cut power by 10% would save about 3.9 kWh per month, worth RM 0.53 to RM 0.99 on the landlord's bill. In weeks rebuilt from the real days, 14 days of normal use caught a 10% cut in daytime average power 48% of the time.",
+        "windowId": "day",
+        "metric": "avgW",
+        "reductionPct": 10,
+        "howToVerify": "Check the GridGuard meter after 14 days to see if average power in the daytime window drops toward 827 W.",
+        "daysNeeded": 14,
+        "risks": "Room might feel slightly less cold during the hottest afternoon hours.",
+        "askOwner": "What temperature is the living room air conditioner currently set to during the day?",
+        "messageDraft": "Hi everyone! Just a quick thought on the living room air conditioner—since it runs for about 3.92 hours a day and uses 3.49 kWh daily, bumping the temperature up slightly during the day could help use less energy while keeping the room comfortable for everyone."
+      }
+    },
+    {
+      "at": "2026-12-22T18:35:57.650Z",
+      "step": "plan",
+      "model": "gemini-3.5-flash-lite",
+      "unknown": "Provability check rejected Gemini's plan: it says 7 days would prove a 10% cut in day avgW, but weeks rebuilt from all 29 days catch it only 30% of the time with 7 days (80% needed).",
+      "draft": {
+        "action": "Set the living room air conditioner to 24 °C instead of 22 °C during daytime hours (08:00–18:00).",
+        "why": "Raising the temperature slightly reduces average power while in use by an estimated 10%. In weeks rebuilt from the real days, 7 days of normal use caught a cut this size 80% of the time. The savings of RM 0.53 to RM 0.99 per month are on the landlord's bill.",
+        "windowId": "day",
+        "metric": "avgW",
+        "reductionPct": 10,
+        "howToVerify": "Check the GridGuard meter after 7 days of daytime use at the new temperature setting to see if average power drops.",
+        "daysNeeded": 7,
+        "risks": "Room might feel slightly warmer during the hottest part of the day.",
+        "askOwner": "What temperature is the living room air conditioner currently set to during the day?",
+        "messageDraft": "Hi everyone! The shared living room air conditioner used 3.49 kWh per day recently. If we bump the daytime temperature up by 2 degrees to 24 °C, it helps save energy on the living room bill."
+      }
+    },
+    {
+      "at": "2026-12-22T19:01:14.043Z",
+      "step": "plan",
+      "model": "gemini-3.5-flash-lite",
+      "unknown": "Provability check rejected Gemini's plan: it says 14 days would prove a 10% cut in day avgW, but weeks rebuilt from all 29 days catch it only 48% of the time with 14 days (80% needed).",
+      "draft": {
+        "action": "Set the living room air conditioner to 25 °C instead of a lower temperature during the daytime (08:00–18:00).",
+        "why": "Raising the temperature setting reduces average watts while in use by an assumed 10% during daytime use, which averages 1.31 kWh per day over 27 days. This saves RM 0.53 to RM 0.99 per month on the landlord's bill. In weeks rebuilt from the real days, 14 days of normal use caught a cut this size 48% of the time.",
+        "windowId": "day",
+        "metric": "avgW",
+        "reductionPct": 10,
+        "howToVerify": "Check the GridGuard meter after two weeks to see if average daytime power draw drops toward 827 W.",
+        "daysNeeded": 14,
+        "risks": "The living room might feel slightly warmer during the hottest hours of the day.",
+        "askOwner": "",
+        "messageDraft": "Hey everyone, the shared living room air conditioner has been using about 3.49 kWh a day lately. If we nudge the temperature setting up to 25 °C during the day, it'll keep the room comfortable while using a bit less electricity. What do you think?"
+      }
     }
   ],
   "plan": {
     "output": {
-      "action": "Set the living room air conditioner to 24 °C instead of 22 °C during daytime hours (08:00–18:00).",
-      "why": "In weeks rebuilt from the real days, 14 days of normal use caught a 20% cut in daytime average power 100% of the time. This is estimated to save 7.8 kWh per month on the landlord's bill (worth RM 1.05 to RM 1.99).",
+      "action": "Set the living-room air conditioner 1 °C warmer (such as 24 °C instead of 23 °C) during daytime hours (08:00–18:00).",
+      "why": "We focused on the Daytime (08:00–18:00) window because it has the highest energy use at 1.31 kWh per day (compared to 0.99 kWh in the evening and 1.27 kWh at night). Assuming about 10% less power for each 1 °C warmer, this saves an estimated 3.9 kWh per month, worth RM 0.53 to RM 0.99 on the landlord's bill.",
       "windowId": "day",
       "metric": "avgW",
-      "reductionPct": 20,
-      "howToVerify": "Check the GridGuard meter after 14 days of normal use to see if the daytime average power drops towards 735 W from the baseline 919 W.",
-      "daysNeeded": 14,
-      "risks": "Making the room slightly warmer during the day, though 24 °C remains comfortable for most people.",
-      "askOwner": "What temperature is the living room air conditioner currently set to?",
-      "messageDraft": "Hey everyone! Hope you're enjoying the break. When you're using the living room air conditioner during the day, could we nudge it up to 24 °C? It uses about 1.31 kWh per day on average during daytime hours, and a small tweak like this helps keep the electricity use down ⟦removed: the owner's whereabouts⟧.",
+      "reductionPct": 10,
+      "howToVerify": "This meter cannot prove a cut this size within four weeks because a 10% cut was caught only 30%, 48%, 55%, 50% of the time with 7, 14, 21, 28 days of normal use (80% needed).",
+      "daysNeeded": 0,
+      "risks": "A slightly warmer room during the day, which should remain comfortable.",
+      "askOwner": "What is the current temperature setting on the air conditioner during the day?",
+      "messageDraft": "Hey everyone, just a quick note that the living room air conditioner uses a fair bit of energy during the day (1.31 kWh per day, making up 37% of its total use). Bumping it up by 1 °C during the day could save around RM 0.53 to RM 0.99 a month on the landlord's bill while keeping us cool.",
       "estimate": {
         "windowLabel": "Daytime (08:00–18:00)",
         "metricLabel": "average power while in use",
         "unit": "W",
         "usesSoFar": 39,
         "baselinePerUse": 919,
-        "predictedPerUse": 735,
-        "predictedPct": 20,
+        "predictedPerUse": 827,
+        "predictedPct": 10,
         "baselineKwhPerDay": 1.31,
-        "predictedSavingKwhPerDay": 0.26,
-        "monthKwh": 7.8,
+        "predictedSavingKwhPerDay": 0.13,
+        "monthKwh": 3.9,
         "monthRm": null,
         "monthRmRange": [
-          1.05,
-          1.99
+          0.53,
+          0.99
         ],
         "payer": "landlord",
-        "assumption": "20% less energy in daytime (08:00–18:00) than the average normal day (1.31 kWh over 27 day(s)), every day for 30 days, valued on the whole bill."
+        "assumption": "10% less energy in daytime (08:00–18:00) than the average normal day (1.31 kWh over 27 day(s)), every day for 30 days, valued on the whole bill."
       }
     },
     "source": "gemini",
@@ -396,8 +518,8 @@
       {
         "name": "estimate_saving",
         "args": {
+          "reductionPct": 10,
           "metric": "avgW",
-          "reductionPct": 20,
           "windowId": "day"
         },
         "result": {
@@ -406,48 +528,87 @@
           "unit": "W",
           "usesSoFar": 39,
           "baselinePerUse": 919,
-          "predictedPerUse": 735,
-          "predictedPct": 20,
+          "predictedPerUse": 827,
+          "predictedPct": 10,
           "baselineKwhPerDay": 1.31,
-          "predictedSavingKwhPerDay": 0.26,
-          "monthKwh": 7.8,
+          "predictedSavingKwhPerDay": 0.13,
+          "monthKwh": 3.9,
           "monthRm": null,
           "monthRmRange": [
-            1.05,
-            1.99
+            0.53,
+            0.99
           ],
           "payer": "landlord",
-          "assumption": "20% less energy in daytime (08:00–18:00) than the average normal day (1.31 kWh over 27 day(s)), every day for 30 days, valued on the whole bill."
+          "assumption": "10% less energy in daytime (08:00–18:00) than the average normal day (1.31 kWh over 27 day(s)), every day for 30 days, valued on the whole bill.",
+          "proof": {
+            "daysNeeded": null,
+            "inWords": "A 10% cut was caught 30%, 48%, 55%, 50% of the time with 7, 14, 21, 28 days of normal use (80% needed), so this meter cannot prove it within four weeks."
+          }
         }
       },
       {
         "name": "estimate_saving",
         "args": {
-          "windowId": "day",
-          "reductionPct": 20,
+          "reductionPct": 15,
+          "windowId": "evening",
           "metric": "minutes"
         },
         "result": {
-          "windowLabel": "Daytime (08:00–18:00)",
+          "windowLabel": "Evening (18:00–23:00)",
           "metricLabel": "minutes per use",
           "unit": "min",
-          "usesSoFar": 39,
-          "baselinePerUse": 46,
-          "predictedPerUse": 37,
-          "predictedPct": 20,
-          "baselineKwhPerDay": 1.31,
-          "predictedSavingKwhPerDay": 0.26,
-          "monthKwh": 7.8,
+          "usesSoFar": 36,
+          "baselinePerUse": 66,
+          "predictedPerUse": 56,
+          "predictedPct": 15,
+          "baselineKwhPerDay": 0.99,
+          "predictedSavingKwhPerDay": 0.15,
+          "monthKwh": 4.5,
           "monthRm": null,
           "monthRmRange": [
-            1.05,
-            1.99
+            0.61,
+            1.15
           ],
           "payer": "landlord",
-          "assumption": "20% less energy in daytime (08:00–18:00) than the average normal day (1.31 kWh over 27 day(s)), every day for 30 days, valued on the whole bill."
+          "assumption": "15% less energy in evening (18:00–23:00) than the average normal day (0.99 kWh over 26 day(s)), every day for 30 days, valued on the whole bill.",
+          "proof": {
+            "daysNeeded": null,
+            "inWords": "A 15% cut was not tested; the next smaller size tested, 10%, was caught 3%, 5%, 13%, 18% of the time with 7, 14, 21, 28 days of normal use (80% needed), so this meter cannot prove it within four weeks."
+          }
+        }
+      },
+      {
+        "name": "estimate_saving",
+        "args": {
+          "windowId": "evening",
+          "metric": "avgW",
+          "reductionPtr": 10
+        },
+        "result": {
+          "windowLabel": "Evening (18:00–23:00)",
+          "metricLabel": "average power while in use",
+          "unit": "W",
+          "usesSoFar": 36,
+          "baselinePerUse": 874,
+          "predictedPerUse": 874,
+          "predictedPct": 0,
+          "baselineKwhPerDay": 0.99,
+          "predictedSavingKwhPerDay": 0,
+          "monthKwh": 0,
+          "monthRm": null,
+          "monthRmRange": [
+            0,
+            0
+          ],
+          "payer": "landlord",
+          "assumption": "0% less energy in evening (18:00–23:00) than the average normal day (0.99 kWh over 26 day(s)), every day for 30 days, valued on the whole bill.",
+          "proof": {
+            "daysNeeded": null,
+            "inWords": "A NaN% cut is smaller than any cut tested (the smallest is 10%), so this meter cannot back any test length for it."
+          }
         }
       }
     ],
-    "at": "2026-12-22T15:41:19.333Z"
+    "at": "2026-12-22T19:09:12.419Z"
   }
 }
