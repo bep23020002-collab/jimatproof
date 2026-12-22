@@ -43,6 +43,8 @@ export interface AppState {
     basedOnCutPct: number;
     power: PowerCurve | null;
     weekCutPct: number | null;
+    /** Smallest cut in the table that 14 days catch at least 80% of the time (null: none, or no table). */
+    twoWeekCutPct: number | null;
     basisDays: number;
   } | null;
   /** Aggregate results on all of this meter's readings, earlier private days included (no readings). */
@@ -125,6 +127,7 @@ export function getState(): AppState {
           basedOnCutPct: proof.basedOnCutPct,
           power: { cutPct: proof.basedOnCutPct, reps: 40, realDays: earlier.days.total, points, daysNeeded: proof.daysNeeded },
           weekCutPct: rows.find((r) => (r.catches7Pct ?? 0) >= 80)?.cutPct ?? null,
+          twoWeekCutPct: rows.find((r) => (r.catches14Pct ?? 0) >= 80)?.cutPct ?? null,
           basisDays: earlier.days.total,
         };
       }
@@ -134,7 +137,7 @@ export function getState(): AppState {
         const pc = powerCurve(base, p.windowId, p.metric, c, [7]);
         return pc !== null && pc.points[0].rate >= 0.8;
       });
-      return { cutPct: p.reductionPct, daysClaimed: p.daysNeeded, basedOnCutPct: p.reductionPct, power, weekCutPct: weekCut ?? null, basisDays: power?.realDays ?? 0 };
+      return { cutPct: p.reductionPct, daysClaimed: p.daysNeeded, basedOnCutPct: p.reductionPct, power, weekCutPct: weekCut ?? null, twoWeekCutPct: null, basisDays: power?.realDays ?? 0 };
     })(),
     actionDay,
     transitionDay,
