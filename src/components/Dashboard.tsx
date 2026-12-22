@@ -128,7 +128,9 @@ export default function Dashboard({ state }: { state: AppState }) {
             <span className="badge">
               <span className="dot" /> Real readings · {facts.meterName} · Sarawak
             </span>
-            <span className="badge">{state.gemini.configured ? `AI: ${state.gemini.model}` : "AI offline: templates"}</span>
+            <span className="badge">
+              {state.writable ? (state.gemini.configured ? "AI: Gemini (live)" : "AI offline: templates") : "AI: Gemini (recorded runs)"}
+            </span>
           </div>
         </div>
       </header>
@@ -176,7 +178,10 @@ export default function Dashboard({ state }: { state: AppState }) {
                     </span>
                     <DayStrip s={s} phase={ph} window={windowMinutes} />
                     <span className="n">
-                      {w.applianceKwh.toFixed(2)} kWh · {w.onHours.toFixed(1)} h<small>{Math.round(w.coverage * 100)}% of readings present</small>
+                      {w.applianceKwh.toFixed(2)} kWh · {w.onHours.toFixed(1)} h
+                      <small>
+                        {s.until < 1440 ? "day in progress" : `${Math.round(w.coverage * 100)}% of readings present`}
+                      </small>
                     </span>
                   </button>
                 );
@@ -398,8 +403,21 @@ export default function Dashboard({ state }: { state: AppState }) {
               )}
               <details className="math">
                 <summary>Show the math</summary>
-                <pre>{facts.billing.bandNote}</pre>
-                <BillLines tariff={exp.household.tariff} monthKwh={exp.household.monthKwh} flatSen={exp.household.flatSenPerKwh} />
+                {facts.billing.landlord ? (
+                  <pre>
+                    {`This air conditioner: ${facts.billing.applianceMonthKwh} kWh/month (average of the full normal days so far × 30).
+On the landlord's SEB Tariff D bill one kWh costs between:
+  ${facts.billing.landlord.senMin} sen  = 18 sen (lowest band) × 0.75 (Sarawak 25% discount)
+  ${facts.billing.landlord.senMax} sen  ≈ 31.5 sen (top band) × 1.08 (SST above 600 kWh) × 0.75
+SEB charges the whole month at the rate of the band the house's total falls in; that total is not published, so the cost is a range:
+  ${facts.billing.applianceMonthKwh} kWh × ${facts.billing.landlord.senMin}–${facts.billing.landlord.senMax} sen = ${rm(facts.billing.landlord.applianceMonthRmMin)}–${rm(facts.billing.landlord.applianceMonthRmMax)} a month.`}
+                  </pre>
+                ) : (
+                  <>
+                    <pre>{facts.billing.bandNote}</pre>
+                    <BillLines tariff={exp.household.tariff} monthKwh={exp.household.monthKwh} flatSen={exp.household.flatSenPerKwh} />
+                  </>
+                )}
               </details>
             </Step>
 
@@ -628,9 +646,10 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
             <div className="card">
               <b>Gemini does the judgement</b>
               <ul>
-                <li>Names the appliance from its signature and reads its rating-label photo.</li>
-                <li>Chooses one change that fits the owner&apos;s routine, calling the tools above.</li>
-                <li>Explains each day&apos;s result. A number guard rejects any figure not computed by code.</li>
+                <li>Names the appliance from its power signature (it can also read a rating-label photo).</li>
+                <li>Checks what people say against the meter, and asks when they disagree.</li>
+                <li>Chooses one change that fits the household, calling the tools above, and explains results.</li>
+                <li>A number guard rejects any figure that was not computed by code.</li>
                 <li>Gemini receives summaries only — never the raw readings.</li>
               </ul>
             </div>
@@ -645,7 +664,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
                 </tr>
                 <tr>
                   <td>During (new, from 21 Dec 2026)</td>
-                  <td>This app: appliance detection, tariff engine, M&amp;V verification, the Gemini agent and tools, the number guard, this dashboard. All meter days shown were recorded from 20 Dec 2026 on.</td>
+                  <td>This app: appliance detection, tariff engine, M&amp;V verification, the Gemini agent and tools, the number guard, this dashboard. All meter days shown were recorded from 19 Dec 2026 on.</td>
                 </tr>
               </tbody>
             </table>
@@ -673,11 +692,26 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
               {exp.log
                 .slice()
                 .reverse()
+                .slice(0, 10)
                 .map((l, i) => (
                   <div key={i}>
                     {fmtTime(l.at)} — {l.text}
                   </div>
                 ))}
+              {exp.log.length > 10 && (
+                <details>
+                  <summary style={{ cursor: "pointer" }}>All {exp.log.length} entries</summary>
+                  {exp.log
+                    .slice()
+                    .reverse()
+                    .slice(10)
+                    .map((l, i) => (
+                      <div key={i}>
+                        {fmtTime(l.at)} — {l.text}
+                      </div>
+                    ))}
+                </details>
+              )}
             </div>
           </section>
         )}
