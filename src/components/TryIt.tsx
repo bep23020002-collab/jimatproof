@@ -148,6 +148,14 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
               </div>
             </div>
 
+            {isSample && earlier && (
+              <p className="muted" style={{ marginTop: -6 }}>
+                These three use the {a.days.length} published days in the sample file. Across all {earlier.days.total} days of this meter: {earlier.pace.kwhPerDay} kWh a
+                day ≈ {Math.round(earlier.pace.kwhPerDay * 30)} kWh a month — daytime {earlier.pace.sharePct.day}%, evening {earlier.pace.sharePct.evening}%, late night{" "}
+                {earlier.pace.sharePct.night}% (the main page uses these).
+              </p>
+            )}
+
             <AskAI input={a} sample={isSample} />
 
             <section className="block">

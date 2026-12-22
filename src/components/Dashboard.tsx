@@ -760,7 +760,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
                 </tr>
                 <tr>
                   <td>During (new, from 21 Dec 2026)</td>
-                  <td>This app: appliance detection, tariff engine, before/after verification and its cheating tests, the Gemini agent and tools, the number guard, this dashboard. All meter days shown were recorded from 19 Dec 2026 on.</td>
+                  <td>This app: appliance detection, tariff engine, before/after verification and its cheating tests, the Gemini agent and tools, the number guard, this dashboard. The day-by-day charts show readings from 19 Dec 2026 on; the 29-day results also use this meter's earlier readings from 24 Nov, kept private (only aggregates are published).</td>
                 </tr>
               </tbody>
             </table>
@@ -962,8 +962,8 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
           </p>
         </div>
       )}
-      <div className="card" style={{ marginTop: 10 }}>
-        <b>Does the checker cheat?{earlier ? ` The ${v.days} published days` : ""}</b> <span className="muted">(method check on the real readings — not a saving)</span>
+      <details className="card" style={{ marginTop: 10 }} open={!earlier}>
+        <summary style={{ cursor: earlier ? "pointer" : "default" }}><b>{earlier ? `Same tests on the ${v.days} published days only (fewer days, a rougher estimate)` : "Does the checker cheat?"}</b> <span className="muted">(method check on the real readings — not a saving)</span></summary>
         {v.power && (
           <>
             <p style={{ margin: "6px 0" }}>
@@ -1059,7 +1059,7 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
             </details>
           </>
         )}
-      </div>
+      </details>
       {sim && (
         <div className="card sim" style={{ marginTop: 10 }}>
           <span className="simtag">SIMULATION — not a saving</span>

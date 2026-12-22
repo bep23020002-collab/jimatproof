@@ -32,7 +32,7 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 
 ## What is real
 
-- **Meter:** GridGuard 001, an ESP32 power meter built by the author as his final-year project, logging about every 10 s to Google Drive. Readings from 19 Dec 2026 on are in [`data/telemetry/`](data/telemetry/) (timestamp and watts only) and downloadable from the app.
+- **Meter:** GridGuard 001, an ESP32 power meter built by the author as his final-year project, logging about every 10 s to Google Drive. Readings from 19 Dec 2026 on are in [`data/telemetry/`](data/telemetry/) (timestamp and watts only) and downloadable from the app; earlier readings from 24 Nov are kept private and only their aggregate results are published (`data/earlier-readings-summary.json`).
 - **Weather:** hourly temperature, humidity and rain for Sibu from [Open-Meteo](https://open-meteo.com), stored in [`data/weather.json`](data/weather.json).
 - **Tariffs:** SEB Tariff D rate table (hosted by the Energy Commission) and TNB's official July 2025 schedule, with the 2026 rules (Sarawak 25% discount, SST, AFA, EEI). The formulas are unit-tested against published worked examples (SEB 1,200 kWh = RM386.88 before the discount; TNB 1,200 kWh in April 2026 = RM567.95). Sources are cited in [`src/lib/tariff.ts`](src/lib/tariff.ts).
 - **The experiment record** — every agent output, approval, correction and note — is [`data/experiment.json`](data/experiment.json).
