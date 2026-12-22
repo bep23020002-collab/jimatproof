@@ -72,7 +72,18 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
   const claims = useMemo(() => (a ? checkAll(a) : []), [a]);
   const power = useMemo(() => (a ? powerCurve(a.uses, powerWin, "avgW") : null), [a, powerWin]);
   const strips = useMemo(() => (readings && a ? series(readings, detectRuns(readings), a.days.map((d) => d.day)) : []), [readings, a]);
-  const monthKwh = a ? a.pace.perDay * 30 : 0;
+  // For the sample house, pace and cost use all of the meter's days (the main page's basis).
+  const useAll = isSample && !!earlier && !!a;
+  const pace = a
+    ? useAll
+      ? {
+          perDay: earlier!.pace.kwhPerDay,
+          sharePct: earlier!.pace.sharePct,
+          parts: a.pace.parts.map((p) => ({ ...p, kwhPerDay: earlier!.averages[p.id]?.applianceKwh ?? p.kwhPerDay, days: earlier!.averages[p.id]?.days ?? p.days })),
+        }
+      : a.pace
+    : null;
+  const monthKwh = pace ? pace.perDay * 30 : 0;
   const cost = useMemo(() => {
     if (!a) return null;
     if (tariff === "flat") return savingValue("flat", monthKwh, monthKwh, { flatSen: Number(flatSen) || 35 });
@@ -135,8 +146,8 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
               <div>
                 <b>Its pace</b>
                 <span>
-                  {a.pace.perDay} kWh a day ≈ {Math.round(monthKwh)} kWh a month: daytime {a.pace.sharePct.day}%, evening {a.pace.sharePct.evening}%, late night{" "}
-                  {a.pace.sharePct.night}%.
+                  {pace!.perDay} kWh a day ≈ {Math.round(monthKwh)} kWh a month: daytime {pace!.sharePct.day}%, evening {pace!.sharePct.evening}%, late night{" "}
+                  {pace!.sharePct.night}%{useAll ? ` (all ${earlier!.days.total} days of this meter)` : ""}.
                 </span>
               </div>
               <div>
@@ -150,9 +161,8 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
 
             {isSample && earlier && (
               <p className="muted" style={{ marginTop: -6 }}>
-                These three use the {a.days.length} published days in the sample file. Across all {earlier.days.total} days of this meter: {earlier.pace.kwhPerDay} kWh a
-                day ≈ {Math.round(earlier.pace.kwhPerDay * 30)} kWh a month — daytime {earlier.pace.sharePct.day}%, evening {earlier.pace.sharePct.evening}%, late night{" "}
-                {earlier.pace.sharePct.night}% (the main page uses these).
+                Pace and cost use all {earlier.days.total} days of this meter ({earlier.days.first} to {earlier.days.last}; earlier readings are private, only these totals
+                are published), the same as the main page. The power band and the checks below use the {a.days.length} published days in the sample file.
               </p>
             )}
 
@@ -325,8 +335,8 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
                 </div>
                 {cost && (
                   <pre className="mono">
-                    {`This appliance: ${a.pace.parts.map((p) => `${p.label} ${p.kwhPerDay} kWh/day (${p.days} day${p.days === 1 ? "" : "s"})`).join(" + ")}
-= ${a.pace.perDay} kWh/day × 30 = ${monthKwh.toFixed(1)} kWh/month
+                    {`This appliance: ${pace!.parts.map((p) => `${p.label} ${p.kwhPerDay} kWh/day (${p.days} day${p.days === 1 ? "" : "s"})`).join(" + ")}
+= ${pace!.perDay} kWh/day × 30 = ${monthKwh.toFixed(1)} kWh/month
 Bill with it: ${rm(cost.billBefore.totalRm)}   Bill without it: ${rm(cost.billAfter.totalRm)}   It costs: ${rm(cost.savedRm)} a month${cost.crossesBand ? "  (it pushes the SEB bill into a higher band)" : ""}`}
                   </pre>
                 )}
