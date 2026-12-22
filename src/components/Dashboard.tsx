@@ -203,7 +203,7 @@ export default function Dashboard({ state }: { state: AppState }) {
                   <span key={i}>{t}</span>
                 ))}
               </span>
-              <span style={{ textAlign: "right" }}>{win ? win.label.split(" (")[0] : "Whole day"}</span>
+              <span style={{ textAlign: "right" }}>Whole day</span>
             </div>
             <div className="strips">
               {series.map((s) => {
@@ -218,9 +218,10 @@ export default function Dashboard({ state }: { state: AppState }) {
                     </span>
                     <DayStrip s={s} phase={ph} window={windowMinutes} />
                     <span className="n">
-                      {w.applianceKwh.toFixed(2)} kWh · {w.onHours.toFixed(1)} h
+                      {st.windows.all.applianceKwh.toFixed(2)} kWh · {st.windows.all.onHours.toFixed(1)} h
                       <small>
-                        {s.until < 1440 ? "day in progress" : `${Math.round(w.coverage * 100)}% of readings present`}
+                        {win && win.id !== "all" ? `${win.label.split(" (")[0].toLowerCase()} ${w.applianceKwh.toFixed(2)} kWh · ` : ""}
+                        {s.until < 1440 ? "day in progress" : `${Math.round(st.windows.all.coverage * 100)}% of readings`}
                       </small>
                     </span>
                   </button>
@@ -336,7 +337,7 @@ export default function Dashboard({ state }: { state: AppState }) {
                     <tr><td>Typical run / longest run</td><td className="r">{facts.signature.medianRunMin} / {facts.signature.longestRunMin} min</td></tr>
                     <tr><td>Typical pause between runs (thermostat)</td><td className="r">{facts.signature.medianPauseMin} min</td></tr>
                     <tr><td>Runs / uses</td><td className="r">{facts.signature.runCount} / {facts.signature.sessionCount}</td></tr>
-                    <tr><td>Hours running / energy</td><td className="r">{facts.signature.totalOnHours} h / {facts.signature.totalKwh} kWh over {facts.signature.days} days</td></tr>
+                    <tr><td>Hours running / energy in all the readings so far</td><td className="r">{facts.signature.totalOnHours} h / {facts.signature.totalKwh} kWh (some night hours are missing; the daily pace in step 2 uses only covered hours)</td></tr>
                     <tr>
                       <td>Share of running time by time of day</td>
                       <td className="r">
@@ -926,7 +927,7 @@ function ValidationPanel({ v }: { v: Validation }) {
             <table className="t">
               <thead>
                 <tr>
-                  <th>Days of data</th>
+                  <th>Days of data (rebuilt from {v.power.realDays} real days)</th>
                   <th className="r">Catches a {v.power.cutPct}% cut</th>
                   <th className="r">False saving when nothing changed</th>
                 </tr>

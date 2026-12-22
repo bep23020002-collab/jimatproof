@@ -83,7 +83,7 @@ export interface PowerCurve {
  * Power by resampling: build N-day records by drawing real days (with replacement), lower
  * the second half by `cutPct`, and count how often the checker says "verified".
  */
-export function powerCurve(uses: Use[], windowId: string, metric: UseMetric, cutPct = 20, dayCounts = [4, 7, 10, 14, 21], reps = 60, seed = 11): PowerCurve | null {
+export function powerCurve(uses: Use[], windowId: string, metric: UseMetric, cutPct = 20, dayCounts = [4, 7, 10], reps = 60, seed = 11): PowerCurve | null {
   const byDay = new Map<string, Use[]>();
   for (const u of uses) {
     if (!byDay.has(u.day)) byDay.set(u.day, []);
@@ -172,9 +172,11 @@ export function validate(allUses: Use[], windowId: string, metric: UseMetric, ef
       : `On the ${n(days, "real day")} in order: ${n(placebo.length, "distinct pretend change")}, ${falseClaims === 0 ? "and it never claimed a saving" : `and it claimed a saving ${n(falseClaims, "time")}`}.` +
         (testable.length === 0
           ? " Too few days after them yet to test catching a cut on the real order."
-          : minDetectable !== null
-            ? ` On the real order it caught a ${minDetectable}% cut in at least 80% of ${n(testable.length, "run")}.`
-            : ` On the real order there are too few days yet to catch the cuts tested.`);
+          : testable.length < 3
+            ? " Too few pretend changes on the real order to measure detection there; see the rebuilt weeks above."
+            : minDetectable !== null
+              ? ` On the real order it caught a ${minDetectable}% cut in at least 80% of ${n(testable.length, "run")}.`
+              : ` On the real order there are too few days yet to catch the cuts tested.`);
   const power = powerCurve(uses, windowId, metric);
   return { windowLabel: w.label, metric, days, placebo, falseClaims, detection, minDetectablePct: minDetectable, power, simulation, note };
 }

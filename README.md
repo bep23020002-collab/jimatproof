@@ -25,7 +25,7 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 
 - The living-room air conditioner runs about ⟦3.84⟧ kWh a day (⟦115⟧ kWh a month at that pace), ⟦64⟧% of it between 08:00 and 18:00, at about ⟦895⟧ W while running.
 - On the landlord's SEB bill that is about ⟦RM15.55–29.38⟧ a month; on the tenants' 35 sen/kWh sub-meter rate it would be ⟦RM40.32⟧.
-- Does the checker cheat? Weeks rebuilt from the real days: with ⟦7⟧ days of normal use it catches a 20% cut ⟦83⟧% of the time and calls a false saving in ⟦7⟧% of unchanged weeks. Simulated 25% cut on real uses: ⟦verdict⟧.
+- Does the checker cheat? Weeks rebuilt from the ⟦N⟧ real days (daytime uses, the planned window): with ⟦7⟧ days of normal use it catches a 20% cut ⟦87⟧% of the time and calls a false saving in ⟦2⟧% of unchanged weeks. Simulated 25% cut on real uses: ⟦Verified⟧.
 - **No change was made during the hackathon** (the owner chose not to ask his housemates to change the shared air conditioner), **so no saving is claimed.**
 
 ## What is real
@@ -47,7 +47,7 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 
 ## Try it on your own data
 
-`/try` checks claims about any appliance from a CSV with a `timestamp` column and a watts column (GridGuard, Shelly, Tuya and most smart-plug exports), in the browser: "it only runs at night", "it is an inverter", "each use runs longer when it is hotter" (needs weather), and "a change I made cut its use" (pick the time). It also shows how many days of data it would take to prove a 20% cut. "Load the sample house" uses the real readings. Nothing is uploaded and no AI is called.
+`/try` checks claims about any appliance from a CSV with a `timestamp` column and a watts column (GridGuard, Shelly, Tuya and most smart-plug exports), in the browser (detection figures there cover all uses, not only daytime): "it only runs at night", "it is an inverter", "each use runs longer when it is hotter" (needs weather), and "a change I made cut its use" (pick the time). It also shows how many days of data it would take to prove a 20% cut. "Load the sample house" uses the real readings. Nothing is uploaded and no AI is called.
 
 ## How the luck check works
 
@@ -71,7 +71,7 @@ npm run dev                  # http://localhost:3000
 npm test
 ```
 
-Add a day of readings from a GridGuard daily Google Sheet export (CSV), and refresh the weather:
+Add a day of readings from GridGuard's daily log (a Google Sheet in Google Drive, downloaded as CSV), and refresh the weather:
 
 ```bash
 npx vite-node scripts/import-telemetry.ts -- export.csv
