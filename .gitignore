@@ -7,7 +7,7 @@ next-env.d.ts
 .env.local
 .env*.local
 .vercel/
-# Private: older readings that are not published (only 21-25 Dec 2026 are public).
+# Private: older readings that are not published (only 19-25 Dec 2026 are public, as the owner agreed).
 data/private/
 .DS_Store
 .claude/
