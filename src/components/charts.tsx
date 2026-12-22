@@ -1,6 +1,6 @@
 "use client";
 
-import type { DaySeries } from "@/lib/state";
+import type { DaySeries } from "@/lib/series";
 
 const BUCKET_MIN = 2;
 export type Phase = "before" | "after" | "transition" | "none";

@@ -16,29 +16,50 @@ export function rng(seed: number): () => number {
 
 export const median = (v: number[]) => quantile(v, 0.5);
 
+/** Ranks of all values (1 = smallest), ties get the average rank. */
+export function ranks(values: number[]): number[] {
+  const idx = values.map((v, i) => [v, i] as const).sort((x, y) => x[0] - y[0]);
+  const r = new Array<number>(values.length);
+  for (let i = 0; i < idx.length; ) {
+    let j = i;
+    while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
+    const avg = (i + j) / 2 + 1;
+    for (let k = i; k <= j; k++) r[idx[k][1]] = avg;
+    i = j + 1;
+  }
+  return r;
+}
+
 /**
- * One-sided permutation test: is `after` lower than `before`?
- * Statistic: median(before) − median(after). The p-value is the share of random
- * relabelings of the same values that give a gap at least this large.
- * "If the change did nothing, how often would chance alone look this good?"
+ * One-sided permutation rank test (Mann–Whitney style): are the `after` values lower?
+ * Statistic: mean rank of `before` minus mean rank of `after`. The p-value is the share of
+ * random relabelings of the same values that give a gap at least this large — "if the change
+ * did nothing, how often would luck alone look this good?" Ranks make it robust to outliers,
+ * and unlike a difference of medians it is not stuck when values repeat.
  */
 export function permutationTest(before: number[], after: number[], iterations = 20_000, seed = 42): { observed: number; p: number; iterations: number } {
-  const observed = median(before) - median(after);
   if (before.length === 0 || after.length === 0) return { observed: NaN, p: NaN, iterations: 0 };
   const all = [...before, ...after];
+  const r = ranks(all);
   const nB = before.length;
+  const nA = after.length;
+  const total = r.reduce((x, y) => x + y, 0);
+  const stat = (sumB: number) => sumB / nB - (total - sumB) / nA;
+  const observed = stat(r.slice(0, nB).reduce((x, y) => x + y, 0));
   const rand = rng(seed);
+  const buf = r.slice();
   let atLeast = 0;
-  const buf = all.slice();
   for (let i = 0; i < iterations; i++) {
-    for (let j = buf.length - 1; j > 0; j--) {
-      const k = Math.floor(rand() * (j + 1));
+    let sumB = 0;
+    // partial Fisher–Yates: draw nB ranks for the "before" group
+    for (let j = 0; j < nB; j++) {
+      const k = j + Math.floor(rand() * (buf.length - j));
       const tmp = buf[j];
       buf[j] = buf[k];
       buf[k] = tmp;
+      sumB += buf[j];
     }
-    const gap = median(buf.slice(0, nB)) - median(buf.slice(nB));
-    if (gap >= observed - 1e-12) atLeast++;
+    if (stat(sumB) >= observed - 1e-9) atLeast++;
   }
   return { observed, p: (atLeast + 1) / (iterations + 1), iterations };
 }

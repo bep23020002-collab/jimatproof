@@ -165,15 +165,16 @@ export function validate(allUses: Use[], windowId: string, metric: UseMetric, ef
         ),
       }
     : null;
+  const n = (k: number, word: string) => `${k} ${word}${k === 1 ? "" : "s"}`;
   const note =
     placebo.length === 0
       ? "Not enough uses yet: a pretend change needs at least 3 uses before and after it."
-      : `${placebo.length} pretend changes over ${days} days of real readings: the checker claimed a saving ${falseClaims} time(s) when nothing had changed.` +
+      : `On the ${n(days, "real day")} in order: ${n(placebo.length, "distinct pretend change")}, ${falseClaims === 0 ? "and it never claimed a saving" : `and it claimed a saving ${n(falseClaims, "time")}`}.` +
         (testable.length === 0
-          ? " None has uses on 2 days after it yet, so it cannot be tested for catching a cut."
+          ? " Too few days after them yet to test catching a cut on the real order."
           : minDetectable !== null
-            ? ` It caught a ${minDetectable}% cut in at least 80% of ${testable.length} runs.`
-            : ` With ${days} days it does not yet reliably catch the cuts tested (best: ${Math.max(...detection.map((d) => d.detected))} of ${testable.length}); it needs more days.`);
+            ? ` On the real order it caught a ${minDetectable}% cut in at least 80% of ${n(testable.length, "run")}.`
+            : ` On the real order there are too few days yet to catch the cuts tested.`);
   const power = powerCurve(uses, windowId, metric);
   return { windowLabel: w.label, metric, days, placebo, falseClaims, detection, minDetectablePct: minDetectable, power, simulation, note };
 }

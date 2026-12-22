@@ -161,7 +161,7 @@ export interface SavingEstimate {
   predictedPerUse: number | null;
   predictedPct: number;
   baselineKwhPerDay: number;
-  predictedKwhPerDay: number;
+  predictedSavingKwhPerDay: number;
   monthKwh: number;
   /** Saving on the payer's bill per month; null when only a range is known (see monthRmRange). */
   monthRm: number | null;
@@ -179,8 +179,8 @@ export function estimateSaving(facts: Facts, windowId: string, metric: UseMetric
   const m = USE_METRIC[metric];
   const base = facts.useMedians[windowId]?.[metric] ?? null;
   const avg = facts.averages[windowId];
-  const predictedKwhPerDay = round((avg.applianceKwh * pct) / 100, 2);
-  const monthKwh = round(predictedKwhPerDay * 30, 1);
+  const predictedSavingKwhPerDay = round((avg.applianceKwh * pct) / 100, 2);
+  const monthKwh = round(predictedSavingKwhPerDay * 30, 1);
   const landlord = facts.household.meterPayer === "landlord";
   const v = savingValue(facts.household.tariff, facts.household.monthKwh, monthKwh, tariffOpts(facts.household));
   const range: [number, number] | null = landlord
@@ -195,7 +195,7 @@ export function estimateSaving(facts: Facts, windowId: string, metric: UseMetric
     predictedPerUse: base === null ? null : round((base * (100 - pct)) / 100, metric === "kwh" ? 2 : 0),
     predictedPct: pct,
     baselineKwhPerDay: avg.applianceKwh,
-    predictedKwhPerDay,
+    predictedSavingKwhPerDay,
     monthKwh,
     monthRm: range ? null : v.savedRm,
     monthRmRange: range,

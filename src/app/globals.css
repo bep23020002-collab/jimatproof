@@ -161,3 +161,6 @@ footer { color: var(--ink-3); font-size: 13px; padding: 30px 0 50px; border-top:
 .summary b { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); }
 .summary span { font-size: 14.5px; }
 @media (max-width: 760px) { .summary { grid-template-columns: 1fr; } }
+
+.pill-v { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); margin-left: 6px; }
+input[type="datetime-local"] { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }

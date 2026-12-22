@@ -42,7 +42,11 @@ export default function Dashboard({ state }: { state: AppState }) {
   const conflicts = (exp.identify?.output.conflicts ?? []).length;
   // Development test runs (template fallbacks while the feature was being built) stay in data/experiment.json but are not listed.
   const devRun = (t: string) => /\((template|template-guard)\)\.?$/.test(t) || t === "Owner updated household details.";
-  const publicLog = exp.log.slice().reverse().filter((l) => !devRun(l.text));
+  const publicLog = exp.log
+    .slice()
+    .reverse()
+    .filter((l) => !devRun(l.text))
+    .filter((l, i, arr) => i === 0 || arr[i - 1].text !== l.text);
   const hiddenLog = exp.log.length - publicLog.length;
 
   async function post(url: string, body: unknown, label: string) {
@@ -101,8 +105,12 @@ export default function Dashboard({ state }: { state: AppState }) {
       return {
         cls: "wait",
         tag: "Monitoring",
-        big: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner — and no saving claimed`,
-        sub: `${exp.monitorOnly.reason} The verifier is tested on the real readings instead: ${state.validation.note}`,
+        big: `It caught its owner's mix-up${(exp.guardLog ?? []).length ? " and an AI pricing error" : ""} — and claims no saving it can't prove`,
+        sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
+          state.validation.power?.daysNeeded
+            ? ` With ${state.validation.power.daysNeeded} days of normal use, the checker catches a ${state.validation.power.cutPct}% cut ${Math.round((state.validation.power.points.find((x) => x.days === state.validation.power!.daysNeeded)?.rate ?? 0) * 100)}% of the time (weeks rebuilt from ${state.validation.power.realDays} real days).`
+            : ""
+        } No change was made, so nothing is claimed.`,
       };
     if (!plan) return { cls: "wait", tag: "Measuring", big: `Learning the normal pattern: ${dayStats.length} meter day${dayStats.length === 1 ? "" : "s"} recorded`, sub: "The agent proposes one change once it has seen normal days. Nothing changes without your approval." };
     if (!plan.approvedAt) return { cls: "wait", tag: "Proposed", big: plan.output.action, sub: "Waiting for the owner's approval." };
@@ -135,6 +143,9 @@ export default function Dashboard({ state }: { state: AppState }) {
             <span className="badge">
               {state.writable ? (state.gemini.configured ? "AI: Gemini (live)" : "AI offline: templates") : "AI: Gemini (recorded runs)"}
             </span>
+            <a className="badge" href="/try" style={{ textDecoration: "none" }}>
+              Try it on your own data →
+            </a>
           </div>
         </div>
       </header>
@@ -490,7 +501,7 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                         ? `${rm(plan.output.estimate.monthRmRange[0])}–${rm(plan.output.estimate.monthRmRange[1])}/month`
                         : `≈ ${rm(plan.output.estimate.monthRm ?? 0)}/month`}
                       <small>
-                        projection: {plan.output.estimate.predictedKwhPerDay} kWh/day × 30 on the whole bill — not a measurement
+                        projection: {plan.output.estimate.predictedSavingKwhPerDay} kWh/day × 30 on the whole bill — not a measurement
                       </small>
                     </div>
                   </div>
@@ -731,7 +742,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
                 </tr>
                 <tr>
                   <td>During (new, from 21 Dec 2026)</td>
-                  <td>This app: appliance detection, tariff engine, M&amp;V verification, the Gemini agent and tools, the number guard, this dashboard. All meter days shown were recorded from 19 Dec 2026 on.</td>
+                  <td>This app: appliance detection, tariff engine, before/after verification and its cheating tests, the Gemini agent and tools, the number guard, this dashboard. All meter days shown were recorded from 19 Dec 2026 on.</td>
                 </tr>
               </tbody>
             </table>
@@ -759,27 +770,14 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
               The first real conversation with the owner (21 Dec, evening) happened while the reconciliation feature was being built. {hiddenLog} development test
               runs and settings saves from that evening are left out here; they are all in data/experiment.json.
             </p>
-            <div className="card mono">
-              {publicLog
-                .slice(0, 10)
-                .map((l, i) => (
-                  <div key={i}>
-                    {fmtTime(l.at)} — {l.text}
-                  </div>
-                ))}
-              {publicLog.length > 10 && (
-                <details>
-                  <summary style={{ cursor: "pointer" }}>All {publicLog.length} entries</summary>
-                  {publicLog
-                    .slice(10)
-                    .map((l, i) => (
-                      <div key={i}>
-                        {fmtTime(l.at)} — {l.text}
-                      </div>
-                    ))}
-                </details>
-              )}
-            </div>
+            <details className="card mono">
+              <summary style={{ cursor: "pointer" }}>Show {publicLog.length} entries (newest first)</summary>
+              {publicLog.map((l, i) => (
+                <div key={i}>
+                  {fmtTime(l.at)} — {l.text}
+                </div>
+              ))}
+            </details>
           </section>
         )}
       </main>
@@ -921,7 +919,8 @@ function ValidationPanel({ v }: { v: Validation }) {
                 <b>Even with 21 days it would not reliably catch a {v.power.cutPct}% cut on this appliance.</b>
               )}{" "}
               <span className="muted">
-                Weeks rebuilt {v.power.reps} times from the {v.power.realDays} real days, with a {v.power.cutPct}% cut injected into the second half.
+                Uses that start in {v.windowLabel.toLowerCase()} (the planned change); weeks rebuilt {v.power.reps} times from the {v.power.realDays} real days, with a{" "}
+                {v.power.cutPct}% cut injected into the second half.
               </span>
             </p>
             <table className="t">
@@ -1008,7 +1007,7 @@ function ValidationPanel({ v }: { v: Validation }) {
             The real uses after {sim.at} were lowered by {sim.cutPct}% on purpose, then checked exactly as a real change would be. The checker said:{" "}
             <b className={sim.result.overall === "verified" ? "ok-t" : ""}>{VERDICT_TEXT[sim.result.overall]}</b>
             {sim.result.changePct !== null && ` (${sim.result.changePct}% ${sim.result.plan.metricLabel}`}
-            {sim.result.test ? `, luck check p = ${sim.result.test.p})` : sim.result.changePct !== null ? ")" : ""}
+            {sim.result.test ? `; a ${Math.round(sim.result.test.p * 100)}% chance that luck alone looks like this)` : sim.result.changePct !== null ? ")" : ""}
           </p>
           <UseScatter result={sim.result} />
           <details className="math">
