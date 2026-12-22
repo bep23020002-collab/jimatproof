@@ -306,7 +306,7 @@
       "id": "night-only",
       "claim": "It only runs at night.",
       "verdict": "false",
-      "evidence": "36% of its energy is used between 23:00 and 08:00 (daytime 37%, evening 28%)."
+      "evidence": "In these 29 days of readings, 36% of its energy is used between 23:00 and 08:00 (daytime 37%, evening 28%)."
     },
     {
       "id": "inverter",
