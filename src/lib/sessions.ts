@@ -44,8 +44,19 @@ export function standbyW(readings: Reading[]): number {
   );
 }
 
+/**
+ * "On" means at least 50 W above standby, or, for small appliances (a fan, a TV), 30% of the way
+ * from standby to the appliance's high readings (99th percentile), but never less than 5 W above
+ * standby. Large loads such as an air conditioner keep the 50 W rule.
+ */
 export function onThreshold(readings: Reading[], opts: DetectOptions = {}): number {
-  return opts.onW ?? standbyW(readings) + 50;
+  if (opts.onW !== undefined) return opts.onW;
+  const standby = standbyW(readings);
+  const high = quantile(
+    readings.map((r) => r.w),
+    0.99,
+  );
+  return standby + Math.min(50, Math.max(5, 0.3 * (high - standby)));
 }
 
 export function detectRuns(readings: Reading[], opts: DetectOptions = {}): Run[] {
@@ -163,7 +174,7 @@ export function signature(readings: Reading[], runs: Run[], sessions: Session[],
   const spanDays = readings.length > 1 ? (readings[readings.length - 1].t - readings[0].t) / 86_400_000 : 0;
   return {
     standbyW: round(standby, 1),
-    onThresholdW: round(standby + 50, 1),
+    onThresholdW: round(onThreshold(readings), 1),
     runCount: runs.length,
     sessionCount: sessions.length,
     stepW: round(quantile(steps, 0.5), 0),

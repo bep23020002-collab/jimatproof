@@ -2,9 +2,9 @@
 // explainable: each check is a fixed test with a stated rule, so anyone can see why it
 // says true, false or "not proven". Pure functions — they run in the browser too.
 
-import { type DayStats, WINDOWS, dayStats } from "./days";
+import { type DayStats, WINDOWS, dayStats, uniqueDays } from "./days";
 import { type Use, type UseMetric, toUses, verifyUses } from "./mvUses";
-import { type Reading, localHour, localTime, mean, round } from "./readings";
+import { type Reading, energy, localHour, localTime, mean, round } from "./readings";
 import { type Signature, detectRuns, groupSessions, signature, standbyW } from "./sessions";
 import { linearFit, rng } from "./stats";
 import type { WeatherData } from "./weather";
@@ -27,6 +27,9 @@ export interface ClaimResult {
   rule: string;
 }
 
+/** What the checks need: the browser computes it from the CSV, and the server can rerun the checks on it. */
+export type ClaimInput = Pick<Analysis, "signature" | "pace" | "uses" | "hourly">;
+
 export interface Analysis {
   readings: number;
   days: DayStats[];
@@ -34,12 +37,33 @@ export interface Analysis {
   uses: Use[];
   /** Average appliance kWh per day in each part of the day, over the days whose readings cover it. */
   pace: { perDay: number; sharePct: Record<string, number>; parts: { id: string; label: string; kwhPerDay: number; days: number }[] };
+  /** For each local hour 0–23: average appliance kWh in that hour over the days whose readings cover it, and how many days that is. */
+  hourly: { kwh: number[]; days: number[] };
+}
+
+/** Same rule as the pace: an hour counts on a day only if at least 80% of it has readings. */
+function hourlyProfile(readings: Reading[], standby: number): Analysis["hourly"] {
+  const sums = new Array(24).fill(0);
+  const days = new Array(24).fill(0);
+  for (const d of uniqueDays(readings)) {
+    for (let k = 0; k < 24; k++) {
+      const h = (8 + k) % 24;
+      const from = localTime(d, 8 + k);
+      const e = energy(readings, from, from + 3_600_000, { aboveW: standby });
+      if (e.coverage >= 0.8) {
+        sums[h] += e.kwh;
+        days[h]++;
+      }
+    }
+  }
+  return { kwh: sums.map((v, h) => (days[h] ? round(v / days[h], 4) : 0)), days };
 }
 
 export function analyse(readings: Reading[], weather: WeatherData | null): Analysis {
   const runs = detectRuns(readings);
   const sessions = groupSessions(runs);
-  const days = dayStats(readings, runs, standbyW(readings));
+  const standby = standbyW(readings);
+  const days = dayStats(readings, runs, standby);
   const parts = (["day", "evening", "night"] as const).map((id) => {
     const good = days.filter((d) => d.windows[id].coverage >= 0.8);
     return { id, label: WINDOWS.find((w) => w.id === id)!.label, kwhPerDay: round(mean(good.map((d) => d.windows[id].applianceKwh)) || 0, 2), days: good.length };
@@ -52,11 +76,12 @@ export function analyse(readings: Reading[], weather: WeatherData | null): Analy
     signature: signature(readings, runs, sessions, localHour),
     uses: toUses(sessions, weather),
     pace: { perDay, parts, sharePct: Object.fromEntries(parts.map((p) => [p.id, round((p.kwhPerDay / tot) * 100, 0)])) },
+    hourly: hourlyProfile(readings, standby),
   };
 }
 
 /** "It only runs at night" (23:00–08:00). */
-export function claimNightOnly(a: Analysis): ClaimResult {
+export function claimNightOnly(a: ClaimInput): ClaimResult {
   const night = a.pace.sharePct.night ?? 0;
   const days = Math.min(...a.pace.parts.map((p) => p.days));
   const verdict: Verdict = days < 1 ? "not_proven" : night >= 90 ? "true" : night <= 60 ? "false" : "unlikely";
@@ -70,7 +95,7 @@ export function claimNightOnly(a: Analysis): ClaimResult {
 }
 
 /** "It is an inverter unit" (power varies instead of only switching on and off). */
-export function claimInverter(a: Analysis): ClaimResult {
+export function claimInverter(a: ClaimInput): ClaimResult {
   const s = a.signature;
   const spread = s.stepW > 0 ? (s.stepP90W - s.stepP10W) / s.stepW : 0;
   const stops = s.medianPauseMin > 0;
@@ -103,7 +128,7 @@ export function slopeTest(x: number[], y: number[], iterations = 5_000, seed = 5
 }
 
 /** "It runs longer on hotter days" (minutes per use vs outdoor temperature). */
-export function claimHotter(a: Analysis): ClaimResult {
+export function claimHotter(a: ClaimInput): ClaimResult {
   const u = a.uses.filter((x) => x.tempC !== null);
   const t = u.length >= 6 ? slopeTest(u.map((x) => x.tempC as number), u.map((x) => x.minutes)) : null;
   const verdict: Verdict = !t ? "not_proven" : t.slope > 0 && t.p < 0.05 ? "likely" : t.slope <= 0 && t.p > 0.5 ? "unlikely" : "not_proven";
@@ -119,7 +144,7 @@ export function claimHotter(a: Analysis): ClaimResult {
 }
 
 /** "A change made at <time> cut its energy use" — the same check as the main page. */
-export function claimChange(a: Analysis, actionAt: number, metric: UseMetric = "avgW", windowId = "all"): ClaimResult {
+export function claimChange(a: ClaimInput, actionAt: number, metric: UseMetric = "avgW", windowId = "all"): ClaimResult {
   const r = verifyUses(a.uses, { actionAt, windowId, metric });
   const verdict: Verdict =
     r.overall === "verified" ? "true" : r.overall === "likely" ? "likely" : r.overall === "not_verified" ? (r.changePct !== null && r.changePct >= 0 ? "false" : "not_proven") : "not_proven";
@@ -136,7 +161,48 @@ export function claimChange(a: Analysis, actionAt: number, metric: UseMetric = "
   };
 }
 
-export function checkAll(a: Analysis): ClaimResult[] {
+export type ShareKind = "only" | "mostly" | "never" | "some";
+
+const pad = (h: number) => `${String(h).padStart(2, "0")}:00`;
+
+/**
+ * Share of the appliance's energy between two local hours (the window may wrap past midnight),
+ * on the same basis as the pace: each hour averaged over the days whose readings cover it. The three
+ * standard parts of the day use the pace's own shares, so the page never shows two numbers for one thing.
+ */
+export function timeShare(a: ClaimInput, fromHour: number, toHour: number): { sharePct: number; inKwhPerDay: number; kwhPerDay: number; uncoveredHours: number } {
+  const inWin = (h: number) => (fromHour <= toHour ? h >= fromHour && h < toHour : h >= fromHour || h < toHour);
+  const std = WINDOWS.find((w) => w.id !== "all" && w.fromHour % 24 === fromHour && w.toHour % 24 === toHour);
+  const uncoveredHours = a.hourly.days.filter((d) => d === 0).length;
+  if (std) return { sharePct: a.pace.sharePct[std.id] ?? 0, inKwhPerDay: a.pace.parts.find((p) => p.id === std.id)?.kwhPerDay ?? 0, kwhPerDay: a.pace.perDay, uncoveredHours };
+  const total = a.hourly.kwh.reduce((x, y) => x + y, 0);
+  const inside = a.hourly.kwh.reduce((x, y, h) => x + (inWin(h) ? y : 0), 0);
+  const share = total > 0 ? inside / total : 0;
+  return { sharePct: round(share * 100, 0), inKwhPerDay: round(share * a.pace.perDay, 2), kwhPerDay: a.pace.perDay, uncoveredHours };
+}
+
+const SHARE_RULE: Record<ShareKind, { claim: string; rule: string; verdict: (pct: number) => Verdict }> = {
+  only: { claim: "It only runs", rule: "True if at least 90% of the energy falls in the window; false if 60% or less.", verdict: (p) => (p >= 90 ? "true" : p <= 60 ? "false" : "unlikely") },
+  mostly: { claim: "It mostly runs", rule: "True if more than 55% of the energy falls in the window; false if under 45%.", verdict: (p) => (p > 55 ? "true" : p < 45 ? "false" : "not_proven") },
+  never: { claim: "It never runs", rule: "True if at most 2% of the energy falls in the window; false if more than 10%.", verdict: (p) => (p <= 2 ? "true" : p > 10 ? "false" : "unlikely") },
+  some: { claim: "It does run", rule: "True if at least 10% of the energy falls in the window; false if under 2%.", verdict: (p) => (p >= 10 ? "true" : p < 2 ? "false" : "not_proven") },
+};
+
+/** "It only / mostly / never / sometimes runs between <from> and <to>." */
+export function claimTimeShare(a: ClaimInput, fromHour: number, toHour: number, kind: ShareKind): ClaimResult {
+  const r = SHARE_RULE[kind];
+  const s = timeShare(a, fromHour, toHour);
+  const days = new Set(a.uses.map((u) => u.day)).size;
+  return {
+    id: `share-${kind}-${fromHour}-${toHour}`,
+    claim: `${r.claim} between ${pad(fromHour)} and ${pad(toHour)}.`,
+    verdict: days < 2 || s.kwhPerDay === 0 || s.uncoveredHours > 0 ? "not_proven" : r.verdict(s.sharePct),
+    evidence: `${s.sharePct}% of its energy falls between ${pad(fromHour)} and ${pad(toHour)}: about ${s.inKwhPerDay} of its ${s.kwhPerDay} kWh a day.${s.uncoveredHours > 0 ? ` ${s.uncoveredHours} hours of the day have no full readings yet.` : ""}`,
+    rule: `${r.rule} Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day.`,
+  };
+}
+
+export function checkAll(a: ClaimInput): ClaimResult[] {
   return [claimNightOnly(a), claimInverter(a), claimHotter(a)];
 }
 

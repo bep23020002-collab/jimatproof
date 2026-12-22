@@ -164,3 +164,11 @@ footer { color: var(--ink-3); font-size: 13px; padding: 30px 0 50px; border-top:
 
 .pill-v { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); margin-left: 6px; }
 input[type="datetime-local"] { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+
+.ask{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.ask input{flex:1 1 280px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--card,#fff);color:inherit}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;color:inherit}
+.chip:disabled{opacity:.5;cursor:default}
+.ai-answer{margin-top:12px}
+.codecheck{border-left:3px solid var(--line);padding:6px 10px;margin:10px 0}

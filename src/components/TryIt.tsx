@@ -9,6 +9,7 @@ import { detectRuns } from "@/lib/sessions";
 import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import { powerCurve } from "@/lib/validate";
 import type { WeatherData } from "@/lib/weather";
+import AskAI from "./AskAI";
 import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
 
 const rm = (v: number) => `RM${v.toFixed(2)}`;
@@ -18,6 +19,7 @@ export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
   const [readings, setReadings] = useState<Reading[] | null>(null);
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [source, setSource] = useState("");
+  const [isSample, setIsSample] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tariff, setTariff] = useState<TariffId>("flat");
@@ -35,6 +37,7 @@ export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
       const w = (await fetch("/data/weather").then((r) => (r.ok ? r.json() : null))) as WeatherData | null;
       setReadings(all);
       setWeather(w);
+      setIsSample(true);
       setSource(`Sample house: GridGuard 001 on the shared living-room air conditioner, Sibu (${sampleDays[0]} to ${sampleDays.at(-1)}), with Sibu weather`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -52,6 +55,7 @@ export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
       if (rs.length < 100) throw new Error("Found fewer than 100 readings. The CSV needs a timestamp column and a watts column (active_power, watts or power_w).");
       setReadings(rs);
       setWeather(null);
+      setIsSample(false);
       setSource(`${f.name}: ${rs.length.toLocaleString()} readings (no weather; the "hotter" check needs it)`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -96,7 +100,8 @@ export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
           <h1>Check what people say about an appliance — with its meter.</h1>
           <p>
             Load the sample house or drop in any CSV with a <code>timestamp</code> column and a watts column (GridGuard, Shelly, Tuya and most smart-plug
-            exports). Everything runs in your browser with the same tested code as the main page; nothing is uploaded and no AI is called.
+            exports). The checks run in your browser with the same tested code as the main page. Only if you ask Gemini is a short summary sent to the server
+            (never the raw readings).
           </p>
         </div>
         <div className="card">
@@ -139,8 +144,10 @@ export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
               </div>
             </div>
 
+            <AskAI input={a} sample={isSample} />
+
             <section className="block">
-              <h2>Claims, checked against the meter</h2>
+              <h2>Common claims, checked by code</h2>
               <div className="steps">
                 {claims.map((c) => (
                   <div key={c.id} className="card">
@@ -283,7 +290,7 @@ Bill with it: ${rm(cost.billBefore.totalRm)}   Bill without it: ${rm(cost.billAf
         )}
       </main>
       <footer>
-        <div className="wrap">JimatProof · runs in your browser · the checks and tariffs are the same tested code as the main page</div>
+        <div className="wrap">JimatProof · the checks run in your browser · Gemini only words and picks checks; code decides every verdict and number</div>
       </footer>
     </>
   );

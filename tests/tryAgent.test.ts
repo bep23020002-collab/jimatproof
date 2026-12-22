@@ -1,0 +1,174 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseTryInput, runTryAgent } from "@/lib/agent/tryAgent";
+import { analyse, claimTimeShare, timeShare } from "@/lib/claims";
+import { type Reading, localTime } from "@/lib/readings";
+import { takeLiveRun, tryKey } from "@/lib/tryStore";
+
+function flat(from: number, minutes: number, w: number): Reading[] {
+  const out: Reading[] = [];
+  for (let t = from; t < from + minutes * 60_000; t += 10_000) out.push({ t, w });
+  return out;
+}
+
+/** Each day: standby, then 3 × 40 min at 900 W from 19:00 (evening), plus one 40 min use at 14:00. */
+function house(days: string[]): Reading[] {
+  const rs: Reading[] = [];
+  for (const d of days) {
+    const start = localTime(d, 8);
+    rs.push(...flat(start, 6 * 60, 4)); // 08–14 standby
+    rs.push(...flat(localTime(d, 14), 40, 900), ...flat(localTime(d, 14) + 40 * 60_000, 4 * 60 + 20, 4)); // 14:00–14:40, standby to 19:00
+    let t = localTime(d, 19);
+    for (let k = 0; k < 3; k++) {
+      rs.push(...flat(t, 40, 900), ...flat(t + 40 * 60_000, 10, 4));
+      t += 50 * 60_000;
+    }
+    rs.push(...flat(t, (start + 24 * 3_600_000 - t) / 60_000, 4));
+  }
+  return rs;
+}
+
+const a = analyse(house(["2026-12-19", "2026-12-20", "2026-12-21"]), null);
+const input = { signature: a.signature, pace: a.pace, uses: a.uses, hourly: a.hourly };
+
+/** A recorded Gemini reply: a function call, or a final JSON answer. */
+const reply = (parts: unknown[]) => new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts } }] }), { status: 200 });
+
+describe("time share check", () => {
+  it("splits each use's energy by the hours it covers", () => {
+    const s = timeShare(input, 18, 23);
+    expect(s.sharePct).toBe(75); // 3 of 4 equal uses are in the evening
+    expect(timeShare(input, 23, 18).sharePct).toBe(25); // the window can wrap past midnight
+  });
+  it("gives a verdict by a stated rule", () => {
+    expect(claimTimeShare(input, 18, 23, "mostly").verdict).toBe("true");
+    expect(claimTimeShare(input, 9, 17, "never").verdict).toBe("false");
+    expect(claimTimeShare(input, 0, 6, "never").verdict).toBe("true");
+  });
+});
+
+describe("Gemini on /try (recorded replies, no real calls)", () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubEnv("GEMINI_MODEL", "test-model");
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockReset();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("without a key, says so and gives no AI words", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    const r = await runTryAgent(input, "It's mostly used in the evening.");
+    expect(r.source).toBe("code-only");
+    expect(r.reason).toMatch(/No Gemini API key/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("takes the verdict from the check code ran, and keeps Gemini's words when every number is from the code", async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply([{ functionCall: { name: "check_time_share", args: { fromHour: 18, toHour: 23, kind: "mostly" } } }]))
+      .mockResolvedValueOnce(reply([{ text: "Done." }]))
+      .mockResolvedValueOnce(
+        reply([
+          {
+            text: JSON.stringify({
+              appliance: "A fixed-speed air conditioner",
+              claimTested: "Most of its energy is used between 18:00 and 23:00.",
+              basedOn: "check_time_share",
+              explanation: "75% of its energy falls between 18:00 and 23:00, so the claim holds.",
+              nextStep: "Keep logging for 7 days.",
+            }),
+          },
+        ]),
+      );
+    const r = await runTryAgent(input, "It's mostly used in the evening.");
+    expect(r.source).toBe("gemini");
+    expect(r.verdict).toBe("true");
+    expect(r.check?.evidence).toMatch(/^75%/);
+    expect(r.trace?.[0].name).toBe("check_time_share");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("drops Gemini's words when it writes a number the code never produced", async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply([{ functionCall: { name: "check_time_share", args: { fromHour: 18, toHour: 23, kind: "mostly" } } }]))
+      .mockResolvedValueOnce(reply([{ text: "Done." }]))
+      .mockResolvedValueOnce(
+        reply([
+          {
+            text: JSON.stringify({
+              appliance: "An air conditioner",
+              claimTested: "Mostly used in the evening.",
+              basedOn: "check_time_share",
+              explanation: "About 82% of its energy is used in the evening.",
+              nextStep: "None.",
+            }),
+          },
+        ]),
+      );
+    const r = await runTryAgent(input, "It's mostly used in the evening.");
+    expect(r.source).toBe("code-only");
+    expect(r.reason).toMatch(/Number guard rejected.*82/);
+    expect(r.answer).toBeNull();
+    expect(r.verdict).toBe("true"); // the code's verdict still stands
+    expect(r.rejected).toBeTruthy();
+  });
+
+  it("drops an answer that cites a check it never ran", async () => {
+    fetchMock.mockResolvedValueOnce(reply([{ text: "No tools needed." }])).mockResolvedValueOnce(
+      reply([{ text: JSON.stringify({ appliance: "An air conditioner", claimTested: "Inverter?", basedOn: "check_inverter", explanation: "It is fixed-speed.", nextStep: "None." }) }]),
+    );
+    const r = await runTryAgent(input, "It's an inverter.");
+    expect(r.source).toBe("code-only");
+    expect(r.reason).toMatch(/without running it/);
+  });
+
+  it("falls back when every model is busy", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: { message: "overloaded" } }), { status: 503 }));
+    const r = await runTryAgent(input, "It's mostly used in the evening.");
+    expect(r.source).toBe("code-only");
+    expect(r.reason).toMatch(/Gemini call failed/);
+  });
+});
+
+describe("input, keys and limits", () => {
+  it("accepts what the browser sends, after a JSON round trip", () => {
+    const back = parseTryInput(JSON.parse(JSON.stringify(input)));
+    expect(back.uses).toHaveLength(input.uses.length);
+    // The server always parses first, so keys are computed on parsed input.
+    expect(tryKey(back, " It's mostly USED in the evening. ")).toBe(tryKey(parseTryInput(input), "it's mostly used in the evening."));
+  });
+  it("rejects malformed input", () => {
+    expect(() => parseTryInput({ signature: {}, pace: {}, uses: "x" })).toThrow();
+    expect(() => parseTryInput({ ...input, uses: [{ ...input.uses[0], start: 10, end: 5 }] })).toThrow(/time range/);
+  });
+  it("caps live runs per visitor per hour and per day", () => {
+    vi.stubEnv("TRY_AI_DAILY_LIMIT", "5");
+    expect(takeLiveRun("1.1.1.1", 2)).toBeNull();
+    expect(takeLiveRun("1.1.1.1", 2)).toBeNull();
+    expect(takeLiveRun("1.1.1.1", 2)).toMatch(/this hour/);
+    expect(takeLiveRun("2.2.2.2", 2)).toBeNull();
+    expect(takeLiveRun("3.3.3.3", 2)).toBeNull();
+    expect(takeLiveRun("4.4.4.4", 2)).toBeNull();
+    expect(takeLiveRun("5.5.5.5", 2)).toMatch(/daily limit of 5/);
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("small appliances", () => {
+  it("detects a 45 W fan (the on threshold scales down for small loads)", () => {
+    const rs: Reading[] = [];
+    const start = localTime("2026-12-23", 8);
+    for (let t = start; t < start + 2 * 86_400_000; t += 10_000) {
+      const h = ((t - start) / 3_600_000) % 24;
+      rs.push({ t, w: (h >= 2 && h < 3) || (h >= 8 && h < 9) || (h >= 12 && h < 13) ? 45 : 0 });
+    }
+    const f = analyse(rs, null);
+    expect(f.uses).toHaveLength(6);
+    expect(f.signature.stepW).toBe(45);
+    expect(f.signature.onThresholdW).toBeLessThan(20);
+  });
+});
