@@ -89,15 +89,15 @@
       "metric": "avgW",
       "cutPct": 10,
       "catches7Pct": 30,
-      "catches14Pct": 48,
+      "catches14Pct": 55,
       "catches21Pct": 55,
-      "catches28Pct": 50
+      "catches28Pct": 52
     },
     {
       "windowId": "day",
       "metric": "avgW",
       "cutPct": 20,
-      "catches7Pct": 63,
+      "catches7Pct": 65,
       "catches14Pct": 100,
       "catches21Pct": 98,
       "catches28Pct": 100
@@ -106,7 +106,7 @@
       "windowId": "day",
       "metric": "avgW",
       "cutPct": 30,
-      "catches7Pct": 80,
+      "catches7Pct": 82,
       "catches14Pct": 100,
       "catches21Pct": 100,
       "catches28Pct": 100
@@ -124,62 +124,62 @@
       "windowId": "day",
       "metric": "minutes",
       "cutPct": 10,
-      "catches7Pct": 0,
-      "catches14Pct": 15,
-      "catches21Pct": 8,
-      "catches28Pct": 10
+      "catches7Pct": 5,
+      "catches14Pct": 10,
+      "catches21Pct": 13,
+      "catches28Pct": 13
     },
     {
       "windowId": "day",
       "metric": "minutes",
       "cutPct": 20,
-      "catches7Pct": 5,
-      "catches14Pct": 15,
-      "catches21Pct": 15,
-      "catches28Pct": 15
+      "catches7Pct": 8,
+      "catches14Pct": 12,
+      "catches21Pct": 20,
+      "catches28Pct": 27
     },
     {
       "windowId": "day",
       "metric": "minutes",
       "cutPct": 30,
-      "catches7Pct": 15,
-      "catches14Pct": 23,
-      "catches21Pct": 25,
-      "catches28Pct": 33
+      "catches7Pct": 17,
+      "catches14Pct": 15,
+      "catches21Pct": 30,
+      "catches28Pct": 45
     },
     {
       "windowId": "day",
       "metric": "minutes",
       "cutPct": 40,
-      "catches7Pct": 23,
-      "catches14Pct": 40,
-      "catches21Pct": 43,
-      "catches28Pct": 60
+      "catches7Pct": 22,
+      "catches14Pct": 30,
+      "catches21Pct": 40,
+      "catches28Pct": 63
     },
     {
       "windowId": "evening",
       "metric": "avgW",
       "cutPct": 10,
       "catches7Pct": 13,
-      "catches14Pct": 45,
-      "catches21Pct": 50,
-      "catches28Pct": 45
+      "catches14Pct": 40,
+      "catches21Pct": 45,
+      "catches28Pct": 47
     },
     {
       "windowId": "evening",
       "metric": "avgW",
       "cutPct": 20,
       "catches7Pct": 38,
-      "catches14Pct": 88,
-      "catches21Pct": 95,
+      "catches14Pct": 92,
+      "catches21Pct": 97,
       "catches28Pct": 100
     },
     {
       "windowId": "evening",
       "metric": "avgW",
       "cutPct": 30,
-      "catches7Pct": 38,
-      "catches14Pct": 98,
+      "catches7Pct": 40,
+      "catches14Pct": 97,
       "catches21Pct": 98,
       "catches28Pct": 100
     },
@@ -187,7 +187,7 @@
       "windowId": "evening",
       "metric": "avgW",
       "cutPct": 40,
-      "catches7Pct": 38,
+      "catches7Pct": 40,
       "catches14Pct": 98,
       "catches21Pct": 98,
       "catches28Pct": 100
@@ -196,53 +196,53 @@
       "windowId": "evening",
       "metric": "minutes",
       "cutPct": 10,
-      "catches7Pct": 3,
+      "catches7Pct": 2,
       "catches14Pct": 5,
-      "catches21Pct": 13,
-      "catches28Pct": 18
+      "catches21Pct": 7,
+      "catches28Pct": 10
     },
     {
       "windowId": "evening",
       "metric": "minutes",
       "cutPct": 20,
-      "catches7Pct": 3,
+      "catches7Pct": 5,
       "catches14Pct": 10,
       "catches21Pct": 15,
-      "catches28Pct": 30
+      "catches28Pct": 22
     },
     {
       "windowId": "evening",
       "metric": "minutes",
       "cutPct": 30,
-      "catches7Pct": 5,
-      "catches14Pct": 13,
-      "catches21Pct": 18,
-      "catches28Pct": 40
+      "catches7Pct": 8,
+      "catches14Pct": 18,
+      "catches21Pct": 20,
+      "catches28Pct": 30
     },
     {
       "windowId": "evening",
       "metric": "minutes",
       "cutPct": 40,
-      "catches7Pct": 8,
-      "catches14Pct": 20,
-      "catches21Pct": 28,
-      "catches28Pct": 50
+      "catches7Pct": 10,
+      "catches14Pct": 25,
+      "catches21Pct": 30,
+      "catches28Pct": 45
     },
     {
       "windowId": "night",
       "metric": "avgW",
       "cutPct": 10,
       "catches7Pct": 20,
-      "catches14Pct": 45,
-      "catches21Pct": 38,
-      "catches28Pct": 53
+      "catches14Pct": 42,
+      "catches21Pct": 50,
+      "catches28Pct": 52
     },
     {
       "windowId": "night",
       "metric": "avgW",
       "cutPct": 20,
       "catches7Pct": 45,
-      "catches14Pct": 95,
+      "catches14Pct": 92,
       "catches21Pct": 100,
       "catches28Pct": 100
     },
@@ -250,8 +250,8 @@
       "windowId": "night",
       "metric": "avgW",
       "cutPct": 30,
-      "catches7Pct": 53,
-      "catches14Pct": 98,
+      "catches7Pct": 52,
+      "catches14Pct": 97,
       "catches21Pct": 100,
       "catches28Pct": 100
     },
@@ -260,7 +260,7 @@
       "metric": "avgW",
       "cutPct": 40,
       "catches7Pct": 57,
-      "catches14Pct": 98,
+      "catches14Pct": 97,
       "catches21Pct": 100,
       "catches28Pct": 100
     },
@@ -268,37 +268,37 @@
       "windowId": "night",
       "metric": "minutes",
       "cutPct": 10,
-      "catches7Pct": 8,
-      "catches14Pct": 18,
-      "catches21Pct": 18,
-      "catches28Pct": 8
+      "catches7Pct": 10,
+      "catches14Pct": 12,
+      "catches21Pct": 20,
+      "catches28Pct": 22
     },
     {
       "windowId": "night",
       "metric": "minutes",
       "cutPct": 20,
-      "catches7Pct": 8,
-      "catches14Pct": 23,
-      "catches21Pct": 30,
-      "catches28Pct": 15
+      "catches7Pct": 10,
+      "catches14Pct": 22,
+      "catches21Pct": 33,
+      "catches28Pct": 32
     },
     {
       "windowId": "night",
       "metric": "minutes",
       "cutPct": 30,
-      "catches7Pct": 10,
-      "catches14Pct": 23,
+      "catches7Pct": 12,
+      "catches14Pct": 27,
       "catches21Pct": 40,
-      "catches28Pct": 30
+      "catches28Pct": 38
     },
     {
       "windowId": "night",
       "metric": "minutes",
       "cutPct": 40,
-      "catches7Pct": 13,
-      "catches14Pct": 33,
-      "catches21Pct": 43,
-      "catches28Pct": 43
+      "catches7Pct": 18,
+      "catches14Pct": 32,
+      "catches21Pct": 50,
+      "catches28Pct": 52
     }
   ],
   "claims": [
