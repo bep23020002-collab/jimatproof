@@ -533,7 +533,8 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                   )}
                   {plan.output.askOwner && (
                     <p>
-                      <b>The agent asks:</b> {plan.output.askOwner}
+                      <b>The agent asks:</b> {plan.output.askOwner}{" "}
+                      <span className="muted">(Until the owner answers, any current setting named in the plan is the agent&apos;s assumption, not something the owner said or the meter measured.)</span>
                     </p>
                   )}
                   <Source r={plan} />
