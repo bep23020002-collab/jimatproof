@@ -13,11 +13,13 @@ export async function POST(req: Request) {
   let input;
   let question: string | null = null;
   let sample = false;
+  let live = false;
   try {
-    const body = JSON.parse(text) as { input?: unknown; question?: unknown; sample?: unknown };
+    const body = JSON.parse(text) as { input?: unknown; question?: unknown; sample?: unknown; live?: unknown };
     input = parseTryInput(body.input);
     question = typeof body.question === "string" && body.question.trim() ? body.question.trim().slice(0, 300) : null;
     sample = body.sample === true;
+    live = body.live === true;
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Bad request." }, { status: 400 });
   }
@@ -27,6 +29,10 @@ export async function POST(req: Request) {
 
   const recorded = findRecorded(key);
   const fromRecord = (reason: string): TryResult => ({ ...recorded!.result, source: "recorded", reason, recordedAt: recorded!.result.at });
+
+  // A recorded run on the same data and question is shown first, to save the free quota;
+  // the visitor can ask for a new live run.
+  if (recorded && !live) return NextResponse.json(fromRecord("A recorded live run on the same data and question, shown first to save Gemini's free quota."));
 
   if (!geminiConfigured()) {
     if (recorded) return NextResponse.json(fromRecord("No Gemini API key on this server, so this is a recorded live run on the same data and question."));

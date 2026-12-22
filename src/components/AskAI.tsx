@@ -37,14 +37,14 @@ export default function AskAI({ input, sample }: { input: ClaimInput; sample: bo
   const [r, setR] = useState<(TryResult & { cached?: boolean }) | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function ask(question: string | null) {
+  async function ask(question: string | null, live = false) {
     setBusy(true);
     setError(null);
     try {
       const res = await fetch("/api/try", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ input: { signature: input.signature, pace: input.pace, uses: input.uses, hourly: input.hourly }, question, sample }),
+        body: JSON.stringify({ input: { signature: input.signature, pace: input.pace, uses: input.uses, hourly: input.hourly }, question, sample, live }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
@@ -98,6 +98,11 @@ export default function AskAI({ input, sample }: { input: ClaimInput; sample: bo
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <SourceLine r={r} />
             {r.question && <span className="muted">“{r.question}”</span>}
+            {r.source === "recorded" && (
+              <button type="button" className="btn" disabled={busy} onClick={() => ask(r.question, true)}>
+                {busy ? "Asking…" : "Run it live"}
+              </button>
+            )}
           </div>
           {r.reason && <p className="muted" style={{ margin: "8px 0" }}>{r.reason}</p>}
           {r.answer ? (
