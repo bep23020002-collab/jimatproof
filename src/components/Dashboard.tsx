@@ -151,6 +151,31 @@ export default function Dashboard({ state }: { state: AppState }) {
           <span className="big">{verdict.big}</span>
           <span className="sub">{verdict.sub}</span>
         </div>
+        <div className="summary">
+          <div>
+            <b>What the meter found</b>
+            <span>
+              The shared living-room air conditioner runs about {facts.billing.pace.perDay} kWh a day — {facts.billing.pace.sharePct.day}% of it between 08:00 and
+              18:00 — at about {facts.signature.stepW} W while running.
+            </span>
+          </div>
+          <div>
+            <b>What it costs</b>
+            <span>
+              {facts.billing.landlord
+                ? `${rm(facts.billing.landlord.applianceMonthRmMin)}–${rm(facts.billing.landlord.applianceMonthRmMax)} a month on the landlord's bill${facts.billing.onSubMeterRm !== null ? `; ${rm(facts.billing.onSubMeterRm)} if it were billed like the tenants' rooms` : ""}.`
+                : `${rm(((facts.billing.applianceMonthKwh * facts.billing.averageSenPerKwh) / 100))} a month at ${facts.billing.averageSenPerKwh} sen/kWh.`}{" "}
+              Nobody who uses it sees this.
+            </span>
+          </div>
+          <div>
+            <b>What it would check</b>
+            <span>
+              {plan ? plan.output.action : "One change, once it has seen normal days."} Any change is checked use by use against the same outdoor temperature — and the
+              checker is tested on days when nothing changed.
+            </span>
+          </div>
+        </div>
         {error && <p className="err">{error}</p>}
 
         <section className="block">
@@ -358,7 +383,7 @@ export default function Dashboard({ state }: { state: AppState }) {
                   <div className="kpi">
                     {facts.billing.applianceMonthKwh} kWh/month
                     <small>
-                      air conditioner, at the average of the normal days so far ({facts.averages.all.days} full day{facts.averages.all.days === 1 ? "" : "s"})
+                      at the pace of the normal days so far ({facts.billing.pace.perDay} kWh/day; see the math)
                     </small>
                   </div>
                 </div>
@@ -405,7 +430,11 @@ export default function Dashboard({ state }: { state: AppState }) {
                 <summary>Show the math</summary>
                 {facts.billing.landlord ? (
                   <pre>
-                    {`This air conditioner: ${facts.billing.applianceMonthKwh} kWh/month (average of the full normal days so far × 30).
+                    {`Pace: each part of the day is averaged over the days whose readings cover it (the meter often drops offline at night):
+${facts.billing.pace.parts.map((p) => `  ${p.label}: ${p.kwhPerDay} kWh/day over ${p.days} day(s)`).join("\n")}
+  = ${facts.billing.pace.perDay} kWh/day × 30 = ${facts.billing.applianceMonthKwh} kWh/month
+${facts.billing.onSubMeterRm !== null ? `On the tenants' flat sub-meter rate (${exp.household.flatSenPerKwh} sen/kWh) the same use would cost ${rm(facts.billing.onSubMeterRm)} a month.\n` : ""}`}
+                    {`This air conditioner: ${facts.billing.applianceMonthKwh} kWh/month.
 On the landlord's SEB Tariff D bill one kWh costs between:
   ${facts.billing.landlord.senMin} sen  = 18 sen (lowest band) × 0.75 (Sarawak 25% discount)
   ${facts.billing.landlord.senMax} sen  ≈ 31.5 sen (top band) × 1.08 (SST above 600 kWh) × 0.75
@@ -620,7 +649,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
                   <p>
                     {exp.monitorOnly ? <b>No change has been made, so nothing is claimed. </b> : null}
                     After a change, every use of the air conditioner is compared with normal uses at the same outdoor temperature (Sibu, hourly). A
-                    permutation test says how often chance alone would look this good. It is called verified only when uses are clearly lower on at least two
+                    luck check (a permutation test) says how often chance alone would look this good. It is called verified only when uses are clearly lower on at least two
                     days.
                   </p>
                   <ValidationPanel v={state.validation} />
@@ -646,10 +675,13 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
             <div className="card">
               <b>Gemini does the judgement</b>
               <ul>
-                <li>Names the appliance from its power signature (it can also read a rating-label photo).</li>
+                <li>Names the appliance from its power signature.</li>
                 <li>Checks what people say against the meter, and asks when they disagree.</li>
                 <li>Chooses one change that fits the household, calling the tools above, and explains results.</li>
-                <li>A number guard rejects any figure that was not computed by code.</li>
+                <li>
+                  A number guard checks every figure Gemini writes against the numbers code computed (exactly or rounded); if one is missing, the answer is
+                  rejected. It checks where a number comes from, not whether it is used well — recommended settings such as 25 °C are choices, not measurements.
+                </li>
                 <li>Gemini receives summaries only — never the raw readings.</li>
               </ul>
             </div>
@@ -688,6 +720,10 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
         {exp.log.length > 0 && (
           <section className="block">
             <h2>Experiment log</h2>
+            <p className="muted" style={{ marginTop: -6 }}>
+              The first real conversation with the owner (21 Dec, evening) happened while the reconciliation feature was being built, so the log also has development
+              test runs from that evening.
+            </p>
             <div className="card mono">
               {exp.log
                 .slice()
@@ -718,7 +754,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
       </main>
       <footer>
         <div className="wrap">
-          JimatProof · made for SLAY HACKS 2026 and GenHacks 2026 · page computed {fmtTime(state.generatedAt)} · {state.writable ? "local mode" : "read-only public demo"}
+          JimatProof · December 2026 · page computed {fmtTime(state.generatedAt)} · {state.writable ? "local mode" : "read-only public demo"}
         </div>
       </footer>
     </>
@@ -832,56 +868,104 @@ function Household({ state, busy, onSave }: { state: AppState; busy: string | nu
 }
 
 function ValidationPanel({ v }: { v: Validation }) {
+  const sim = v.simulation;
+  const metricWord = v.metric === "minutes" ? "minutes per use" : v.metric === "kwh" ? "kWh per use" : "average power";
   return (
-    <div className="card" style={{ marginTop: 10 }}>
-      <b>Method check on the real readings (not a saving)</b>
-      <p className="muted" style={{ margin: "4px 0" }}>{v.note}</p>
-      {v.placebo.length > 0 && (
-        <>
-          <table className="t">
-            <thead>
-              <tr>
-                <th>Placebo: pretend change on</th>
-                <th className="r">Uses before / after</th>
-                <th className="r">Change</th>
-                <th className="r">p</th>
-                <th>Verifier said</th>
-              </tr>
-            </thead>
-            <tbody>
-              {v.placebo.map((r) => (
-                <tr key={r.day}>
-                  <td>{r.day}</td>
-                  <td className="r">
-                    {r.before} / {r.after}
-                  </td>
-                  <td className="r">{r.changePct === null ? "—" : `${r.changePct > 0 ? "+" : ""}${r.changePct}%`}</td>
-                  <td className="r">{r.p ?? "—"}</td>
-                  <td className={r.verdict === "verified" ? "bad-t" : "ok-t"}>{r.verdict === "verified" ? "✗ false saving" : `✓ ${r.verdict.replace("_", " ")}`}</td>
+    <>
+      <div className="card" style={{ marginTop: 10 }}>
+        <b>Does the checker cheat?</b> <span className="muted">(method check on the real readings — not a saving)</span>
+        <p style={{ margin: "6px 0" }}>{v.note}</p>
+        {v.placebo.length > 0 && (
+          <>
+            <table className="t">
+              <thead>
+                <tr>
+                  <th>Cut injected into real uses</th>
+                  <th className="r">Caught</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <table className="t" style={{ marginTop: 10 }}>
-            <thead>
-              <tr>
-                <th>Injected cut (simulated on real uses)</th>
-                <th className="r">Caught</th>
-              </tr>
-            </thead>
-            <tbody>
-              {v.detection.map((d) => (
-                <tr key={d.effectPct}>
-                  <td>{d.effectPct}% lower {v.metric === "minutes" ? "minutes per use" : v.metric === "kwh" ? "kWh per use" : "average power"}</td>
-                  <td className="r">
-                    {d.detected} / {d.runs}
-                  </td>
+              </thead>
+              <tbody>
+                {v.detection.map((d) => (
+                  <tr key={d.effectPct}>
+                    <td>
+                      {d.effectPct}% lower {metricWord}
+                    </td>
+                    <td className="r">
+                      {d.detected} of {d.runs}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <details className="math">
+              <summary>Every pretend change (nothing really changed)</summary>
+              <table className="t">
+                <thead>
+                  <tr>
+                    <th>Pretend change at</th>
+                    <th className="r">Uses before / after</th>
+                    <th className="r">Change</th>
+                    <th className="r">Luck check (p)</th>
+                    <th>Checker said</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {v.placebo.map((r) => (
+                    <tr key={r.at}>
+                      <td>{r.at}</td>
+                      <td className="r">
+                        {r.before} / {r.after}
+                      </td>
+                      <td className="r">{r.changePct === null ? "—" : `${r.changePct > 0 ? "+" : ""}${r.changePct}%`}</td>
+                      <td className="r">{r.p ?? "—"}</td>
+                      <td className={r.verdict === "verified" ? "bad-t" : "ok-t"}>{r.verdict === "verified" ? "✗ false saving" : "✓ no saving claimed"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="muted">Pretend changes share days, so these runs are not independent: a sanity check, not a formal error rate.</p>
+            </details>
+          </>
+        )}
+      </div>
+      {sim && (
+        <div className="card sim" style={{ marginTop: 10 }}>
+          <span className="simtag">SIMULATION — not a saving</span>
+          <b>What a real change would look like</b>
+          <p style={{ margin: "6px 0" }}>
+            The real uses after {sim.at} were lowered by {sim.cutPct}% on purpose, then checked exactly as a real change would be. The checker said:{" "}
+            <b className={sim.result.overall === "verified" ? "ok-t" : ""}>{VERDICT_TEXT[sim.result.overall]}</b>
+            {sim.result.changePct !== null && ` (${sim.result.changePct}% ${sim.result.plan.metricLabel}`}
+            {sim.result.test ? `, luck check p = ${sim.result.test.p})` : sim.result.changePct !== null ? ")" : ""}
+          </p>
+          <UseScatter result={sim.result} />
+          <details className="math">
+            <summary>Show the uses</summary>
+            <table className="t">
+              <thead>
+                <tr>
+                  <th>Use</th>
+                  <th>Side</th>
+                  <th className="r">Avg W</th>
+                  <th className="r">Outside</th>
+                  <th className="r">vs normal</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
+              </thead>
+              <tbody>
+                {sim.result.rows.map((u) => (
+                  <tr key={u.id}>
+                    <td>{fmtTime(new Date(u.start).toISOString()).replace(" MYT", "")}</td>
+                    <td>{u.side === "after" ? "after (cut injected)" : "normal"}</td>
+                    <td className="r">{Math.round(u.avgW)}</td>
+                    <td className="r">{u.tempC === null ? "—" : `${u.tempC}°C`}</td>
+                    <td className="r">{u.adjusted !== null && sim.result.weatherAdjusted ? `${Math.round(u.adjusted * 100)}%` : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </div>
       )}
-    </div>
+    </>
   );
 }

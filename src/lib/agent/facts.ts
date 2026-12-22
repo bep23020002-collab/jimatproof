@@ -59,6 +59,10 @@ export interface Facts {
     /** What 1 kWh/day less (30 kWh/month) is worth on this bill. */
     rmPer30KwhSaved: number;
     lowerBand: { kwh: number; toSen: number } | null;
+    /** How the monthly pace is built: average kWh/day in each part of the day, over the days that cover it. */
+    pace: { perDay: number; parts: { windowId: string; label: string; kwhPerDay: number; days: number }[]; sharePct: Record<string, number> };
+    /** For comparison: the same appliance on the owner's flat sub-meter rate (what tenants pay per kWh). */
+    onSubMeterRm: number | null;
     /** For a flat sub-meter rate: what SEB Tariff D charges per kWh at the same monthly use (context only). */
     sebSenSameUse: number | null;
     /** When the landlord pays for the metered appliance: its monthly cost on the landlord's SEB bill, as a range. */
@@ -95,7 +99,13 @@ export function buildFacts(
     const med = (f: (u: Use) => number, d: number) => (us.length ? round(median(us.map(f)), d) : null);
     useMedians[w.id] = { uses: us.length, avgW: med((u) => u.avgW, 0), minutes: med((u) => u.minutes, 0), kwh: med((u) => u.kwh, 2) };
   }
-  const applianceMonthKwh = round(averages.all.applianceKwh * 30, 1);
+  // Monthly pace: each part of the day is averaged over the days whose readings cover that part
+  // (the meter often drops offline at night, so whole days with full coverage are rare).
+  const paceParts = (["day", "evening", "night"] as const).map((id) => ({ windowId: id, label: WINDOWS.find((w) => w.id === id)!.label, kwhPerDay: averages[id].applianceKwh, days: averages[id].days }));
+  const pacePerDay = round(paceParts.reduce((a, p) => a + p.kwhPerDay, 0), 2);
+  const applianceMonthKwh = round(pacePerDay * 30, 1);
+  const shareTot = paceParts.reduce((a, p) => a + p.kwhPerDay, 0) || 1;
+  const sharePct = Object.fromEntries(paceParts.map((p) => [p.windowId, round((p.kwhPerDay / shareTot) * 100, 0)])) as Record<string, number>;
   const b = bill(household.tariff, household.monthKwh, tariffOpts(household));
   const sv = savingValue(household.tariff, household.monthKwh, 30, tariffOpts(household));
   const facts: Facts = {
@@ -122,6 +132,8 @@ export function buildFacts(
       averageSenPerKwh: b.averageSenPerKwh,
       bandNote: b.notes[0] ?? "",
       applianceMonthKwh,
+      pace: { perDay: pacePerDay, parts: paceParts, sharePct },
+      onSubMeterRm: household.flatSenPerKwh ? round((applianceMonthKwh * household.flatSenPerKwh) / 100, 2) : null,
       applianceSharePct: household.monthKwh > 0 ? round(Math.min(100, (applianceMonthKwh / household.monthKwh) * 100), 0) : 0,
       rmPer30KwhSaved: sv.savedRm,
       lowerBand: household.tariff === "seb-d" ? sebKwhToLowerBand(household.monthKwh) : null,

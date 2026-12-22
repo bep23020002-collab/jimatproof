@@ -83,7 +83,26 @@ export function windowShares(facts: Facts): Record<string, number> {
   return { day: round((tot.day / sum) * 100, 0), evening: round((tot.evening / sum) * 100, 0), night: round((tot.night / sum) * 100, 0) };
 }
 
-export function identify(facts: Facts, ownerAppliance: string | null = null): Promise<StepResult<Identification>> {
+/**
+ * Deterministic cross-check of what the owner says against the signature. An inverter air
+ * conditioner varies its power; a narrow power band with full stops between runs looks fixed-speed.
+ */
+export function signatureConflicts(s: Facts["signature"], ownerAppliance: string | null): string[] {
+  const out: string[] = [];
+  if (ownerAppliance && /inverter/i.test(ownerAppliance) && s.stepW > 0 && (s.stepP90W - s.stepP10W) / s.stepW < 0.2 && s.medianPauseMin > 0)
+    out.push(
+      `Meter check: the owner names an inverter model, but this load stays in a narrow ${s.stepP10W}–${s.stepP90W} W band and switches fully off between runs (about ${s.medianPauseMin} min pauses), which looks like a fixed-speed unit.`,
+    );
+  return out;
+}
+
+export async function identify(facts: Facts, ownerAppliance: string | null = null): Promise<StepResult<Identification>> {
+  const r = await identifyRaw(facts, ownerAppliance);
+  const extra = signatureConflicts(facts.signature, ownerAppliance).filter((c) => !r.output.conflicts.includes(c));
+  return extra.length ? { ...r, output: { ...r.output, conflicts: [...r.output.conflicts, ...extra] } } : r;
+}
+
+function identifyRaw(facts: Facts, ownerAppliance: string | null): Promise<StepResult<Identification>> {
   const s = facts.signature;
   const blocks = ["00–03", "03–06", "06–09", "09–12", "12–15", "15–18", "18–21", "21–24"];
   const shares = windowShares(facts);

@@ -2,24 +2,26 @@
 
 **An energy agent that only claims savings it can prove — with a real meter.**
 
-*Jimat* means "save" in Malay. Energy-saving tips are everywhere. What is rare is **proof**: proof that a change saved energy, and proof that an AI is not making it up.
+*Jimat* means "save" in Malay. Energy apps and AI assistants are quick to say "you saved RM X"; almost nobody checks. JimatProof is built around **proof**: proof that a change saved energy, and proof that the checker itself does not cheat.
 
-JimatProof runs on a real ESP32 power meter (GridGuard) on the **shared living-room air conditioner of a student rental house in Sibu, Sarawak**. Everyone in the house uses it, the landlord pays for it, and nobody sees what it costs. Even its owner got it wrong at first: he told the agent the air conditioner runs "only at night". The meter showed most of its energy is used in the daytime — which is how he found out the meter was on the living-room unit, not his own room's.
+It runs on a real ESP32 power meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) on the **shared living-room air conditioner of a student rental house in Sibu, Sarawak** — the biggest shared load in the house, used by tenants who don't pay for it and paid for by a landlord who never sees how it is used.
+
+**The meter was right twice.** Its owner told the agent the unit runs "only at night"; the meter showed most of its energy is used in the daytime. Then he said it was his own room's inverter unit; the agent's reading of the signature said fixed-speed. Both times the meter was right: unit 001 is on the living-room air conditioner.
 
 ## What it does
 
-1. **Identify** — Gemini names the appliance from its power signature (step size, run lengths, thermostat pauses, time of day) and **checks it against what people say**. When the owner and the meter disagree, the agent lists the evidence and asks; it does not pick a side, and it proposes nothing until the disagreement is settled. Every correction stays on the record.
-2. **Price** — deterministic code prices it on the real tariff: SEB Tariff D (Sarawak) charges the *whole month* at one band rate; TNB's July 2025 tariff and a flat landlord sub-meter rate are supported too. Here the landlord pays, so the cost is shown as a range on the landlord's SEB bill (the house total is not published).
+1. **Identify** — Gemini names the appliance from its power signature (step size, run lengths, thermostat pauses, time of day) and **checks it against what people say**. When the owner and the meter disagree, the agent lists the evidence and asks; it does not pick a side, and it proposes nothing until the disagreement is settled. A deterministic rule also flags a named inverter model on a load that looks fixed-speed. Every correction stays on the record.
+2. **Price** — deterministic code prices it on the real tariff: SEB Tariff D (Sarawak) charges the *whole month* at one band rate; TNB's July 2025 tariff and a flat landlord sub-meter rate are supported too. Here the landlord pays, so the cost is shown as a range on the landlord's SEB bill (the house total is not published), next to what it would cost on the tenants' 35 sen/kWh sub-meter rate. The monthly pace averages each part of the day over the days whose readings cover it.
 3. **Propose** — Gemini calls deterministic tools (every use with its outdoor temperature, saving estimates on the real bill) and proposes **one** change, how the meter will check it, and how many days that needs. It can draft a message for the people who use the appliance; it never sends anything.
 4. **Approve and change** — only people act on the appliance. The agent never switches it.
 5. **Verify** — every use after a change is compared with normal uses **at the same outdoor temperature** (hourly weather for Sibu), and a permutation test says how often chance alone would look this good. "Verified" needs a clearly lower median on at least two days.
-6. **Prove the verifier** — on the real readings, the verifier is run on days when **nothing changed** (placebo tests: it must not claim a saving) and on real uses with **injected cuts** (detection tests: how small a change it can see with this much data). Both are labelled as method checks, never as savings.
+6. **Does the checker cheat?** — on the real readings, the verifier is run at pretend change times (08:00, 13:00 and 18:00 of every day) when **nothing changed** — it must not claim a saving — and on real uses with **injected cuts**, to see how small a change it can catch with this much data. One worked example, a 25% cut injected into real uses, is shown end to end as a red-framed **SIMULATION**. None of this is presented as a saving.
 
 ### Results so far (real readings, ⟦19⟧–⟦25⟧ Dec 2026)
 
-- The living-room air conditioner used ⟦X⟧ kWh over ⟦N⟧ days (⟦Y⟧ kWh a month at that pace), ⟦P⟧% of it between 08:00 and 18:00, running at about ⟦895⟧ W.
-- On the landlord's SEB bill that is about ⟦RMa⟧–⟦RMb⟧ a month.
-- Placebo tests: ⟦k⟧ pretend change days, ⟦0⟧ false savings claimed. Detection: a ⟦15⟧% cut is caught in ⟦m⟧ of ⟦k⟧ runs.
+- The living-room air conditioner runs about ⟦3.84⟧ kWh a day (⟦115⟧ kWh a month at that pace), ⟦64⟧% of it between 08:00 and 18:00, at about ⟦895⟧ W while running.
+- On the landlord's SEB bill that is about ⟦RM15.55–29.38⟧ a month; on the tenants' 35 sen/kWh sub-meter rate it would be ⟦RM40.32⟧.
+- Does the checker cheat? ⟦k⟧ pretend changes over ⟦N⟧ days, ⟦0⟧ false savings. Detection: ⟦…⟧. Simulated 25% cut: ⟦verdict⟧.
 - **No change was made during the hackathon** (the owner chose not to ask his housemates to change the shared air conditioner), **so no saving is claimed.**
 
 ## What is real
@@ -33,8 +35,8 @@ JimatProof runs on a real ESP32 power meter (GridGuard) on the **shared living-r
 
 - **Code does the numbers.** Appliance runs, energy, data coverage, bills, the per-use test and the validation are plain TypeScript with unit tests (`npm test`).
 - **Gemini does the judgement**: naming the appliance, spotting where people and the meter disagree, choosing a change that fits the household, explaining results.
-- **Number guard.** Every number Gemini writes must already exist in the facts computed by code; otherwise its answer is rejected, a template is shown, the rejected draft is kept for inspection, and the page says why.
-- **People stay in the loop, in both directions.** The meter corrected the owner ("only at night"), and the owner corrected the agent ("this meter is on the living-room unit"). Both are on the record.
+- **Number guard.** Every figure Gemini writes is checked against the numbers code computed (exactly or rounded); if one is missing, the answer is rejected, a labelled template is shown, the rejected draft is kept, and the page says why. It checks where a number comes from, not whether it is used well; recommended settings such as 25 °C are choices, not measurements.
+- **People stay in the loop — and the meter checks them.** The meter corrected the owner twice ("only at night"; "it's my room's inverter unit"). When the agent took the second claim on trust, that was fixed with a deterministic signature check. All of it is on the record.
 - **No invented savings.** Projections are labelled as projections. Only meter data counts as proof, and the verifier is shown failing to claim savings on days when nothing changed.
 - **Privacy.** Gemini receives summaries only — never raw readings. The house's address, the landlord and the house's total bill are not published.
 - **Quota-aware.** Gemini's free tier allows 20 requests per model per day, so the agent falls back across models, never lets a failed call overwrite an earlier answer, and the public demo shows recorded runs instead of live ones.
@@ -46,7 +48,7 @@ JimatProof runs on a real ESP32 power meter (GridGuard) on the **shared living-r
 | **Before** (reused as a data source) | GridGuard ESP32 meter hardware, firmware and its Google Drive logging (the author's final-year project). |
 | **During** (new, first commit 21 Dec 2026) | Everything in this repository: appliance detection, tariff engine, per-use and per-day verification with weather adjustment, placebo and detection tests, the Gemini agent and its tools, the number guard, the dashboard. |
 
-Tools used: Next.js, React, TypeScript, Vitest, Google Gemini API (gemini-3-flash-preview and fallbacks), Open-Meteo, Google Drive (GridGuard's log). The code was written with **Claude Code** (Anthropic) as an AI pair programmer.
+Tools used: Next.js, React, TypeScript, Vitest, Google Gemini API (gemini-3-flash-preview for the recorded runs; gemini-3.8-flash, 3.5-flash and 3.5-flash-lite as fallbacks), Open-Meteo, Google Drive (GridGuard's log), Vercel. Hardware (existing): ESP32-WROOM-32, PZEM-004T. The code was written with **Claude Code** (Anthropic) as an AI pair programmer.
 
 ## Run it
 
@@ -68,7 +70,8 @@ Any CSV with a `timestamp` column and an `active_power` (watts) column works.
 
 ## Limitations
 
-- One meter, one appliance, ⟦N⟧ days. The verifier's detection power grows with more days; the page shows how much it can see today.
+- One meter, one appliance, ⟦N⟧ days. The checker's detection power grows with more days; the page shows how much it can see today. Pretend changes share days, so they are a sanity check, not a formal error rate.
+- The number guard checks provenance, not meaning.
 - No change was made in the hackathon window, so the full loop (approve → change → verified saving) has not been completed on real data yet.
 - The meter goes offline for some hours at night; days with less than 80% of readings are left out of comparisons and the page says so.
 - Costs to the landlord are a range because the house's total use is not published.

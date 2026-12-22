@@ -23,7 +23,7 @@ function steadyUses(): Use[] {
 describe("method validation on unchanged data", () => {
   const v = validate(steadyUses(), "day", "avgW");
   it("runs placebo tests and never claims a saving when nothing changed", () => {
-    expect(v.placebo.length).toBeGreaterThanOrEqual(3);
+    expect(v.placebo.length).toBeGreaterThanOrEqual(6);
     expect(v.falseClaims).toBe(0);
   });
   it("catches large injected cuts more often than small ones", () => {
@@ -36,5 +36,27 @@ describe("method validation on unchanged data", () => {
     const few = validate(steadyUses().slice(0, 4), "day", "avgW");
     expect(few.placebo).toHaveLength(0);
     expect(few.note).toContain("Not enough uses");
+    expect(few.simulation).toBeNull();
+  });
+});
+
+describe("simulated full loop", () => {
+  it("shows a clearly injected cut as verified on real-looking uses", () => {
+    const v = validate(steadyUses(), "day", "avgW", [10, 15, 20, 30], 25);
+    expect(v.simulation).not.toBeNull();
+    expect(v.simulation!.cutPct).toBe(25);
+    expect(["verified", "likely"]).toContain(v.simulation!.result.overall);
+    expect(v.simulation!.result.changePct!).toBeLessThan(-15);
+  });
+});
+
+import { signatureConflicts } from "@/lib/agent/steps";
+
+describe("owner vs signature", () => {
+  const sig = { stepW: 895, stepP10W: 830, stepP90W: 945, medianPauseMin: 10.3 } as never;
+  it("flags an inverter claim on a fixed-speed-looking load", () => {
+    expect(signatureConflicts(sig, "Midea AirStill 1.5 HP inverter")).toHaveLength(1);
+    expect(signatureConflicts(sig, "living-room air conditioner")).toHaveLength(0);
+    expect(signatureConflicts(sig, null)).toHaveLength(0);
   });
 });

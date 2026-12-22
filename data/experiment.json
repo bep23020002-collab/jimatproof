@@ -156,6 +156,14 @@
     {
       "at": "2026-12-22T09:39:18.597Z",
       "text": "Agent proposed: Set the living room AC to 25 °C instead of a lower temperature between 12:00 and 18:00. (gemini)."
+    },
+    {
+      "at": "2026-12-22T09:55:58.498Z",
+      "text": "Follow-up added to an earlier correction: Withdrawn by the owner 17 minutes later: the Midea is his own room's unit, and this meter is on the living-room air conditioner. The agent's first reading of the signature (fixed speed, about 1 HP) was right; it should not have accepted the inverter model so easily — the meter now flags that kind of mismatch automatically."
+    },
+    {
+      "at": "2026-12-22T09:55:58.505Z",
+      "text": "Follow-up added to an earlier correction: Here the owner corrected his own earlier statement, which the agent had taken on trust. In the end the meter was right twice: about when the air conditioner runs, and about what kind of unit it is."
     }
   ],
   "identify": {
@@ -194,7 +202,8 @@
       "agentSaid": "Air conditioner, about 1.0 HP (non-inverter), from the 899 W step and on/off cycling.",
       "ownerSaid": "It is probably a Midea AirStill 1.5 HP inverter (MSFAB-13CRFN8).",
       "meterShowed": [],
-      "ownerNow": "It is probably a Midea AirStill 1.5 HP inverter (MSFAB-13CRFN8)."
+      "ownerNow": "It is probably a Midea AirStill 1.5 HP inverter (MSFAB-13CRFN8).",
+      "followUp": "Withdrawn by the owner 17 minutes later: the Midea is his own room's unit, and this meter is on the living-room air conditioner. The agent's first reading of the signature (fixed speed, about 1 HP) was right; it should not have accepted the inverter model so easily — the meter now flags that kind of mismatch automatically."
     },
     {
       "at": "2026-12-21T14:11:35.813Z",
@@ -202,7 +211,8 @@
       "agentSaid": "This meter's load is the owner's Midea AirStill 1.5 HP inverter (his room's air conditioner).",
       "ownerSaid": "No — this meter is probably on the living-room air conditioner, not my room's.",
       "meterShowed": [],
-      "ownerNow": "No — this meter is probably on the living-room air conditioner, not my room's."
+      "ownerNow": "No — this meter is probably on the living-room air conditioner, not my room's.",
+      "followUp": "Here the owner corrected his own earlier statement, which the agent had taken on trust. In the end the meter was right twice: about when the air conditioner runs, and about what kind of unit it is."
     }
   ],
   "monitorOnly": {
