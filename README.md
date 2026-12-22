@@ -59,7 +59,7 @@ Small appliances work too: "on" means 50 W above standby, or 30% of the way to t
 
 Each use after a change is compared with normal uses (adjusted for outdoor temperature when the normal uses show a clear link with it). The luck check is a one-sided permutation rank test (Mann–Whitney style, 20,000 shuffles, fixed seed): if the change did nothing, how often would shuffling the before/after labels give a gap at least this large? "Verified" needs a median at least 10% lower, p < 0.05 and uses on at least two days. An earlier version compared medians directly; with few, repeated values that was too coarse to catch even a 30% cut, so it was replaced.
 
-## Built before vs during the hackathons
+## Built before vs during the hackathon
 
 | | |
 |---|---|

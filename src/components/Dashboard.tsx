@@ -748,7 +748,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
             </div>
           )}
           <div className="card" style={{ marginTop: 12 }}>
-            <b>Built before vs during the hackathons</b>
+            <b>Built before vs during the hackathon</b>
             <table className="t">
               <tbody>
                 <tr>
