@@ -194,6 +194,15 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
               <section className="block">
                 <h2>How much data would it take to prove a saving?</h2>
                 <div className="card">
+                  {isSample && earlier?.checker.power20 && powerWin === "day" && (
+                    <p style={{ marginTop: 0 }}>
+                      <b>
+                        On all {earlier.days.total} days of this meter, a 20% cut in daytime use needs about{" "}
+                        {earlier.checker.power20.points.find((x) => x.catchesPct >= 80)?.days ?? "more than 21"} days of normal use to be caught reliably.
+                      </b>{" "}
+                      <span className="muted">The table below uses only the {power.realDays} days in this file, so it is a rougher estimate.</span>
+                    </p>
+                  )}
                   <p style={{ marginTop: 0 }}>
                     {power.daysNeeded !== null ? (
                       <b>
