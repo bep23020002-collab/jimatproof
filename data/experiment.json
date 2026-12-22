@@ -338,6 +338,24 @@
           "assumption": "10% less energy in daytime (08:00–18:00) than the average normal day (1.31 kWh over 27 day(s)), every day for 30 days, valued on the whole bill."
         }
       }
+    },
+    {
+      "at": "2026-12-22T16:28:18.602Z",
+      "step": "plan",
+      "model": "gemini-3.5-flash-lite",
+      "unknown": "Provability check rejected Gemini's plan: it says 7 days would prove a 10% cut in day avgW, but weeks rebuilt from all 29 days catch it only 30% of the time with 7 days (80% needed).",
+      "draft": {
+        "action": "Set the living-room air conditioner to 25 °C instead of a lower temperature during the day (08:00–18:00).",
+        "why": "Raising the temperature slightly reduces power use while running. In the daytime window (08:00–18:00), a 10% reduction in average power saves 3.9 kWh per month (worth RM 0.53 to RM 0.99 on the landlord's bill). In weeks rebuilt from the real days, 7 days of normal use caught a cut this size 80% of the time.",
+        "windowId": "day",
+        "metric": "avgW",
+        "reductionPct": 10,
+        "howToVerify": "Check the meter after 7 days of normal use at the new temperature setting to see if average power drops.",
+        "daysNeeded": 7,
+        "risks": "Room might feel slightly warmer if set too high.",
+        "askOwner": "What temperature is the air conditioner currently set to during the day?",
+        "messageDraft": "Hey everyone, our living-room air conditioner used 107.1 kWh last month. If we bump the temperature up by 1 °C during the day, we can keep the room comfortable while using a bit less electricity."
+      }
     }
   ],
   "plan": {
