@@ -6,7 +6,7 @@
 
 It runs on a real ESP32 power meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) on the **shared living-room air conditioner of a student rental house in Sibu, Sarawak** — the biggest shared load in the house, used by tenants who don't pay for it and paid for by a landlord who never sees how it is used.
 
-**The meter was right twice.** Its owner told the agent the unit runs "only at night"; the meter showed most of its energy is used in the daytime. Then he said it was his own room's inverter unit; the agent's reading of the signature said fixed-speed. Both times the meter was right: unit 001 is on the living-room air conditioner.
+**The meter was right twice.** Its owner told the agent the unit runs "only at night"; across 29 days the meter showed only 36% of its energy late at night (37% in the daytime, 28% in the evening). Then he said it was his own room's inverter unit; the agent's reading of the signature said fixed-speed. Both times the meter was right: unit 001 is on the living-room air conditioner.
 
 ![How JimatProof works: GridGuard meter → Google Drive → code and Gemini → verdict](public/architecture.svg)
 
