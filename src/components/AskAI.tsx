@@ -63,6 +63,7 @@ export default function AskAI({ input, sample }: { input: ClaimInput; sample: bo
         <p style={{ marginTop: 0 }}>
           Type what someone says about it. Gemini turns it into one of the checks below, code runs the check and decides the verdict, and Gemini explains it.
           Every number Gemini writes must come from the code&apos;s results, or its words are not shown.
+          {sample && " For the sample house, Gemini and these checks read the 4 published days in the file, so their daily totals differ from the 29-day pace above."}
         </p>
         <form
           className="ask"
