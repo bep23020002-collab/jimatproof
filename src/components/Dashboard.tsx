@@ -508,6 +508,20 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                   </div>
                   <p className="muted">Assumption: {plan.output.estimate.assumption}</p>
                   <p>How it will be checked: {plan.output.howToVerify}</p>
+                  {state.planCheck?.power && (
+                    <div className="conflict" style={{ borderColor: "var(--line)" }}>
+                      <b>Code checks the plan:</b>{" "}
+                      {(() => {
+                        const pc = state.planCheck!;
+                        const pw = pc.power!;
+                        const at10 = pw.points.find((x) => x.days === 10);
+                        const can = pw.daysNeeded !== null;
+                        return can
+                          ? `Gemini expects a ${pc.cutPct}% cut and says ${pc.daysClaimed} days would show it. In weeks rebuilt from the ${pw.realDays} real days, the checker needs about ${pw.daysNeeded} days of normal use to catch a ${pc.cutPct}% cut in this window.`
+                          : `Gemini expects a ${pc.cutPct}% cut and says ${pc.daysClaimed} days would show it. The checker disagrees: in weeks rebuilt from the ${pw.realDays} real days, a ${pc.cutPct}% cut in this window is caught only ${Math.round((at10?.rate ?? 0) * 100)}% of the time even with 10 days, because its uses vary from one to the next. ${pc.weekCutPct !== null ? `A week of data can show a cut of about ${pc.weekCutPct}% or more.` : "A week of data is not enough for any cut up to 40%."} So if this change is made, expect "Not proven" unless it saves more than Gemini predicts — and the page will say so.`;
+                      })()}
+                    </div>
+                  )}
                   <p className="muted">Risks: {plan.output.risks}</p>
                   {plan.output.messageDraft && (
                     <details className="math">

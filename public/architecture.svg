@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1000" width="1500" height="1000" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <rect width="1500" height="1000" fill="#f6f4ef"/>
+  <text x="70" y="92" font-size="40" font-weight="700" fill="#1c1d1f">How JimatProof works</text>
+  <text x="70" y="136" font-size="23" fill="#4a4d52">A real meter, code that does every number, and an AI that is checked by code.</text>
+
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a4d52"/>
+    </marker>
+  </defs>
+
+  <!-- Built before: GridGuard -->
+  <rect x="60" y="190" width="430" height="560" rx="18" fill="#ffffff" stroke="#e2ded5" stroke-width="2"/>
+  <rect x="60" y="190" width="430" height="56" rx="18" fill="#dde6f0"/>
+  <rect x="60" y="226" width="430" height="20" fill="#dde6f0"/>
+  <text x="85" y="226" font-size="19" font-weight="700" fill="#5b7fa6">BUILT BEFORE · my final-year project</text>
+
+  <rect x="95" y="280" width="360" height="150" rx="14" fill="#f0ede6"/>
+  <text x="120" y="322" font-size="26" font-weight="700" fill="#1c1d1f">GridGuard meter 001</text>
+  <text x="120" y="358" font-size="21" fill="#4a4d52">ESP32-WROOM-32 + PZEM-004T</text>
+  <text x="120" y="390" font-size="21" fill="#4a4d52">on the shared living-room</text>
+  <text x="120" y="418" font-size="21" fill="#4a4d52">air conditioner · Sibu, Sarawak</text>
+
+  <line x1="275" y1="432" x2="275" y2="518" stroke="#4a4d52" stroke-width="3" marker-end="url(#arr)"/>
+  <text x="292" y="482" font-size="20" fill="#4a4d52">watts every 10 s</text>
+
+  <rect x="95" y="524" width="360" height="190" rx="14" fill="#f0ede6"/>
+  <text x="120" y="566" font-size="26" font-weight="700" fill="#1c1d1f">Google Drive</text>
+  <text x="120" y="602" font-size="21" fill="#4a4d52">one Google Sheet per day</text>
+  <text x="120" y="634" font-size="21" fill="#4a4d52">(GridGuard telemetry)</text>
+  <text x="120" y="676" font-size="21" fill="#4a4d52">or any smart-plug CSV:</text>
+  <text x="120" y="704" font-size="21" fill="#4a4d52">timestamp + watts</text>
+
+  <line x1="492" y1="470" x2="580" y2="470" stroke="#4a4d52" stroke-width="3" marker-end="url(#arr)"/>
+
+  <!-- Built during: JimatProof -->
+  <rect x="585" y="190" width="855" height="560" rx="18" fill="#ffffff" stroke="#e2ded5" stroke-width="2"/>
+  <rect x="585" y="190" width="855" height="56" rx="18" fill="#d4f1e6"/>
+  <rect x="585" y="226" width="855" height="20" fill="#d4f1e6"/>
+  <text x="610" y="226" font-size="19" font-weight="700" fill="#0f766e">BUILT DURING THE HACKATHONS · JimatProof (Next.js + TypeScript)</text>
+
+  <rect x="620" y="280" width="360" height="434" rx="14" fill="#f0ede6"/>
+  <text x="645" y="322" font-size="26" font-weight="700" fill="#1c1d1f">Code does every number</text>
+  <text x="645" y="362" font-size="21" fill="#4a4d52">• each use of the appliance</text>
+  <text x="645" y="396" font-size="21" fill="#4a4d52">• outdoor °C for each use</text>
+  <text x="645" y="430" font-size="21" fill="#4a4d52">• cost on the real tariff</text>
+  <text x="645" y="464" font-size="21" fill="#4a4d52">• checks of what people say</text>
+  <text x="645" y="498" font-size="21" fill="#4a4d52">• the verifier: uses after a</text>
+  <text x="665" y="526" font-size="21" fill="#4a4d52">change vs normal uses,</text>
+  <text x="665" y="554" font-size="21" fill="#4a4d52">with a luck check</text>
+  <text x="645" y="594" font-size="21" fill="#4a4d52">• tested on days when nothing</text>
+  <text x="665" y="622" font-size="21" fill="#4a4d52">changed: does it cheat?</text>
+  <text x="645" y="672" font-size="20" font-weight="700" fill="#0f766e">59 unit tests</text>
+
+  <rect x="1040" y="280" width="370" height="250" rx="14" fill="#f0ede6"/>
+  <text x="1065" y="322" font-size="26" font-weight="700" fill="#1c1d1f">Gemini (function calling)</text>
+  <text x="1065" y="362" font-size="21" fill="#4a4d52">• names the appliance</text>
+  <text x="1065" y="396" font-size="21" fill="#4a4d52">• finds where people and</text>
+  <text x="1085" y="424" font-size="21" fill="#4a4d52">the meter disagree</text>
+  <text x="1065" y="458" font-size="21" fill="#4a4d52">• picks one change and the</text>
+  <text x="1085" y="486" font-size="21" fill="#4a4d52">check for a typed claim</text>
+  <text x="1065" y="518" font-size="21" fill="#4a4d52">• explains in plain words</text>
+
+  <line x1="986" y1="405" x2="1034" y2="405" stroke="#4a4d52" stroke-width="3" marker-end="url(#arr)" marker-start="url(#arr)"/>
+
+  <rect x="1040" y="556" width="370" height="158" rx="14" fill="#fbe1dd"/>
+  <text x="1065" y="596" font-size="24" font-weight="700" fill="#b42318">Code checks the AI</text>
+  <text x="1065" y="632" font-size="20" fill="#1c1d1f">Every figure must come from code.</text>
+  <text x="1065" y="662" font-size="20" fill="#1c1d1f">Caught: a wrong RM 2.52 price, and</text>
+  <text x="1065" y="692" font-size="20" fill="#1c1d1f">a test that didn't fit the claim.</text>
+
+  <!-- Output -->
+  <line x1="1010" y1="752" x2="1010" y2="808" stroke="#4a4d52" stroke-width="3" marker-end="url(#arr)"/>
+  <rect x="300" y="812" width="1140" height="128" rx="18" fill="#1c1d1f"/>
+  <text x="335" y="862" font-size="27" font-weight="700" fill="#ffffff">Verdict on the page: Verified · Likely · Not proven · False</text>
+  <text x="335" y="906" font-size="21" fill="#d7efe9">No saving is claimed without proof. The main page and /try show every tool call and the rule behind each verdict.</text>
+</svg>

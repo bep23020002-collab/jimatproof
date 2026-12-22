@@ -27,6 +27,7 @@ export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
   const [houseKwh, setHouseKwh] = useState("300");
   const [changeAt, setChangeAt] = useState("");
   const [sel, setSel] = useState<string | null>(null);
+  const [powerWin, setPowerWin] = useState("all");
 
   async function loadSample() {
     setBusy(true);
@@ -38,6 +39,7 @@ export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
       setReadings(all);
       setWeather(w);
       setIsSample(true);
+      setPowerWin("day");
       setSource(`Sample house: GridGuard 001 on the shared living-room air conditioner, Sibu (${sampleDays[0]} to ${sampleDays.at(-1)}), with Sibu weather`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -56,6 +58,7 @@ export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
       setReadings(rs);
       setWeather(null);
       setIsSample(false);
+      setPowerWin("all");
       setSource(`${f.name}: ${rs.length.toLocaleString()} readings (no weather; the "hotter" check needs it)`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -66,7 +69,7 @@ export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
 
   const a: Analysis | null = useMemo(() => (readings ? analyse(readings, weather) : null), [readings, weather]);
   const claims = useMemo(() => (a ? checkAll(a) : []), [a]);
-  const power = useMemo(() => (a ? powerCurve(a.uses, "all", "avgW") : null), [a]);
+  const power = useMemo(() => (a ? powerCurve(a.uses, powerWin, "avgW") : null), [a, powerWin]);
   const strips = useMemo(() => (readings && a ? series(readings, detectRuns(readings), a.days.map((d) => d.day)) : []), [readings, a]);
   const monthKwh = a ? a.pace.perDay * 30 : 0;
   const cost = useMemo(() => {
@@ -190,14 +193,24 @@ export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
                         {Math.round((power.points.find((p) => p.days === power.daysNeeded)?.rate ?? 0) * 100)}% of the time.
                       </b>
                     ) : (
-                      <b>Even 21 days would not reliably show a {power.cutPct}% cut on this appliance.</b>
+                      <b>Even 10 days would not reliably show a {power.cutPct}% cut on this appliance.</b>
                     )}{" "}
-                    <span className="muted">All uses of the appliance; weeks rebuilt {power.reps} times from the {power.realDays} real days in this file.</span>
+                    <span className="muted">Weeks rebuilt {power.reps} times from the {power.realDays} real days in this file.</span>
+                  </p>
+                  <p style={{ margin: "0 0 8px" }}>
+                    Uses in:{" "}
+                    <select value={powerWin} onChange={(e) => setPowerWin(e.target.value)}>
+                      <option value="all">the whole day</option>
+                      <option value="day">daytime 08:00–18:00</option>
+                      <option value="evening">evening 18:00–23:00</option>
+                      <option value="night">late night 23:00–08:00</option>
+                    </select>{" "}
+                    {isSample && powerWin === "day" && <span className="muted">(the window of the change planned on the main page, so the numbers match it)</span>}
                   </p>
                   <table className="t">
                     <thead>
                       <tr>
-                        <th>Days of data</th>
+                        <th>Days of data (rebuilt from {power.realDays} real days)</th>
                         <th className="r">Catches a {power.cutPct}% cut</th>
                         <th className="r">False saving when nothing changed</th>
                       </tr>

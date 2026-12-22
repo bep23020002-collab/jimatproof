@@ -9,7 +9,7 @@ import { type Experiment, actionDays, canWrite, loadExperiment } from "./experim
 import { type MvResult, verify } from "./mv";
 import { detectRuns } from "./sessions";
 import { type SpecCheck, checkSpec } from "./spec";
-import { type Validation, validate } from "./validate";
+import { type PowerCurve, type Validation, powerCurve, validate } from "./validate";
 
 import { type DaySeries, series } from "./series";
 export type { DaySeries };
@@ -27,6 +27,12 @@ export interface AppState {
   specCheck: SpecCheck | null;
   /** Placebo and detection tests of the verifier on the real uses (method validation, not a saving). */
   validation: Validation;
+  /**
+   * Code's check on the proposed plan: how often rebuilt weeks catch a cut of the size the plan
+   * expects, in the plan's window. Null if there is no plan. For the smallest cut a week can show,
+   * cuts of 10–40% are tried.
+   */
+  planCheck: { cutPct: number; daysClaimed: number; power: PowerCurve | null; weekCutPct: number | null } | null;
   actionDay: string | null;
   transitionDay: string | null;
   files: { day: string; readings: number; published: boolean }[];
@@ -73,6 +79,17 @@ export function getState(): AppState {
       experiment.plan?.output.windowId ?? "all",
       experiment.plan?.output.metric ?? "avgW",
     ),
+    planCheck: (() => {
+      const p = experiment.plan?.output;
+      if (!p) return null;
+      const base = doneT ? uses.filter((u) => u.end <= doneT) : uses;
+      const power = powerCurve(base, p.windowId, p.metric, p.reductionPct, [4, 7, 10]);
+      const weekCut = [10, 15, 20, 25, 30, 40].find((c) => {
+        const pc = powerCurve(base, p.windowId, p.metric, c, [7]);
+        return pc !== null && pc.points[0].rate >= 0.8;
+      });
+      return { cutPct: p.reductionPct, daysClaimed: p.daysNeeded, power, weekCutPct: weekCut ?? null };
+    })(),
     actionDay,
     transitionDay,
     files,
