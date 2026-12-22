@@ -431,6 +431,12 @@ export default function Dashboard({ state }: { state: AppState }) {
                   <p className="muted">Assumption: {plan.output.estimate.assumption}</p>
                   <p>How it will be checked: {plan.output.howToVerify}</p>
                   <p className="muted">Risks: {plan.output.risks}</p>
+                  {plan.output.messageDraft && (
+                    <details className="math">
+                      <summary>Draft message for the people who use it (not sent)</summary>
+                      <p style={{ whiteSpace: "pre-wrap" }}>{plan.output.messageDraft}</p>
+                    </details>
+                  )}
                   {plan.output.askOwner && (
                     <p>
                       <b>The agent asks:</b> {plan.output.askOwner}

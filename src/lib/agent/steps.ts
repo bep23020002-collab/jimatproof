@@ -219,6 +219,8 @@ export interface Plan {
   risks: string;
   /** Information the agent still needs from the owner (e.g. the current temperature setting). */
   askOwner: string;
+  /** A short message the owner could send to the people who actually use the appliance. A draft only: never sent by the agent. */
+  messageDraft: string;
 }
 
 export interface PlanWithNumbers extends Plan {
@@ -240,8 +242,9 @@ const PLAN_SCHEMA = {
     daysNeeded: { type: "integer" },
     risks: { type: "string" },
     askOwner: { type: "string" },
+    messageDraft: { type: "string" },
   },
-  required: ["action", "why", "windowId", "metric", "reductionPct", "howToVerify", "daysNeeded", "risks", "askOwner"],
+  required: ["action", "why", "windowId", "metric", "reductionPct", "howToVerify", "daysNeeded", "risks", "askOwner", "messageDraft"],
 };
 
 export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
@@ -312,6 +315,7 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
       daysNeeded: 2,
       risks: "Hot or rainy days change aircon use on their own; one good day is not proof.",
       askOwner: "What temperature is the air conditioner usually set to?",
+      messageDraft: `Hi all, the meter on our air conditioner shows it uses about ${facts.billing.applianceMonthKwh} kWh a month. Could we try setting it 2 °C warmer for a few days? The meter will show whether it makes a difference.`,
     };
   };
   const res = await withFallback(
@@ -325,7 +329,8 @@ ${JSON.stringify({ windows: WINDOWS.map((w) => ({ id: w.id, label: w.label, perD
 Find the ONE change to how they use this appliance that is most likely to cut their bill without hurting their comfort, and that the meter can verify within 2–3 days.
 Requests are limited, so be efficient: in ONE turn, call estimate_saving for 2–3 different options at once (parallel calls), plus list_uses if you need individual uses and outdoor temperatures. Then decide.
 Choose the metric that matches the change (avgW for a temperature setting, minutes for a timer). Pick a modest reductionPct. In "why", cite numbers the tools returned.
-"action" must be ONE concrete instruction the owner can follow tomorrow, with exact settings or times (e.g. "Set 25 °C instead of 23 °C from 12:00 to 18:00"). If the owner's notes do not give what you need (such as the current temperature setting), use your best assumption in the action and ask for it in "askOwner"; otherwise leave "askOwner" empty.`,
+"action" must be ONE concrete instruction the owner can follow tomorrow, with exact settings or times (e.g. "Set 25 °C instead of 23 °C from 12:00 to 18:00"). If the owner's notes do not give what you need (such as the current temperature setting), use your best assumption in the action and ask for it in "askOwner"; otherwise leave "askOwner" empty.
+If other people use the appliance (e.g. housemates in a shared room), write "messageDraft": a short, friendly message (3–4 sentences, plain English) the owner could send them, with one or two numbers from the facts and the proposed change. It is only a draft; the owner decides whether to send it.`,
         tools,
         schema: PLAN_SCHEMA,
       }),
