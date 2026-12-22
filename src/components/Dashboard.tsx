@@ -106,7 +106,7 @@ export default function Dashboard({ state }: { state: AppState }) {
       return {
         cls: "wait",
         tag: "Monitoring",
-        big: `It caught its owner's mix-up${(exp.guardLog ?? []).length === 1 ? " and stopped a wrong AI answer" : (exp.guardLog ?? []).length > 1 ? ` and stopped ${(exp.guardLog ?? []).length} wrong AI answers` : ""} — and claims no saving it can't prove`,
+        big: `It caught its owner's mix-up${(exp.guardLog ?? []).length === 1 ? " and caught a wrong AI answer" : (exp.guardLog ?? []).length > 1 ? ` and caught ${(exp.guardLog ?? []).length} wrong AI answers` : ""} — and claims no saving it can't prove`,
         sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
           state.earlier
             ? ` Across all ${state.earlier.days.total} days of this meter's readings, the checker never claimed a saving in ${state.earlier.checker.pretendChanges} pretend changes.`
