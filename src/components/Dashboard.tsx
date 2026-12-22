@@ -945,7 +945,7 @@ function ValidationPanel({ v }: { v: Validation }) {
           </>
         )}
         <p style={{ margin: "10px 0 6px" }}>
-          On the real days in order: {v.note}
+          {v.note}
         </p>
         {v.placebo.length > 0 && (
           <>
