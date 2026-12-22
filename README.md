@@ -21,7 +21,7 @@ It runs on a real ESP32 power meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) on t
 
 - The living-room air conditioner runs about ⟦3.84⟧ kWh a day (⟦115⟧ kWh a month at that pace), ⟦64⟧% of it between 08:00 and 18:00, at about ⟦895⟧ W while running.
 - On the landlord's SEB bill that is about ⟦RM15.55–29.38⟧ a month; on the tenants' 35 sen/kWh sub-meter rate it would be ⟦RM40.32⟧.
-- Does the checker cheat? ⟦k⟧ pretend changes over ⟦N⟧ days, ⟦0⟧ false savings. Detection: ⟦…⟧. Simulated 25% cut: ⟦verdict⟧.
+- Does the checker cheat? Weeks rebuilt from the real days: with ⟦7⟧ days of normal use it catches a 20% cut ⟦83⟧% of the time and calls a false saving in ⟦7⟧% of unchanged weeks. Simulated 25% cut on real uses: ⟦verdict⟧.
 - **No change was made during the hackathon** (the owner chose not to ask his housemates to change the shared air conditioner), **so no saving is claimed.**
 
 ## What is real
@@ -35,7 +35,7 @@ It runs on a real ESP32 power meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) on t
 
 - **Code does the numbers.** Appliance runs, energy, data coverage, bills, the per-use test and the validation are plain TypeScript with unit tests (`npm test`).
 - **Gemini does the judgement**: naming the appliance, spotting where people and the meter disagree, choosing a change that fits the household, explaining results.
-- **Number guard.** Every figure Gemini writes is checked against the numbers code computed (exactly or rounded); if one is missing, the answer is rejected, a labelled template is shown, the rejected draft is kept, and the page says why. It checks where a number comes from, not whether it is used well; recommended settings such as 25 °C are choices, not measurements.
+- **Number guard.** Every figure Gemini writes is checked against the numbers code computed (exactly or rounded); if one is missing, the answer is rejected and kept in a guard log, and it never replaces an accepted answer. It caught a real mistake: Gemini priced a saving at "RM 2.52" using the owner's room rate, although the landlord pays for this unit. It checks where a number comes from, not whether it is used well; recommended settings such as 25 °C are choices, not measurements.
 - **People stay in the loop — and the meter checks them.** The meter corrected the owner twice ("only at night"; "it's my room's inverter unit"). When the agent took the second claim on trust, that was fixed with a deterministic signature check. All of it is on the record.
 - **No invented savings.** Projections are labelled as projections. Only meter data counts as proof, and the verifier is shown failing to claim savings on days when nothing changed.
 - **Privacy.** Gemini receives summaries only — never raw readings. The house's address, the landlord and the house's total bill are not published.

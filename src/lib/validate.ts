@@ -10,7 +10,8 @@
 
 import { type Use, type UseMetric, type UseOverall, type UseResult, inWindow, verifyUses } from "./mvUses";
 import { windowById } from "./days";
-import { localTime } from "./readings";
+import { addDays, localTime } from "./readings";
+import { rng } from "./stats";
 
 export interface PlaceboRun {
   /** Pretend change time, local "YYYY-MM-DD HH:00". */
@@ -39,6 +40,8 @@ export interface Validation {
   detection: DetectionRow[];
   /** Smallest tested cut caught in at least 80% of runs, or null if none (more data needed). */
   minDetectablePct: number | null;
+  /** How detection grows with more days of data (resampled from the real days). */
+  power: PowerCurve | null;
   /** A worked example: real uses with a known cut injected after a pretend change. */
   simulation: { at: string; cutPct: number; result: UseResult } | null;
   note: string;
@@ -66,11 +69,65 @@ function lowered(u: Use, metric: UseMetric, factor: number): Use {
   return { ...u, avgW: u.avgW * factor, kwh: u.kwh * factor };
 }
 
+export interface PowerCurve {
+  cutPct: number;
+  reps: number;
+  realDays: number;
+  /** rate: share of resamples where the injected cut was caught; falseRate: share of no-change resamples called "verified". */
+  points: { days: number; rate: number; falseRate: number }[];
+  /** Fewest days of data that catch the cut in at least 80% of resamples, or null if none tested. */
+  daysNeeded: number | null;
+}
+
+/**
+ * Power by resampling: build N-day records by drawing real days (with replacement), lower
+ * the second half by `cutPct`, and count how often the checker says "verified".
+ */
+export function powerCurve(uses: Use[], windowId: string, metric: UseMetric, cutPct = 20, dayCounts = [4, 7, 10, 14, 21], reps = 60, seed = 11): PowerCurve | null {
+  const byDay = new Map<string, Use[]>();
+  for (const u of uses) {
+    if (!byDay.has(u.day)) byDay.set(u.day, []);
+    byDay.get(u.day)!.push(u);
+  }
+  const realDays = [...byDay.keys()].sort();
+  if (realDays.length < 2) return null;
+  const rand = rng(seed);
+  const factor = 1 - cutPct / 100;
+  const pointsOut = dayCounts.map((n) => {
+    let hit = 0;
+    let falseHit = 0;
+    for (let r = 0; r < reps; r++) {
+      const series: Use[] = [];
+      for (let i = 0; i < n; i++) {
+        const src = realDays[Math.floor(rand() * realDays.length)];
+        const day = addDays("2030-01-01", i);
+        const shift = localTime(day, 0) - localTime(src, 0);
+        for (const u of byDay.get(src)!) series.push({ ...u, id: `${day}-${u.id}`, day, start: u.start + shift, end: u.end + shift });
+      }
+      const half = Math.floor(n / 2);
+      const actionAt = localTime(addDays("2030-01-01", half), 8);
+      const changed = series.map((u) => (u.start >= actionAt ? lowered(u, metric, factor) : u));
+      if (verifyUses(changed, { actionAt, windowId, metric, iterations: 1_000 }).overall === "verified") hit++;
+      // Placebo on the same resampled week: nothing changed, so "verified" would be a false saving.
+      if (verifyUses(series, { actionAt, windowId, metric, iterations: 1_000 }).overall === "verified") falseHit++;
+    }
+    return { days: n, rate: Math.round((hit / reps) * 100) / 100, falseRate: Math.round((falseHit / reps) * 100) / 100 };
+  });
+  return { cutPct, reps, realDays: realDays.length, points: pointsOut, daysNeeded: pointsOut.find((p) => p.rate >= 0.8)?.days ?? null };
+}
+
 export function validate(allUses: Use[], windowId: string, metric: UseMetric, effects = [10, 15, 20, 30], simulateCutPct = 25): Validation {
   const w = windowById(windowId);
   const uses = allUses.filter((u) => inWindow(u, w));
   const days = new Set(uses.map((u) => u.day)).size;
-  const pts = points(uses, 3);
+  // Pretend times that split the uses identically are the same test: keep the first of each.
+  const seen = new Set<string>();
+  const pts = points(uses, 3).filter((p) => {
+    const key = uses.filter((u) => u.end <= p.t).length + "/" + uses.filter((u) => u.start >= p.t).length;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   const placebo: PlaceboRun[] = pts.map(({ at, t, afterDays }) => {
     const r = verifyUses(uses, { actionAt: t, windowId, metric });
     return {
@@ -117,5 +174,6 @@ export function validate(allUses: Use[], windowId: string, metric: UseMetric, ef
           : minDetectable !== null
             ? ` It caught a ${minDetectable}% cut in at least 80% of ${testable.length} runs.`
             : ` With ${days} days it does not yet reliably catch the cuts tested (best: ${Math.max(...detection.map((d) => d.detected))} of ${testable.length}); it needs more days.`);
-  return { windowLabel: w.label, metric, days, placebo, falseClaims, detection, minDetectablePct: minDetectable, simulation, note };
+  const power = powerCurve(uses, windowId, metric);
+  return { windowLabel: w.label, metric, days, placebo, falseClaims, detection, minDetectablePct: minDetectable, power, simulation, note };
 }

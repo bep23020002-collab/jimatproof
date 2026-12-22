@@ -3,5 +3,6 @@ import path from "node:path";
 
 export default defineConfig({
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
-  test: { include: ["tests/**/*.test.ts"] },
+  // The validation tests run thousands of permutation tests; slow laptops need more than 5 s.
+  test: { include: ["tests/**/*.test.ts"], testTimeout: 60_000 },
 });

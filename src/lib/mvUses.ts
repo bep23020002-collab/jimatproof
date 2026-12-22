@@ -69,6 +69,8 @@ export interface UsePlan {
   /** Predicted change, percent less (e.g. 15). */
   predictedPct?: number | null;
   minUses?: number;
+  /** Permutation-test shuffles (default 20,000; fewer for large simulations). */
+  iterations?: number;
 }
 
 export type UseOverall = "verified" | "likely" | "not_verified" | "waiting" | "inconclusive";
@@ -147,7 +149,7 @@ export function verifyUses(uses: Use[], plan: UsePlan): UseResult {
     overall = "waiting";
     notes.push(`${after.length} of ${minUses} uses after the change so far.`);
   } else {
-    test = permutationTest(bVals, aVals);
+    test = permutationTest(bVals, aVals, plan.iterations ?? 20_000);
     changePct = medB ? round(((medA! - medB) / medB) * 100, 1) : null;
     const afterDays = new Set(after.map((u) => u.day)).size;
     if (test.p < 0.05 && changePct !== null && changePct <= -10 && afterDays >= 2) overall = "verified";

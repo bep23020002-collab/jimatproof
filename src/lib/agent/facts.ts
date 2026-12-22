@@ -163,7 +163,8 @@ export interface SavingEstimate {
   baselineKwhPerDay: number;
   predictedKwhPerDay: number;
   monthKwh: number;
-  monthRm: number;
+  /** Saving on the payer's bill per month; null when only a range is known (see monthRmRange). */
+  monthRm: number | null;
   /** Set when the landlord pays: the saving on the landlord's SEB bill, as a range (RM per month). */
   monthRmRange: [number, number] | null;
   /** Who would see the saving on their bill. */
@@ -196,7 +197,7 @@ export function estimateSaving(facts: Facts, windowId: string, metric: UseMetric
     baselineKwhPerDay: avg.applianceKwh,
     predictedKwhPerDay,
     monthKwh,
-    monthRm: range ? round((range[0] + range[1]) / 2, 2) : v.savedRm,
+    monthRm: range ? null : v.savedRm,
     monthRmRange: range,
     payer: landlord ? "landlord" : "owner",
     assumption: `${pct}% less energy in ${w.label.toLowerCase()} than the average normal day (${avg.applianceKwh} kWh over ${avg.days} day(s)), every day for 30 days, valued on the whole bill.`,

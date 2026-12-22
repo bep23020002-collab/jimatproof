@@ -40,6 +40,10 @@ export default function Dashboard({ state }: { state: AppState }) {
   const plan = exp.plan;
   const win = plan ? windowById(plan.output.windowId) : null;
   const conflicts = (exp.identify?.output.conflicts ?? []).length;
+  // Development test runs (template fallbacks while the feature was being built) stay in data/experiment.json but are not listed.
+  const devRun = (t: string) => /\((template|template-guard)\)\.?$/.test(t) || t === "Owner updated household details.";
+  const publicLog = exp.log.slice().reverse().filter((l) => !devRun(l.text));
+  const hiddenLog = exp.log.length - publicLog.length;
 
   async function post(url: string, body: unknown, label: string) {
     setBusy(label);
@@ -314,7 +318,22 @@ export default function Dashboard({ state }: { state: AppState }) {
               )}
               <details className="math">
                 <summary>Show the signature the agent sees</summary>
-                <pre>{JSON.stringify(facts.signature, null, 2)}</pre>
+                <table className="t">
+                  <tbody>
+                    <tr><td>Power while running</td><td className="r">{facts.signature.stepW} W (most runs {facts.signature.stepP10W}–{facts.signature.stepP90W} W)</td></tr>
+                    <tr><td>Standby</td><td className="r">{facts.signature.standbyW} W</td></tr>
+                    <tr><td>Typical run / longest run</td><td className="r">{facts.signature.medianRunMin} / {facts.signature.longestRunMin} min</td></tr>
+                    <tr><td>Typical pause between runs (thermostat)</td><td className="r">{facts.signature.medianPauseMin} min</td></tr>
+                    <tr><td>Runs / uses</td><td className="r">{facts.signature.runCount} / {facts.signature.sessionCount}</td></tr>
+                    <tr><td>Hours running / energy</td><td className="r">{facts.signature.totalOnHours} h / {facts.signature.totalKwh} kWh over {facts.signature.days} days</td></tr>
+                    <tr>
+                      <td>Share of running time by time of day</td>
+                      <td className="r">
+                        {["00–03", "03–06", "06–09", "09–12", "12–15", "15–18", "18–21", "21–24"].map((b, i) => `${b} ${Math.round(facts.signature.hourShare[i] * 100)}%`).join(" · ")}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </details>
               <p>
                 Owner says: <b>{exp.applianceConfirmed ?? "not confirmed yet"}</b>
@@ -431,7 +450,7 @@ export default function Dashboard({ state }: { state: AppState }) {
                 {facts.billing.landlord ? (
                   <pre>
                     {`Pace: each part of the day is averaged over the days whose readings cover it (the meter often drops offline at night):
-${facts.billing.pace.parts.map((p) => `  ${p.label}: ${p.kwhPerDay} kWh/day over ${p.days} day(s)`).join("\n")}
+${facts.billing.pace.parts.map((p) => `  ${p.label}: ${p.kwhPerDay} kWh/day over ${p.days} day(s)${p.days < 2 ? "  (only one day: the meter is often offline at night)" : ""}`).join("\n")}
   = ${facts.billing.pace.perDay} kWh/day × 30 = ${facts.billing.applianceMonthKwh} kWh/month
 ${facts.billing.onSubMeterRm !== null ? `On the tenants' flat sub-meter rate (${exp.household.flatSenPerKwh} sen/kWh) the same use would cost ${rm(facts.billing.onSubMeterRm)} a month.\n` : ""}`}
                     {`This air conditioner: ${facts.billing.applianceMonthKwh} kWh/month.
@@ -469,7 +488,7 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                     <div className="kpi">
                       {plan.output.estimate.monthRmRange
                         ? `${rm(plan.output.estimate.monthRmRange[0])}–${rm(plan.output.estimate.monthRmRange[1])}/month`
-                        : `≈ ${rm(plan.output.estimate.monthRm)}/month`}
+                        : `≈ ${rm(plan.output.estimate.monthRm ?? 0)}/month`}
                       <small>
                         projection: {plan.output.estimate.predictedKwhPerDay} kWh/day × 30 on the whole bill — not a measurement
                       </small>
@@ -686,6 +705,22 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
               </ul>
             </div>
           </div>
+          {(exp.guardLog ?? []).length > 0 && (
+            <div className="card" style={{ marginTop: 12 }}>
+              <b>The number guard at work</b>
+              <p className="muted" style={{ margin: "4px 0" }}>
+                Answers Gemini gave that were rejected because they contained a figure the code never computed. A rejected answer never replaces an accepted one.
+              </p>
+              {(exp.guardLog ?? []).map((g, i) => (
+                <details key={i} className="math">
+                  <summary>
+                    {fmtTime(g.at)} · {g.step} · {g.model ?? "Gemini"} · {g.unknown.replace("Number guard rejected figures not in the facts: ", "rejected: ")}
+                  </summary>
+                  <pre className="mono">{JSON.stringify(g.draft, null, 2)}</pre>
+                </details>
+              ))}
+            </div>
+          )}
           <div className="card" style={{ marginTop: 12 }}>
             <b>Built before vs during the hackathons</b>
             <table className="t">
@@ -721,25 +756,21 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
           <section className="block">
             <h2>Experiment log</h2>
             <p className="muted" style={{ marginTop: -6 }}>
-              The first real conversation with the owner (21 Dec, evening) happened while the reconciliation feature was being built, so the log also has development
-              test runs from that evening.
+              The first real conversation with the owner (21 Dec, evening) happened while the reconciliation feature was being built. {hiddenLog} development test
+              runs and settings saves from that evening are left out here; they are all in data/experiment.json.
             </p>
             <div className="card mono">
-              {exp.log
-                .slice()
-                .reverse()
+              {publicLog
                 .slice(0, 10)
                 .map((l, i) => (
                   <div key={i}>
                     {fmtTime(l.at)} — {l.text}
                   </div>
                 ))}
-              {exp.log.length > 10 && (
+              {publicLog.length > 10 && (
                 <details>
-                  <summary style={{ cursor: "pointer" }}>All {exp.log.length} entries</summary>
-                  {exp.log
-                    .slice()
-                    .reverse()
+                  <summary style={{ cursor: "pointer" }}>All {publicLog.length} entries</summary>
+                  {publicLog
                     .slice(10)
                     .map((l, i) => (
                       <div key={i}>
@@ -874,7 +905,48 @@ function ValidationPanel({ v }: { v: Validation }) {
     <>
       <div className="card" style={{ marginTop: 10 }}>
         <b>Does the checker cheat?</b> <span className="muted">(method check on the real readings — not a saving)</span>
-        <p style={{ margin: "6px 0" }}>{v.note}</p>
+        {v.power && (
+          <>
+            <p style={{ margin: "6px 0" }}>
+              {v.power.daysNeeded !== null ? (
+                <>
+                  <b>
+                    With {v.power.daysNeeded} days of normal use it catches a {v.power.cutPct}% cut{" "}
+                    {Math.round((v.power.points.find((p) => p.days === v.power!.daysNeeded)?.rate ?? 0) * 100)}% of the time
+                  </b>
+                  , and calls a saving when nothing changed in {Math.round((v.power.points.find((p) => p.days === v.power!.daysNeeded)?.falseRate ?? 0) * 100)}% of
+                  weeks.
+                </>
+              ) : (
+                <b>Even with 21 days it would not reliably catch a {v.power.cutPct}% cut on this appliance.</b>
+              )}{" "}
+              <span className="muted">
+                Weeks rebuilt {v.power.reps} times from the {v.power.realDays} real days, with a {v.power.cutPct}% cut injected into the second half.
+              </span>
+            </p>
+            <table className="t">
+              <thead>
+                <tr>
+                  <th>Days of data</th>
+                  <th className="r">Catches a {v.power.cutPct}% cut</th>
+                  <th className="r">False saving when nothing changed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {v.power.points.map((p) => (
+                  <tr key={p.days}>
+                    <td>{p.days}</td>
+                    <td className="r">{Math.round(p.rate * 100)}%</td>
+                    <td className="r">{Math.round(p.falseRate * 100)}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+        <p style={{ margin: "10px 0 6px" }}>
+          On the real days in order: {v.note}
+        </p>
         {v.placebo.length > 0 && (
           <>
             <table className="t">

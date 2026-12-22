@@ -7,9 +7,18 @@ import { getState } from "@/lib/state";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** A failed Gemini call must not replace an earlier Gemini answer with a template. */
+/**
+ * A failed Gemini call, or an answer the number guard rejected, must not replace an earlier
+ * accepted Gemini answer. Rejections are kept in the guard log instead.
+ */
 function keepPrevious(r: StepResult<unknown>, prev: StepResult<unknown> | undefined): boolean {
-  return r.source === "template" && Boolean(r.fallbackReason?.startsWith("Gemini call failed")) && prev?.source === "gemini";
+  if (prev?.source !== "gemini") return false;
+  return r.source === "template-guard" || (r.source === "template" && Boolean(r.fallbackReason?.startsWith("Gemini call failed")));
+}
+
+function logRejection(exp: ReturnType<typeof loadExperiment>, step: string, r: StepResult<unknown>) {
+  if (r.source !== "template-guard") return;
+  exp.guardLog = [...(exp.guardLog ?? []), { at: r.at, step, model: r.model, unknown: r.fallbackReason ?? "", draft: r.rejected }];
 }
 
 export async function POST(req: Request) {
@@ -29,7 +38,11 @@ export async function POST(req: Request) {
   let result: unknown;
   if (step === "identify") {
     const r = await identify(state.facts, exp.applianceConfirmed);
-    if (keepPrevious(r, exp.identify)) return NextResponse.json({ result: r, saved: false, keptPrevious: true });
+    logRejection(exp, "identify", r);
+    if (keepPrevious(r, exp.identify)) {
+      if (canWrite()) saveExperiment(exp);
+      return NextResponse.json({ result: r, saved: false, keptPrevious: true });
+    }
     exp.identify = { ...r, ownerNotes: exp.household.notes };
     exp.log.push({ at: now, text: `Agent identified the load (${r.source}).` });
     result = r;
@@ -41,7 +54,11 @@ export async function POST(req: Request) {
       );
     if (exp.plan?.approvedAt) return NextResponse.json({ error: "A plan is already approved." }, { status: 409 });
     const r = await plan(state.facts);
-    if (keepPrevious(r, exp.plan)) return NextResponse.json({ result: r, saved: false, keptPrevious: true });
+    logRejection(exp, "plan", r);
+    if (keepPrevious(r, exp.plan)) {
+      if (canWrite()) saveExperiment(exp);
+      return NextResponse.json({ result: r, saved: false, keptPrevious: true });
+    }
     exp.plan = r; // a new plan replaces the old one and clears approval
     exp.explain = undefined;
     exp.log.push({ at: now, text: `Agent proposed: ${r.output.action} (${r.source}).` });
@@ -49,7 +66,11 @@ export async function POST(req: Request) {
   } else if (step === "explain") {
     if (!exp.plan?.doneAt || !state.mvUse) return NextResponse.json({ error: "Nothing to explain yet: make the change first." }, { status: 400 });
     const r = await explain(state.facts, exp.plan.output.action, state.mvUse, state.mv);
-    if (keepPrevious(r, exp.explain)) return NextResponse.json({ result: r, saved: false, keptPrevious: true });
+    logRejection(exp, "explain", r);
+    if (keepPrevious(r, exp.explain)) {
+      if (canWrite()) saveExperiment(exp);
+      return NextResponse.json({ result: r, saved: false, keptPrevious: true });
+    }
     exp.explain = r;
     exp.log.push({ at: now, text: `Agent explained the result (${r.source}).` });
     result = r;

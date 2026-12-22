@@ -45,6 +45,8 @@ export interface Experiment {
   explain?: StepResult<Explanation>;
   /** Monitor only: the agent proposes, but no change is made (so no saving is claimed). */
   monitorOnly?: { since: string; reason: string };
+  /** Every answer the number guard rejected, kept for inspection (it never replaces an accepted answer). */
+  guardLog?: { at: string; step: string; model?: string; unknown: string; draft: unknown }[];
   /** Free-form log shown on the page. */
   log: { at: string; text: string }[];
 }

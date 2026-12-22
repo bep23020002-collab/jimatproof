@@ -77,10 +77,8 @@ const IDENTIFY_SCHEMA = {
 
 /** Share of the appliance's energy in each window, over all days (deterministic). */
 export function windowShares(facts: Facts): Record<string, number> {
-  const tot = { day: 0, evening: 0, night: 0 };
-  for (const d of facts.days) for (const k of Object.keys(tot) as (keyof typeof tot)[]) tot[k] += d.windows[k]?.applianceKwh ?? 0;
-  const sum = tot.day + tot.evening + tot.night || 1;
-  return { day: round((tot.day / sum) * 100, 0), evening: round((tot.evening / sum) * 100, 0), night: round((tot.night / sum) * 100, 0) };
+  // Same numbers as the page summary: each part of the day averaged over the days that cover it.
+  return facts.billing.pace.sharePct;
 }
 
 /**
@@ -122,8 +120,8 @@ function identifyRaw(facts: Facts, ownerAppliance: string | null): Promise<StepR
         system: SYSTEM,
         prompt: `This is the one large load on meter "${facts.meterName}" (a single circuit in a Sarawak home), and what its owner has told us.
 ${JSON.stringify(ctx)}
-1. What appliance is it most likely to be? If the owner named the model, check whether the meter's signature fits it (an inverter air conditioner varies its power instead of only switching on and off) and say so. Give 2–4 short evidence points that cite the numbers (write shares as percentages) and a confidence.
-2. Compare the owner's CURRENT account ("ownerSays") with the meter. Earlier, already-corrected statements are not conflicts. If they disagree (for example about WHEN or HOW MUCH the appliance runs), list each disagreement in "conflicts" with the meter evidence (dates, local times, kWh). Do not assume either side is wrong: the meter may be on a different circuit, another person may use the appliance, or the owner may be generalising. Only list a conflict when the owner's current account cannot be true given the meter; a vague account ("sometimes") is not a conflict. Leave "conflicts" empty if they agree.
+1. What appliance is it most likely to be? Write for a non-engineer: no variable names (say "most runs draw 830–945 W", not "P10/P90"), and use the energy shares exactly as given. If the owner named the model, check whether the meter's signature fits it (an inverter air conditioner varies its power instead of only switching on and off) and say so. Give 2–4 short evidence points that cite the numbers (write shares as percentages) and a confidence.
+2. Compare the owner's CURRENT account ("ownerSays") with the meter. Earlier, already-corrected statements are not conflicts. If they disagree (for example about WHEN or HOW MUCH the appliance runs), list each disagreement in "conflicts" with the meter evidence (dates, local times, kWh). Do not assume either side is wrong: the meter may be on a different circuit, another person may use the appliance, or the owner may be generalising. Only list a conflict when the owner's current account cannot be true given the meter; a vague account ("sometimes") is not a conflict, and use by other people the notes mention (housemates, family) is not a conflict. Leave "conflicts" empty if they agree.
 3. Ask ONE question that would settle the biggest uncertainty.`,
         schema: IDENTIFY_SCHEMA,
       }),
@@ -348,6 +346,7 @@ ${JSON.stringify({ windows: WINDOWS.map((w) => ({ id: w.id, label: w.label, perD
 Find the ONE change to how they use this appliance that is most likely to cut their bill without hurting their comfort, and that the meter can verify within 2–3 days.
 Requests are limited, so be efficient: in ONE turn, call estimate_saving for 2–3 different options at once (parallel calls), plus list_uses if you need individual uses and outdoor temperatures. Then decide.
 Choose the metric that matches the change (avgW for a temperature setting, minutes for a timer). Pick a modest reductionPct. In "why", cite numbers the tools returned.
+Money: only quote amounts exactly as estimate_saving returns them. If "payer" is "landlord", quote the range monthRmRange and say it is on the landlord's bill; never price this appliance at the owner's own room rate.
 "action" must be ONE concrete instruction the owner can follow tomorrow, with exact settings or times (e.g. "Set 25 °C instead of 23 °C from 12:00 to 18:00"). If the owner's notes do not give what you need (such as the current temperature setting), use your best assumption in the action and ask for it in "askOwner"; otherwise leave "askOwner" empty.
 If other people use the appliance (e.g. housemates in a shared room), write "messageDraft": a short, friendly message (3–4 sentences, plain English) the owner could send them, with one or two numbers from the facts and the proposed change. It is only a draft; the owner decides whether to send it.`,
         tools,
