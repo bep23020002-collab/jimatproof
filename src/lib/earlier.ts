@@ -42,6 +42,31 @@ export function loadEarlier(): EarlierSummary | null {
   return JSON.parse(fs.readFileSync(file, "utf8")) as EarlierSummary;
 }
 
+export interface Proof {
+  /** 7 or 14 only if rebuilt weeks caught the cut at least 80% of the time with that many days; 21 = longer than two weeks. */
+  daysNeeded: 7 | 14 | 21;
+  /** The cut size in the table the answer rests on (null: the cut is smaller than every size in the table). */
+  basedOnCutPct: number | null;
+  caught7Pct: number | null;
+  caught14Pct: number | null;
+}
+
+/**
+ * How long a test must run to prove a cut, read from the table built on all of the meter's days.
+ * A cut that falls between two sizes in the table is judged by the smaller size, because a smaller cut
+ * is never easier to catch; so the answer is never more hopeful than the table. A cut smaller than every
+ * size in the table needs a test longer than two weeks. Null when the table has no rows for this window and metric.
+ */
+export function proofFor(provable: EarlierSummary["provable"], windowId: string, metric: string, cutPct: number): Proof | null {
+  const rows = provable.filter((r) => r.windowId === windowId && r.metric === metric).sort((a, b) => b.cutPct - a.cutPct);
+  if (rows.length === 0) return null;
+  const row = rows.find((r) => r.cutPct <= cutPct);
+  if (!row) return { daysNeeded: 21, basedOnCutPct: null, caught7Pct: null, caught14Pct: null };
+  const c7 = row.catches7Pct ?? 0;
+  const c14 = row.catches14Pct ?? 0;
+  return { daysNeeded: c7 >= 80 ? 7 : c14 >= 80 ? 14 : 21, basedOnCutPct: row.cutPct, caught7Pct: row.catches7Pct, caught14Pct: row.catches14Pct };
+}
+
 /** Fewest days that catch the cut in at least 80% of rebuilt weeks. */
 export function daysFor(points: PowerPoint[]): number | null {
   return points.find((p) => p.catchesPct >= 80)?.days ?? null;
