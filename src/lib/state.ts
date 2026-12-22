@@ -9,6 +9,7 @@ import { type Experiment, actionDays, canWrite, loadExperiment } from "./experim
 import { type MvResult, verify } from "./mv";
 import { detectRuns } from "./sessions";
 import { type SpecCheck, checkSpec } from "./spec";
+import { type EarlierSummary, loadEarlier } from "./earlier";
 import { type PowerCurve, type Validation, powerCurve, validate } from "./validate";
 
 import { type DaySeries, series } from "./series";
@@ -32,7 +33,9 @@ export interface AppState {
    * expects, in the plan's window. Null if there is no plan. For the smallest cut a week can show,
    * cuts of 10–40% are tried.
    */
-  planCheck: { cutPct: number; daysClaimed: number; power: PowerCurve | null; weekCutPct: number | null } | null;
+  planCheck: { cutPct: number; daysClaimed: number; power: PowerCurve | null; weekCutPct: number | null; basisDays: number } | null;
+  /** Aggregate results on all of this meter's readings, earlier private days included (no readings). */
+  earlier: EarlierSummary | null;
   actionDay: string | null;
   transitionDay: string | null;
   files: { day: string; readings: number; published: boolean }[];
@@ -45,6 +48,7 @@ export function getState(): AppState {
   const { readings, files } = loadMeterData();
   const experiment = loadExperiment();
   const weather = loadWeather();
+  const earlier = loadEarlier();
   const doneT = experiment.plan?.doneAt ? Date.parse(experiment.plan.doneAt) : undefined;
   const { facts, dayStatsAll, uses } = buildFacts(readings, experiment.household, weather, { beforeT: doneT, spec: experiment.spec });
   const runs = detectRuns(readings);
@@ -79,16 +83,29 @@ export function getState(): AppState {
       experiment.plan?.output.windowId ?? "all",
       experiment.plan?.output.metric ?? "avgW",
     ),
+    earlier,
     planCheck: (() => {
       const p = experiment.plan?.output;
       if (!p) return null;
+      const e = earlier?.checker;
+      const ep = p.windowId === "day" && p.metric === "avgW" ? (p.reductionPct === 10 ? e?.power10 : p.reductionPct === 20 ? e?.power20 : null) : null;
+      if (e && ep) {
+        const points = ep.points.map((x) => ({ days: x.days, rate: x.catchesPct / 100, falseRate: x.falseSavingPct / 100 }));
+        return {
+          cutPct: p.reductionPct,
+          daysClaimed: p.daysNeeded,
+          power: { cutPct: p.reductionPct, reps: 60, realDays: ep.realDays, points, daysNeeded: points.find((x) => x.rate >= 0.8)?.days ?? null },
+          weekCutPct: e.weekCutPct,
+          basisDays: ep.realDays,
+        };
+      }
       const base = doneT ? uses.filter((u) => u.end <= doneT) : uses;
       const power = powerCurve(base, p.windowId, p.metric, p.reductionPct, [4, 7, 10]);
       const weekCut = [10, 15, 20, 25, 30, 40].find((c) => {
         const pc = powerCurve(base, p.windowId, p.metric, c, [7]);
         return pc !== null && pc.points[0].rate >= 0.8;
       });
-      return { cutPct: p.reductionPct, daysClaimed: p.daysNeeded, power, weekCutPct: weekCut ?? null };
+      return { cutPct: p.reductionPct, daysClaimed: p.daysNeeded, power, weekCutPct: weekCut ?? null, basisDays: power?.realDays ?? 0 };
     })(),
     actionDay,
     transitionDay,

@@ -8,6 +8,7 @@ import { WINDOWS, windowById } from "@/lib/days";
 import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import type { AppState } from "@/lib/state";
 import { DayChart, DayStrip, type Phase, STRIP_TICKS, UseScatter } from "./charts";
+import type { EarlierSummary } from "@/lib/earlier";
 import type { Validation } from "@/lib/validate";
 
 const VERDICT_TEXT = {
@@ -107,7 +108,9 @@ export default function Dashboard({ state }: { state: AppState }) {
         tag: "Monitoring",
         big: `It caught its owner's mix-up${(exp.guardLog ?? []).length ? " and an AI pricing error" : ""} — and claims no saving it can't prove`,
         sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
-          state.validation.power?.daysNeeded
+          state.earlier
+            ? ` Across all ${state.earlier.days.total} days of this meter's readings, the checker never claimed a saving in ${state.earlier.checker.pretendChanges} pretend changes.`
+            : state.validation.power?.daysNeeded
             ? ` With ${state.validation.power.daysNeeded} days of normal use, the checker catches a ${state.validation.power.cutPct}% cut ${Math.round((state.validation.power.points.find((x) => x.days === state.validation.power!.daysNeeded)?.rate ?? 0) * 100)}% of the time (weeks rebuilt from ${state.validation.power.realDays} real days).`
             : ""
         } No change was made, so nothing is claimed.`,
@@ -514,11 +517,10 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                       {(() => {
                         const pc = state.planCheck!;
                         const pw = pc.power!;
-                        const at10 = pw.points.find((x) => x.days === 10);
                         const can = pw.daysNeeded !== null;
                         return can
-                          ? `Gemini expects a ${pc.cutPct}% cut and says ${pc.daysClaimed} days would show it. In weeks rebuilt from the ${pw.realDays} real days, the checker needs about ${pw.daysNeeded} days of normal use to catch a ${pc.cutPct}% cut in this window.`
-                          : `Gemini expects a ${pc.cutPct}% cut and says ${pc.daysClaimed} days would show it. The checker disagrees: in weeks rebuilt from the ${pw.realDays} real days, a ${pc.cutPct}% cut in this window is caught only ${Math.round((pw.points.find((x) => x.days === 7)?.rate ?? 0) * 100)}% of the time with 7 days and ${Math.round((at10?.rate ?? 0) * 100)}% with 10, because its uses vary from one to the next. ${pc.weekCutPct !== null ? `A week of data can show a cut of about ${pc.weekCutPct}% or more.` : "A week of data is not enough for any cut up to 40%."} So if this change is made, expect "Not proven" unless it saves more than Gemini predicts — and the page will say so.`;
+                          ? `Gemini expects a ${pc.cutPct}% cut and says ${pc.daysClaimed} days would show it. In weeks rebuilt from ${pw.realDays} real days of this meter, the checker needs about ${pw.daysNeeded} days of normal use to catch a ${pc.cutPct}% cut in this window.`
+                          : `Gemini expects a ${pc.cutPct}% cut and says ${pc.daysClaimed} days would show it. The checker disagrees: in weeks rebuilt from ${pw.realDays} real days of this meter, a ${pc.cutPct}% cut in this window is caught only ${pw.points.map((x) => `${Math.round(x.rate * 100)}% of the time with ${x.days} days`).join(", ")}, because its uses vary from one to the next. ${pc.weekCutPct !== null ? `A week of data can show a cut of about ${pc.weekCutPct}% or more.` : "A week of data is not enough for any cut up to 40%."} So if this change is made, expect "Not proven" unless it saves more than Gemini predicts — and the page will say so.`;
                       })()}
                     </div>
                   )}
@@ -697,7 +699,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
                     luck check (a permutation test) says how often chance alone would look this good. It is called verified only when uses are clearly lower on at least two
                     days.
                   </p>
-                  <ValidationPanel v={state.validation} />
+                  <ValidationPanel v={state.validation} earlier={state.earlier} />
                 </>
               )}
             </Step>
@@ -911,13 +913,56 @@ function Household({ state, busy, onSave }: { state: AppState; busy: string | nu
   );
 }
 
-function ValidationPanel({ v }: { v: Validation }) {
+function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummary | null }) {
   const sim = v.simulation;
   const metricWord = v.metric === "minutes" ? "minutes per use" : v.metric === "kwh" ? "kWh per use" : "average power";
   return (
     <>
+      {earlier && (
+        <div className="card" style={{ marginTop: 10 }}>
+          <b>Does the checker cheat? All {earlier.days.total} days of this meter</b>{" "}
+          <span className="muted">
+            ({earlier.days.first} to {earlier.days.last}; readings before 19 Dec are kept private, only these results are published)
+          </span>
+          <p style={{ margin: "6px 0" }}>
+            <b>
+              {earlier.checker.pretendChanges} pretend changes, {earlier.checker.falseSavings} false savings.
+            </b>{" "}
+            When a cut was put into the real uses after each pretend change, it was caught{" "}
+            {earlier.checker.detection.map((x) => `${x.cutPct}%: ${x.caught} of ${x.runs}`).join(" · ")} (on the real record each pretend change has many days on both
+            sides; the table shows how many days a shorter test needs).
+          </p>
+          {earlier.checker.power20 && earlier.checker.power10 && (
+            <table className="t">
+              <thead>
+                <tr>
+                  <th>Days of normal use (weeks rebuilt from {earlier.checker.power20.realDays} real days)</th>
+                  <th className="r">Catches a 20% cut</th>
+                  <th className="r">Catches a 10% cut</th>
+                  <th className="r">False saving when nothing changed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {earlier.checker.power20.points.map((p, i) => (
+                  <tr key={p.days}>
+                    <td>{p.days}</td>
+                    <td className="r">{p.catchesPct}%</td>
+                    <td className="r">{earlier.checker.power10!.points[i]?.catchesPct ?? "—"}%</td>
+                    <td className="r">{p.falseSavingPct}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="muted" style={{ margin: "6px 0 0" }}>
+            {earlier.checker.weekCutPct !== null ? `A week of normal use can show a cut of about ${earlier.checker.weekCutPct}% or more; smaller cuts need two weeks or longer. ` : ""}
+            Each figure comes from 60 rebuilt weeks, so it can move by about 5 points. Over all {earlier.days.total} days: daytime {earlier.pace.sharePct.day}%, evening {earlier.pace.sharePct.evening}%, late night {earlier.pace.sharePct.night}% of its
+            energy; the same power band ({earlier.signature.mostRunsW[0]}–{earlier.signature.mostRunsW[1]} W) and standby on every day.
+          </p>
+        </div>
+      )}
       <div className="card" style={{ marginTop: 10 }}>
-        <b>Does the checker cheat?</b> <span className="muted">(method check on the real readings — not a saving)</span>
+        <b>Does the checker cheat?{earlier ? ` The ${v.days} published days` : ""}</b> <span className="muted">(method check on the real readings — not a saving)</span>
         {v.power && (
           <>
             <p style={{ margin: "6px 0" }}>
@@ -931,7 +976,7 @@ function ValidationPanel({ v }: { v: Validation }) {
                   weeks.
                 </>
               ) : (
-                <b>Even with 21 days it would not reliably catch a {v.power.cutPct}% cut on this appliance.</b>
+                <b>Even with 10 days it would not reliably catch a {v.power.cutPct}% cut on this appliance.</b>
               )}{" "}
               <span className="muted">
                 Uses that start in {v.windowLabel.toLowerCase()} (the planned change); weeks rebuilt {v.power.reps} times from the {v.power.realDays} real days, with a{" "}

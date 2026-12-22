@@ -8,6 +8,7 @@ import { series } from "@/lib/series";
 import { detectRuns } from "@/lib/sessions";
 import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import { powerCurve } from "@/lib/validate";
+import type { EarlierSummary } from "@/lib/earlier";
 import type { WeatherData } from "@/lib/weather";
 import AskAI from "./AskAI";
 import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
@@ -15,7 +16,7 @@ import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
 const rm = (v: number) => `RM${v.toFixed(2)}`;
 const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted" };
 
-export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
+export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; earlier: EarlierSummary | null }) {
   const [readings, setReadings] = useState<Reading[] | null>(null);
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [source, setSource] = useState("");
@@ -151,6 +152,13 @@ export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
 
             <section className="block">
               <h2>Common claims, checked by code</h2>
+              {isSample && earlier && (
+                <p className="muted" style={{ marginTop: 0 }}>
+                  These use the {a.days.length} published days. Across all {earlier.days.total} days of this meter: daytime {earlier.pace.sharePct.day}%, evening{" "}
+                  {earlier.pace.sharePct.evening}%, late night {earlier.pace.sharePct.night}% of its energy —{" "}
+                  {earlier.claims.map((c) => `“${c.claim}” ${VERDICT_LABEL[c.verdict]}`).join("; ")}.
+                </p>
+              )}
               <div className="steps">
                 {claims.map((c) => (
                   <div key={c.id} className="card">
@@ -225,6 +233,14 @@ export default function TryIt({ sampleDays }: { sampleDays: string[] }) {
                       ))}
                     </tbody>
                   </table>
+                  {isSample && earlier?.checker.power20 && (
+                    <p className="muted" style={{ marginBottom: 0 }}>
+                      On all {earlier.days.total} days of this meter ({earlier.days.first} to {earlier.days.last}; earlier readings are kept private, only results
+                      are published), daytime uses: a 20% cut is caught{" "}
+                      {earlier.checker.power20.points.map((x) => `${x.catchesPct}% of the time with ${x.days} days`).join(", ")}; no false saving in{" "}
+                      {earlier.checker.pretendChanges} pretend changes. The sample file has only {power.realDays} days, so its table is a rougher estimate.
+                    </p>
+                  )}
                 </div>
               </section>
             )}

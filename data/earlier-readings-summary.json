@@ -1,0 +1,132 @@
+{
+  "note": "Aggregates only. Raw readings before 19 Dec 2026 are kept private, as the owner agreed; only these results are published.",
+  "meter": "GridGuard 001",
+  "days": {
+    "total": 29,
+    "fullDays": 25,
+    "published": 4,
+    "first": "2026-11-24",
+    "last": "2026-12-22"
+  },
+  "signature": {
+    "whileRunningW": 879,
+    "mostRunsW": [
+      829,
+      954
+    ],
+    "standbyW": 4,
+    "typicalPauseMin": 13.3,
+    "sameOnEveryDay": "Every day shows the same standby (about 4 W) and the same running band, so these are the same air conditioner."
+  },
+  "pace": {
+    "kwhPerDay": 3.57,
+    "sharePct": {
+      "day": 37,
+      "evening": 28,
+      "night": 36
+    },
+    "daysPerPart": {
+      "day": 27,
+      "evening": 26,
+      "night": 24
+    }
+  },
+  "uses": {
+    "count": 110,
+    "daytime": 39
+  },
+  "claims": [
+    {
+      "id": "night-only",
+      "claim": "It only runs at night.",
+      "verdict": "false",
+      "evidence": "36% of its energy is used between 23:00 and 08:00 (daytime 37%, evening 28%)."
+    },
+    {
+      "id": "inverter",
+      "claim": "It is an inverter air conditioner.",
+      "verdict": "unlikely",
+      "evidence": "While running, most runs draw 829–954 W (a 14% spread), and it switches fully off between runs (typical pause 13.3 min)."
+    },
+    {
+      "id": "hotter",
+      "claim": "Each use runs longer when it is hotter outside.",
+      "verdict": "likely",
+      "evidence": "Over 110 uses, each °C warmer outside goes with 5.9 min more per use (R² 0.06; a 1% chance that luck alone gives a slope this large)."
+    }
+  ],
+  "checker": {
+    "window": "Daytime (08:00–18:00)",
+    "pretendChanges": 34,
+    "falseSavings": 0,
+    "detection": [
+      {
+        "cutPct": 10,
+        "caught": 34,
+        "runs": 34
+      },
+      {
+        "cutPct": 15,
+        "caught": 34,
+        "runs": 34
+      },
+      {
+        "cutPct": 20,
+        "caught": 34,
+        "runs": 34
+      },
+      {
+        "cutPct": 30,
+        "caught": 34,
+        "runs": 34
+      }
+    ],
+    "power20": {
+      "realDays": 29,
+      "points": [
+        {
+          "days": 7,
+          "catchesPct": 65,
+          "falseSavingPct": 0
+        },
+        {
+          "days": 14,
+          "catchesPct": 100,
+          "falseSavingPct": 0
+        },
+        {
+          "days": 21,
+          "catchesPct": 98,
+          "falseSavingPct": 0
+        }
+      ]
+    },
+    "power10": {
+      "realDays": 29,
+      "points": [
+        {
+          "days": 7,
+          "catchesPct": 30,
+          "falseSavingPct": 0
+        },
+        {
+          "days": 14,
+          "catchesPct": 55,
+          "falseSavingPct": 0
+        },
+        {
+          "days": 21,
+          "catchesPct": 55,
+          "falseSavingPct": 0
+        }
+      ]
+    },
+    "weekCutPct": 30,
+    "simulation": {
+      "cutPct": 25,
+      "verdict": "verified",
+      "changePct": -27.7,
+      "p": 0.0001
+    }
+  }
+}
