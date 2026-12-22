@@ -106,7 +106,7 @@ export default function Dashboard({ state }: { state: AppState }) {
       return {
         cls: "wait",
         tag: "Monitoring",
-        big: `It caught its owner's mix-up${(exp.guardLog ?? []).length === 1 ? " and an AI pricing error" : (exp.guardLog ?? []).length > 1 ? ` and ${(exp.guardLog ?? []).length} AI errors` : ""} — and claims no saving it can't prove`,
+        big: `It caught its owner's mix-up${(exp.guardLog ?? []).length === 1 ? " and stopped a wrong AI answer" : (exp.guardLog ?? []).length > 1 ? ` and stopped ${(exp.guardLog ?? []).length} wrong AI answers` : ""} — and claims no saving it can't prove`,
         sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
           state.earlier
             ? ` Across all ${state.earlier.days.total} days of this meter's readings, the checker never claimed a saving in ${state.earlier.checker.pretendChanges} pretend changes.`
@@ -316,6 +316,9 @@ export default function Dashboard({ state }: { state: AppState }) {
                       <div key={i} className="card" style={{ margin: "8px 0" }}>
                         <b>Settled {fmtTime(c.at)}: the meter corrected the owner&apos;s account</b>
                         <p className="muted" style={{ margin: "4px 0" }}>Owner said: “{c.ownerSaid}”</p>
+                        <p className="muted" style={{ margin: "4px 0" }}>
+                          What the meter showed then, from the few days it had read so far (the 29-day shares above came later):
+                        </p>
                         <ul>
                           {c.meterShowed.map((m, j) => (
                             <li key={j}>{m}</li>
@@ -844,7 +847,16 @@ function Source({ r }: { r: StepResult<unknown> & { trace?: ToolCallTrace[] } })
       {r.trace && r.trace.length > 0 && (
         <details>
           <summary style={{ cursor: "pointer" }}>{r.trace.length} tool call{r.trace.length === 1 ? "" : "s"}</summary>
-          <pre className="mono">{r.trace.map((t) => `${t.name}(${JSON.stringify(t.args)}) → ${JSON.stringify(t.result).slice(0, 400)}`).join("\n\n")}</pre>
+          <pre className="mono">
+            {r.trace
+              .map((t) => {
+                const err = (t.result as { error?: unknown } | null)?.error;
+                // Gemini sometimes calls a tool name that does not exist; code refuses it and Gemini carries on.
+                const made = typeof err === "string" && err.startsWith("unknown tool");
+                return `${t.name}(${JSON.stringify(t.args)}) → ${made ? "refused by code: no tool has this name (Gemini made it up), so nothing ran" : JSON.stringify(t.result).slice(0, 400)}`;
+              })
+              .join("\n\n")}
+          </pre>
         </details>
       )}
     </div>

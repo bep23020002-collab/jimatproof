@@ -87,7 +87,7 @@ describe("Gemini on /try (recorded replies, no real calls)", () => {
     const r = await runTryAgent(input, "It's mostly used in the evening.");
     expect(r.source).toBe("gemini");
     expect(r.verdict).toBe("true");
-    expect(r.check?.evidence).toMatch(/^75%/);
+    expect(r.check?.evidence).toMatch(/^In these 3 days of readings, 75% of its energy/);
     expect(r.trace?.[0].name).toBe("check_time_share");
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });

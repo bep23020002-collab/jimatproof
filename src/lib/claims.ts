@@ -80,6 +80,12 @@ export function analyse(readings: Reading[], weather: WeatherData | null): Analy
   };
 }
 
+/** Says which readings a share comes from, so a figure from a few days is never read as the long-run one. */
+function inDays(a: ClaimInput): string {
+  const n = Math.max(0, ...a.hourly.days);
+  return n > 0 ? `In these ${n} day${n === 1 ? "" : "s"} of readings, ` : "";
+}
+
 /** "It only runs at night" (23:00–08:00). */
 export function claimNightOnly(a: ClaimInput): ClaimResult {
   const night = a.pace.sharePct.night ?? 0;
@@ -89,7 +95,7 @@ export function claimNightOnly(a: ClaimInput): ClaimResult {
     id: "night-only",
     claim: "It only runs at night.",
     verdict,
-    evidence: `${night}% of its energy is used between 23:00 and 08:00 (daytime ${a.pace.sharePct.day ?? 0}%, evening ${a.pace.sharePct.evening ?? 0}%).`,
+    evidence: `${inDays(a)}${night}% of its energy is used between 23:00 and 08:00 (daytime ${a.pace.sharePct.day ?? 0}%, evening ${a.pace.sharePct.evening ?? 0}%).`,
     rule: "True if at least 90% of the energy is used 23:00–08:00; false if 60% or less.",
   };
 }
@@ -197,7 +203,7 @@ export function claimTimeShare(a: ClaimInput, fromHour: number, toHour: number, 
     id: `share-${kind}-${fromHour}-${toHour}`,
     claim: `${r.claim} between ${pad(fromHour)} and ${pad(toHour)}.`,
     verdict: days < 2 || s.kwhPerDay === 0 || s.uncoveredHours > 0 ? "not_proven" : r.verdict(s.sharePct),
-    evidence: `${s.sharePct}% of its energy falls between ${pad(fromHour)} and ${pad(toHour)}: about ${s.inKwhPerDay} of its ${s.kwhPerDay} kWh a day.${s.uncoveredHours > 0 ? ` ${s.uncoveredHours} hours of the day have no full readings yet.` : ""}`,
+    evidence: `${inDays(a)}${s.sharePct}% of its energy falls between ${pad(fromHour)} and ${pad(toHour)}: about ${s.inKwhPerDay} of its ${s.kwhPerDay} kWh a day.${s.uncoveredHours > 0 ? ` ${s.uncoveredHours} hours of the day have no full readings yet.` : ""}`,
     rule: `${r.rule} Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day.`,
   };
 }
