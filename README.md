@@ -41,12 +41,20 @@ It runs on a real ESP32 power meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) on t
 - **Privacy.** Gemini receives summaries only — never raw readings. The house's address, the landlord and the house's total bill are not published.
 - **Quota-aware.** Gemini's free tier allows 20 requests per model per day, so the agent falls back across models, never lets a failed call overwrite an earlier answer, and the public demo shows recorded runs instead of live ones.
 
+## Try it on your own data
+
+`/try` checks claims about any appliance from a CSV with a `timestamp` column and a watts column (GridGuard, Shelly, Tuya and most smart-plug exports), in the browser: "it only runs at night", "it is an inverter", "each use runs longer when it is hotter" (needs weather), and "a change I made cut its use" (pick the time). It also shows how many days of data it would take to prove a 20% cut. "Load the sample house" uses the real readings. Nothing is uploaded and no AI is called.
+
+## How the luck check works
+
+Each use after a change is compared with normal uses (adjusted for outdoor temperature when the normal uses show a clear link with it). The luck check is a one-sided permutation rank test (Mann–Whitney style, 20,000 shuffles, fixed seed): if the change did nothing, how often would shuffling the before/after labels give a gap at least this large? "Verified" needs a median at least 10% lower, p < 0.05 and uses on at least two days. An earlier version compared medians directly; with few, repeated values that was too coarse to catch even a 30% cut, so it was replaced.
+
 ## Built before vs during the hackathons
 
 | | |
 |---|---|
 | **Before** (reused as a data source) | GridGuard ESP32 meter hardware, firmware and its Google Drive logging (the author's final-year project). |
-| **During** (new, first commit 21 Dec 2026) | Everything in this repository: appliance detection, tariff engine, per-use and per-day verification with weather adjustment, placebo and detection tests, the Gemini agent and its tools, the number guard, the dashboard. |
+| **During** (new, first commit 21 Dec 2026; the development history is in the commit log and the time-stamped experiment log in `data/experiment.json`) | Everything in this repository: appliance detection, tariff engine, per-use and per-day verification with weather adjustment, placebo and detection tests, the Gemini agent and its tools, the number guard, the dashboard. |
 
 Tools used: Next.js, React, TypeScript, Vitest, Google Gemini API (gemini-3-flash-preview for the recorded runs; gemini-3.8-flash, 3.5-flash and 3.5-flash-lite as fallbacks), Open-Meteo, Google Drive (GridGuard's log), Vercel. Hardware (existing): ESP32-WROOM-32, PZEM-004T. The code was written with **Claude Code** (Anthropic) as an AI pair programmer.
 
