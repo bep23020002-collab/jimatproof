@@ -1,4 +1,5 @@
-// Server-side loading of the published meter files (data/telemetry/*.csv).
+// Server-side loading of meter files. The public build has no raw readings: it serves the
+// precomputed, hour-coarsened state in data/public/ (see scripts/export-public.ts).
 // data/private/ (git-ignored) is added only when JIMAT_INCLUDE_PRIVATE=1, for local work.
 
 import fs from "node:fs";
@@ -15,7 +16,8 @@ export interface MeterData {
 
 export function loadMeterData(opts: { includePrivate?: boolean } = {}): MeterData {
   const includePrivate = opts.includePrivate ?? process.env.JIMAT_INCLUDE_PRIVATE === "1";
-  const dirs: [string, boolean][] = [[path.join(ROOT, "telemetry"), true]];
+  // JIMAT_TELEMETRY_DIR lets the export script read the private 10-second files of the recent days.
+  const dirs: [string, boolean][] = [[process.env.JIMAT_TELEMETRY_DIR ?? path.join(ROOT, "telemetry"), true]];
   if (includePrivate) dirs.push([path.join(ROOT, "private"), false]);
   const byT = new Map<number, Reading>();
   const files: MeterData["files"] = [];

@@ -240,7 +240,7 @@ export default function Dashboard({ state }: { state: AppState }) {
             {selSeries && (
               <div style={{ marginTop: 14 }}>
                 <div className="muted" style={{ fontSize: 13, marginBottom: 4 }}>
-                  {fmtDay(sel)} — power every 2 minutes ·{" "}
+                  {fmtDay(sel)} — {state.hourlyOnly ? "average power each hour" : "power every 2 minutes"} ·{" "}
                   <a href={`/data/${sel}`}>download the raw readings (CSV)</a>
                   {!state.files.find((f) => f.day === sel)?.published && " (private local file)"}
                 </div>
@@ -768,7 +768,9 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
           <div className="card" style={{ marginTop: 12 }}>
             <b>Data</b>
             <p className="muted" style={{ margin: "6px 0" }}>
-              Readings from GridGuard 001, exported each day from its Google Drive log (timestamp and watts only). Download:{" "}
+              {state.hourlyOnly
+                ? "Hourly totals from GridGuard 001 (the 10-second readings are kept private, and every use time on this page is rounded to the hour, so nobody can tell when the housemates are home; all results were computed from the full readings). Download:"
+                : "Readings from GridGuard 001, exported each day from its Google Drive log (timestamp and watts only). Download:"}{" "}
               {state.files
                 .filter((f) => f.published)
                 .map((f, i) => (

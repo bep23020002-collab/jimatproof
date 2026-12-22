@@ -15,6 +15,8 @@ import { mean, round } from "../src/lib/readings";
 import { median } from "../src/lib/stats";
 import { powerCurve, validate } from "../src/lib/validate";
 
+// The recent days are private too in the published build (only hourly totals are published).
+if (!process.env.JIMAT_TELEMETRY_DIR && fs.existsSync(path.join(__dirname, "..", "data", "private", "recent"))) process.env.JIMAT_TELEMETRY_DIR = path.join(__dirname, "..", "data", "private", "recent");
 const { readings, files } = loadMeterData({ includePrivate: true });
 const weather = loadWeather();
 const a = analyse(readings, weather);

@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 // Everything the page needs, computed on the server from the meter files and the experiment.
 
 import { buildFacts, type Facts } from "./agent/facts";
@@ -42,10 +44,25 @@ export interface AppState {
   gemini: { configured: boolean; model: string };
   writable: boolean;
   generatedAt: string;
+  /** Set in the published build: readings are published as hourly totals only, for the housemates' privacy. */
+  hourlyOnly?: boolean;
+}
+
+const PUBLIC_STATE = path.join(process.cwd(), "data", "public", "state.json");
+
+/** The published build: precomputed from the private readings, every use time rounded to the hour. */
+function publicState(): AppState | null {
+  if (!fs.existsSync(PUBLIC_STATE)) return null;
+  const s = JSON.parse(fs.readFileSync(PUBLIC_STATE, "utf8")) as AppState;
+  return { ...s, writable: false, gemini: { configured: geminiConfigured(), model: geminiModel() } };
 }
 
 export function getState(): AppState {
   const { readings, files } = loadMeterData();
+  if (files.length === 0) {
+    const pub = publicState();
+    if (pub) return pub;
+  }
   const experiment = loadExperiment();
   const weather = loadWeather();
   const earlier = loadEarlier();

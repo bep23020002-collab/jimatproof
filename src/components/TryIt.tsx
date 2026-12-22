@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { type Analysis, VERDICT_LABEL, type Verdict, analyse, checkAll, claimChange } from "@/lib/claims";
 import { type Reading, parseReadingsCsv } from "@/lib/readings";
-import { series } from "@/lib/series";
+import { type DaySeries, series } from "@/lib/series";
 import { detectRuns } from "@/lib/sessions";
 import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import { powerCurve } from "@/lib/validate";
@@ -18,6 +18,8 @@ const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", f
 
 export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; earlier: EarlierSummary | null }) {
   const [readings, setReadings] = useState<Reading[] | null>(null);
+  /** The published sample house: precomputed, use times rounded to the hour (no raw readings). */
+  const [pre, setPre] = useState<{ analysis: Analysis; strips: DaySeries[] } | null>(null);
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [source, setSource] = useState("");
   const [isSample, setIsSample] = useState(false);
@@ -34,6 +36,20 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
     setBusy(true);
     setError(null);
     try {
+      const w0 = (await fetch("/data/weather").then((r) => (r.ok ? r.json() : null))) as WeatherData | null;
+      const sres = await fetch("/data/sample");
+      if (sres.ok) {
+        const sample = (await sres.json()) as { days: string[]; analysis: Analysis; strips: DaySeries[] };
+        setPre({ analysis: sample.analysis, strips: sample.strips });
+        setReadings(null);
+        setWeather(w0);
+        setIsSample(true);
+        setPowerWin("day");
+        setSource(
+          `Sample house: GridGuard 001 on the shared living-room air conditioner, Sibu (${sample.days[0]} to ${sample.days.at(-1)}), with Sibu weather. Precomputed from the private 10-second readings; use times are rounded to the hour.`,
+        );
+        return;
+      }
       const parts = await Promise.all(sampleDays.map((d) => fetch(`/data/${d}`).then((r) => r.text())));
       const all = parts.flatMap((t) => parseReadingsCsv(t)).sort((a, b) => a.t - b.t);
       const w = (await fetch("/data/weather").then((r) => (r.ok ? r.json() : null))) as WeatherData | null;
@@ -56,6 +72,7 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
       if (f.size > 25_000_000) throw new Error("Please use a file under 25 MB.");
       const rs = parseReadingsCsv(await f.text());
       if (rs.length < 100) throw new Error("Found fewer than 100 readings. The CSV needs a timestamp column and a watts column (active_power, watts or power_w).");
+      setPre(null);
       setReadings(rs);
       setWeather(null);
       setIsSample(false);
@@ -68,10 +85,10 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
     }
   }
 
-  const a: Analysis | null = useMemo(() => (readings ? analyse(readings, weather) : null), [readings, weather]);
+  const a: Analysis | null = useMemo(() => pre?.analysis ?? (readings ? analyse(readings, weather) : null), [pre, readings, weather]);
   const claims = useMemo(() => (a ? checkAll(a) : []), [a]);
   const power = useMemo(() => (a ? powerCurve(a.uses, powerWin, "avgW") : null), [a, powerWin]);
-  const strips = useMemo(() => (readings && a ? series(readings, detectRuns(readings), a.days.map((d) => d.day)) : []), [readings, a]);
+  const strips = useMemo(() => pre?.strips ?? (readings && a ? series(readings, detectRuns(readings), a.days.map((d) => d.day)) : []), [pre, readings, a]);
   // For the sample house, pace and cost use all of the meter's days (the main page's basis).
   const useAll = isSample && !!earlier && !!a;
   const pace = a
@@ -301,7 +318,7 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
                 {selSeries && (
                   <div style={{ marginTop: 14 }}>
                     <div className="muted" style={{ fontSize: 13, marginBottom: 4 }}>
-                      {selSeries.day} — power every 2 minutes
+                      {selSeries.day} — {pre ? "average power each hour" : "power every 2 minutes"}
                     </div>
                     <DayChart s={selSeries} />
                   </div>

@@ -32,7 +32,7 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 
 ## What is real
 
-- **Meter:** GridGuard 001, an ESP32 power meter built by the author as his final-year project, logging about every 10 s to Google Drive. Readings from 19 Dec 2026 on are in [`data/telemetry/`](data/telemetry/) (timestamp and watts only) and downloadable from the app; earlier readings from 24 Nov are kept private and only their aggregate results are published (`data/earlier-readings-summary.json`).
+- **Meter:** GridGuard 001, an ESP32 power meter built by the author as his final-year project, logging about every 10 s to Google Drive. **Only hourly totals are published** ([`data/public/hourly/`](data/public/hourly/), from 19 Dec 2026): the 10-second readings would show when the housemates are home, so they stay private, like the earlier readings from 24 Nov. Every result on the page was computed from the full readings by `scripts/export-public.ts`, and every use time shown is rounded to the hour.
 - **Weather:** hourly temperature, humidity and rain for Sibu from [Open-Meteo](https://open-meteo.com), stored in [`data/weather.json`](data/weather.json).
 - **Tariffs:** SEB Tariff D rate table (hosted by the Energy Commission) and TNB's official July 2025 schedule, with the 2026 rules (Sarawak 25% discount, SST, AFA, EEI). The formulas are unit-tested against published worked examples (SEB 1,200 kWh = RM386.88 before the discount; TNB 1,200 kWh in April 2026 = RM567.95). Sources are cited in [`src/lib/tariff.ts`](src/lib/tariff.ts).
 - **The experiment record** — every agent output, approval, correction and note — is [`data/experiment.json`](data/experiment.json).
@@ -44,7 +44,7 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 - **Number guard.** Every figure Gemini writes is checked against the numbers code computed (exactly or rounded); if one is missing, the answer is rejected and kept in a guard log, and it never replaces an accepted answer. It caught a real mistake: Gemini priced a saving at "RM 2.52" using the owner's room rate, although the landlord pays for this unit. It checks where a number comes from, not whether it is used well; recommended settings such as 24 °C are choices, not measurements. A second code check makes sure a plan is one the meter can prove within 14 days (from a table built on all 29 days); it set aside a Gemini plan that claimed 14 days would always catch a 10% daytime cut when the table says 48%.
 - **People stay in the loop — and the meter checks them.** The meter corrected the owner twice ("only at night"; "it's my room's inverter unit"). When the agent took the second claim on trust, that was fixed with a deterministic signature check. All of it is on the record.
 - **No invented savings.** Projections are labelled as projections. Only meter data counts as proof, and the verifier is shown failing to claim savings on days when nothing changed.
-- **Privacy.** Gemini receives summaries only — never raw readings. The house's address, the landlord and the house's total bill are not published.
+- **Privacy.** Gemini receives summaries only — never raw readings. The house's address, the landlord and the house's total bill are not published. The published build has no readings finer than the hour: the page, `/try`'s sample house, the experiment record and the recorded Gemini answers all round use times to the hour (a use's start is rounded down and its end up, to whole hours). The repository history was rewritten to the same standard before it was made public.
 - **Quota-aware.** Gemini's free tier allows 20 requests per model per day, so the agent falls back across models, never lets a failed call overwrite an earlier answer, and the public demo shows recorded runs instead of live ones.
 
 ## Try it on your own data
@@ -77,11 +77,14 @@ npm run dev                  # http://localhost:3000
 npm test
 ```
 
+How the public build is made: the raw readings live in the git-ignored `data/private/` (recent days in `data/private/recent/`). `npx vite-node scripts/export-public.ts` computes everything from them and writes the page state, the `/try` sample and hourly totals to `data/public/`, with every use time rounded to the hour. With no raw readings in `data/telemetry/`, the app serves `data/public/`.
+
 Add a day of readings from GridGuard's daily log (a Google Sheet in Google Drive, downloaded as CSV), and refresh the weather:
 
 ```bash
-npx vite-node scripts/import-telemetry.ts -- export.csv
+npx vite-node scripts/import-telemetry.ts -- --recent export.csv   # raw readings stay in data/private/recent/
 NODE_USE_ENV_PROXY=1 npx vite-node scripts/fetch-weather.ts -- 7
+npx vite-node scripts/export-public.ts                             # hourly, hour-rounded public data
 ```
 
 Any CSV with a `timestamp` column and an `active_power` (watts) column works.
