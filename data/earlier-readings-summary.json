@@ -35,6 +35,224 @@
     "count": 110,
     "daytime": 39
   },
+  "averages": {
+    "all": {
+      "applianceKwh": 3.49,
+      "onHours": 3.92,
+      "days": 25
+    },
+    "day": {
+      "applianceKwh": 1.31,
+      "onHours": 1.39,
+      "days": 27
+    },
+    "evening": {
+      "applianceKwh": 0.99,
+      "onHours": 1.12,
+      "days": 26
+    },
+    "night": {
+      "applianceKwh": 1.27,
+      "onHours": 1.48,
+      "days": 24
+    }
+  },
+  "useMedians": {
+    "all": {
+      "uses": 110,
+      "avgW": 872,
+      "minutes": 45,
+      "kwh": 0.65
+    },
+    "day": {
+      "uses": 39,
+      "avgW": 919,
+      "minutes": 46,
+      "kwh": 0.73
+    },
+    "evening": {
+      "uses": 36,
+      "avgW": 874,
+      "minutes": 66,
+      "kwh": 0.96
+    },
+    "night": {
+      "uses": 35,
+      "avgW": 845,
+      "minutes": 22,
+      "kwh": 0.32
+    }
+  },
+  "provable": [
+    {
+      "windowId": "day",
+      "metric": "avgW",
+      "cutPct": 10,
+      "catches7Pct": 30,
+      "catches14Pct": 48
+    },
+    {
+      "windowId": "day",
+      "metric": "avgW",
+      "cutPct": 20,
+      "catches7Pct": 63,
+      "catches14Pct": 100
+    },
+    {
+      "windowId": "day",
+      "metric": "avgW",
+      "cutPct": 30,
+      "catches7Pct": 80,
+      "catches14Pct": 100
+    },
+    {
+      "windowId": "day",
+      "metric": "avgW",
+      "cutPct": 40,
+      "catches7Pct": 83,
+      "catches14Pct": 100
+    },
+    {
+      "windowId": "day",
+      "metric": "minutes",
+      "cutPct": 10,
+      "catches7Pct": 0,
+      "catches14Pct": 15
+    },
+    {
+      "windowId": "day",
+      "metric": "minutes",
+      "cutPct": 20,
+      "catches7Pct": 5,
+      "catches14Pct": 15
+    },
+    {
+      "windowId": "day",
+      "metric": "minutes",
+      "cutPct": 30,
+      "catches7Pct": 15,
+      "catches14Pct": 23
+    },
+    {
+      "windowId": "day",
+      "metric": "minutes",
+      "cutPct": 40,
+      "catches7Pct": 23,
+      "catches14Pct": 40
+    },
+    {
+      "windowId": "evening",
+      "metric": "avgW",
+      "cutPct": 10,
+      "catches7Pct": 13,
+      "catches14Pct": 45
+    },
+    {
+      "windowId": "evening",
+      "metric": "avgW",
+      "cutPct": 20,
+      "catches7Pct": 38,
+      "catches14Pct": 88
+    },
+    {
+      "windowId": "evening",
+      "metric": "avgW",
+      "cutPct": 30,
+      "catches7Pct": 38,
+      "catches14Pct": 98
+    },
+    {
+      "windowId": "evening",
+      "metric": "avgW",
+      "cutPct": 40,
+      "catches7Pct": 38,
+      "catches14Pct": 98
+    },
+    {
+      "windowId": "evening",
+      "metric": "minutes",
+      "cutPct": 10,
+      "catches7Pct": 3,
+      "catches14Pct": 5
+    },
+    {
+      "windowId": "evening",
+      "metric": "minutes",
+      "cutPct": 20,
+      "catches7Pct": 3,
+      "catches14Pct": 10
+    },
+    {
+      "windowId": "evening",
+      "metric": "minutes",
+      "cutPct": 30,
+      "catches7Pct": 5,
+      "catches14Pct": 13
+    },
+    {
+      "windowId": "evening",
+      "metric": "minutes",
+      "cutPct": 40,
+      "catches7Pct": 8,
+      "catches14Pct": 20
+    },
+    {
+      "windowId": "night",
+      "metric": "avgW",
+      "cutPct": 10,
+      "catches7Pct": 20,
+      "catches14Pct": 45
+    },
+    {
+      "windowId": "night",
+      "metric": "avgW",
+      "cutPct": 20,
+      "catches7Pct": 45,
+      "catches14Pct": 95
+    },
+    {
+      "windowId": "night",
+      "metric": "avgW",
+      "cutPct": 30,
+      "catches7Pct": 53,
+      "catches14Pct": 98
+    },
+    {
+      "windowId": "night",
+      "metric": "avgW",
+      "cutPct": 40,
+      "catches7Pct": 57,
+      "catches14Pct": 98
+    },
+    {
+      "windowId": "night",
+      "metric": "minutes",
+      "cutPct": 10,
+      "catches7Pct": 8,
+      "catches14Pct": 18
+    },
+    {
+      "windowId": "night",
+      "metric": "minutes",
+      "cutPct": 20,
+      "catches7Pct": 8,
+      "catches14Pct": 23
+    },
+    {
+      "windowId": "night",
+      "metric": "minutes",
+      "cutPct": 30,
+      "catches7Pct": 10,
+      "catches14Pct": 23
+    },
+    {
+      "windowId": "night",
+      "metric": "minutes",
+      "cutPct": 40,
+      "catches7Pct": 13,
+      "catches14Pct": 33
+    }
+  ],
   "claims": [
     {
       "id": "night-only",

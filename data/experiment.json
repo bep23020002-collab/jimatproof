@@ -10,10 +10,6 @@
   "applianceConfirmed": "The shared living-room air conditioner (model not known yet)",
   "log": [
     {
-      "at": "2026-12-22T12:43:00.000Z",
-      "text": "Owner confirmed: meter 001 is on the living-room air conditioner; the earlier mix-up was because there are too many devices."
-    },
-    {
       "at": "2026-12-21T13:39:46.010Z",
       "text": "Agent identified the load (template)."
     },
@@ -114,10 +110,6 @@
       "text": "Agent identified the load (template)."
     },
     {
-      "at": "2026-12-21T14:12:00.000Z",
-      "text": "A re-run failed (all Gemini models busy or over quota); the earlier Gemini identification was kept."
-    },
-    {
       "at": "2026-12-21T14:11:35.798Z",
       "text": "Published spec removed: it is the owner's own room air conditioner; this meter is on the living-room air conditioner"
     },
@@ -140,6 +132,10 @@
     {
       "at": "2026-12-21T14:11:35.848Z",
       "text": "Found by the evidence: this meter's air conditioner used more energy (about 116 kWh/month in December) than the owner's whole room bill (102.6 kWh in October), and mostly in the daytime — the meter turned out to be on the living-room air conditioner."
+    },
+    {
+      "at": "2026-12-21T14:12:00.000Z",
+      "text": "A re-run failed (all Gemini models busy or over quota); the earlier Gemini identification was kept."
     },
     {
       "at": "2026-12-21T14:13:28.507Z",
@@ -192,25 +188,56 @@
     {
       "at": "2026-12-22T10:22:56.570Z",
       "text": "Agent proposed: Set the living room air conditioner to 25 °C instead of a lower setting during the day (08:00 to 18:00). (gemini)."
+    },
+    {
+      "at": "2026-12-22T12:43:00.000Z",
+      "text": "Owner confirmed: meter 001 is on the living-room air conditioner; the earlier mix-up was because there are too many devices."
+    },
+    {
+      "at": "2026-12-22T15:31:40.170Z",
+      "text": "Agent identified the load (gemini)."
+    },
+    {
+      "at": "2026-12-22T15:32:11.507Z",
+      "text": "Agent identified the load (gemini)."
+    },
+    {
+      "at": "2026-12-22T15:35:43.999Z",
+      "text": "Agent identified the load (gemini)."
+    },
+    {
+      "at": "2026-12-22T15:36:18.544Z",
+      "text": "Agent proposed: Set the living-room air conditioner to 24 °C instead of 22 °C during daytime hours (08:00–18:00). (gemini)."
+    },
+    {
+      "at": "2026-12-22T15:37:00.501Z",
+      "text": "Agent proposed: Set the living room air conditioner to 24 °C instead of 22 °C during the daytime (08:00–18:00). (gemini)."
+    },
+    {
+      "at": "2026-12-22T15:37:00.501Z",
+      "text": "Agent proposed: Set the living room air conditioner to 24 °C instead of 22 °C during the daytime (08:00–18:00). (gemini)."
+    },
+    {
+      "at": "2026-12-22T15:38:16.000Z",
+      "text": "Provability check added: a plan must be one the meter can prove within 14 days (from the 29-day table). Gemini's 10% plan failed it; the 20% plan from the run before it was restored."
     }
   ],
   "identify": {
     "output": {
-      "appliance": "Air Conditioner (likely 1.0 HP)",
+      "appliance": "Shared living-room air conditioner",
       "confidence": "high",
       "evidence": [
-        "The power draw is consistently between 830 and 945 Watts when it is running.",
-        "Most of the energy (64%) is used during the day between 08:00 and 18:00.",
-        "It runs for long periods, with a median run of 34.5 minutes and a maximum of 183.4 minutes.",
-        "Usage is spread across the whole day, including 24% during late-night hours (23:00–08:00)."
+        "Most runs draw 830 to 945 W, fitting an air conditioner compressor.",
+        "Energy shares are 37% during daytime (08 to 18), 28% during evening (18 to 23), and 36% during late night (23 to 08).",
+        "Runs happen across various hours including late night and early morning sessions lasting over two hours."
       ],
       "conflicts": [],
-      "questionForOwner": "When you are back, could you check if the air conditioner is an 'Inverter' model or a standard one?"
+      "questionForOwner": "⟦removed: the owner's whereabouts⟧, do you know if your housemates leave the living room air conditioner running continuously for long stretches overnight?"
     },
     "source": "gemini",
-    "model": "gemini-3-flash-preview",
+    "model": "gemini-3.5-flash-lite",
     "trace": [],
-    "at": "2026-12-22T10:20:35.838Z",
+    "at": "2026-12-22T15:35:43.999Z",
     "ownerNotes": "Student renting a room in a shared house. This meter (GridGuard 001) is on the shared living-room air conditioner. The housemates use it at any time of day. The landlord pays the living room's electricity (on the house's SEB bill). The owner chose not to ask the housemates to change anything."
   },
   "corrections": [
@@ -266,205 +293,162 @@
         "askOwner": "What temperature is the living room AC remote currently set to?",
         "messageDraft": "Hi guys! I noticed the living room AC uses the most energy during the day (about 64% of the total). Would you mind setting it to 25 °C when you use it? It would really help keep the sub-meter bill down ⟦removed: the owner's whereabouts⟧. Thanks!"
       }
+    },
+    {
+      "at": "2026-12-22T15:37:00.501Z",
+      "step": "plan",
+      "model": "gemini-3.5-flash-lite",
+      "unknown": "provability: Gemini wrote that 14 days of normal use would always catch a 10% daytime cut; weeks rebuilt from all 29 days catch it only 48% of the time (80% needed). The provability check was added right after this run, so this plan was set aside and the earlier 20% plan restored.",
+      "draft": {
+        "action": "Set the living room air conditioner to 24 °C instead of 22 °C during the daytime (08:00–18:00).",
+        "why": "In weeks rebuilt from the real days, 14 days of normal use caught a 10% reduction in average power every time in the daytime window. This is expected to save 3.9 kWh per month (worth RM 0.53 to RM 0.99 on the landlord's bill).",
+        "windowId": "day",
+        "metric": "avgW",
+        "reductionPct": 10,
+        "howToVerify": "Check the GridGuard 001 meter after 14 days to see if the average power in the daytime window dropped by about 10%.",
+        "daysNeeded": 14,
+        "risks": "Room temperature might feel slightly warmer during the hottest hours.",
+        "askOwner": "Could you let me know what temperature the air conditioner is currently set to?",
+        "messageDraft": "Hi everyone! Hope you're enjoying the holidays. Since the living room air conditioner runs about 3.92 hours a day, nudging the temperature up slightly to 24 °C during the day helps keep the landlord's energy use down ⟦removed: the owner's whereabouts⟧. Thanks for helping out!",
+        "estimate": {
+          "windowLabel": "Daytime (08:00–18:00)",
+          "metricLabel": "average power while in use",
+          "unit": "W",
+          "usesSoFar": 39,
+          "baselinePerUse": 919,
+          "predictedPerUse": 827,
+          "predictedPct": 10,
+          "baselineKwhPerDay": 1.31,
+          "predictedSavingKwhPerDay": 0.13,
+          "monthKwh": 3.9,
+          "monthRm": null,
+          "monthRmRange": [
+            0.53,
+            0.99
+          ],
+          "payer": "landlord",
+          "assumption": "10% less energy in daytime (08:00–18:00) than the average normal day (1.31 kWh over 27 day(s)), every day for 30 days, valued on the whole bill."
+        }
+      }
     }
   ],
   "plan": {
     "output": {
-      "action": "Set the living room air conditioner to 25 °C instead of a lower setting during the day (08:00 to 18:00).",
-      "why": "Daytime use is the largest cost, accounting for 64% of the AC's energy (2.44 kWh/day). Reducing the average power by 10% (by raising the temperature) is estimated to save between RM 0.97 and RM 1.84 per month on the landlord's SEB bill.",
+      "action": "Set the living-room air conditioner to 24 °C instead of 22 °C during daytime hours (08:00–18:00).",
+      "why": "During the daytime window (08:00–18:00), the air conditioner runs with an average power of 919 W. Raising the temperature setting slightly to reduce power by 20% can save about 7.8 kWh per month on the landlord's bill (estimated at RM 1.05 to RM 1.99 per month). The meter can prove this change within 14 days with 100% certainty (catches14Pct is 100).",
       "windowId": "day",
       "metric": "avgW",
-      "reductionPct": 10,
-      "howToVerify": "The meter should show the average power (avgW) for daytime uses dropping from 885 W to about 797 W.",
-      "daysNeeded": 3,
-      "risks": "The living room might feel slightly warmer during peak afternoon heat, but 25 °C is generally considered a comfortable and efficient setting.",
-      "askOwner": "What temperature setting do your housemates usually use during the day?",
-      "messageDraft": "Hi everyone! I noticed the living room AC works hardest during the hot afternoons (8am–6pm). If we set it to 25°C, it could save the landlord up to RM 1.84 a month on the house bill. Just a small change to help keep the electricity usage down ⟦removed: the owner's whereabouts⟧!",
+      "reductionPct": 20,
+      "howToVerify": "Check the GridGuard meter after 14 days of normal use to verify that average power in the daytime window drops toward 735 W.",
+      "daysNeeded": 14,
+      "risks": "Room might feel slightly warmer during the hottest hours.",
+      "askOwner": "What is the current temperature setting on the air conditioner?",
+      "messageDraft": "Hi everyone! Hope you're having a good holiday. When using the living-room air conditioner during the day, could we try setting it 2 degrees higher (around 24 °C)? It uses less electricity without making the room uncomfortably warm, and helps keep the shared utility bills down.",
       "estimate": {
         "windowLabel": "Daytime (08:00–18:00)",
         "metricLabel": "average power while in use",
         "unit": "W",
-        "usesSoFar": 7,
-        "baselinePerUse": 885,
-        "predictedPerUse": 797,
-        "predictedPct": 10,
-        "baselineKwhPerDay": 2.44,
-        "predictedKwhPerDay": 0.24,
-        "monthKwh": 7.2,
+        "usesSoFar": 39,
+        "baselinePerUse": 919,
+        "predictedPerUse": 735,
+        "predictedPct": 20,
+        "baselineKwhPerDay": 1.31,
+        "predictedSavingKwhPerDay": 0.26,
+        "monthKwh": 7.8,
         "monthRm": null,
         "monthRmRange": [
-          0.97,
-          1.84
+          1.05,
+          1.99
         ],
         "payer": "landlord",
-        "assumption": "10% less energy in daytime (08:00–18:00) than the average normal day (2.44 kWh over 4 day(s)), every day for 30 days, valued on the whole bill."
+        "assumption": "20% less energy in daytime (08:00–18:00) than the average normal day (1.31 kWh over 27 day(s)), every day for 30 days, valued on the whole bill."
       }
     },
     "source": "gemini",
-    "model": "gemini-3-flash-preview",
+    "model": "gemini-3.5-flash-lite",
     "trace": [
-      {
-        "name": "list_uses",
-        "args": {},
-        "result": {
-          "uses": [
-            {
-              "start": "2026-12-19 17:00",
-              "end": "2026-12-19 19:00",
-              "minutes": 43.2,
-              "kwh": 0.478,
-              "avgW": 664,
-              "tempC": 26.5,
-              "rainMm": 3.4
-            },
-            {
-              "start": "2026-12-20 00:00",
-              "end": "2026-12-20 02:00",
-              "minutes": 67.1,
-              "kwh": 0.947,
-              "avgW": 847,
-              "tempC": 25.4,
-              "rainMm": 1.6
-            },
-            {
-              "start": "2026-12-20 08:00",
-              "end": "2026-12-20 09:00",
-              "minutes": 27.8,
-              "kwh": 0.41,
-              "avgW": 885,
-              "tempC": 26.5,
-              "rainMm": 0
-            },
-            {
-              "start": "2026-12-20 10:00",
-              "end": "2026-12-20 14:00",
-              "minutes": 188.2,
-              "kwh": 2.808,
-              "avgW": 895,
-              "tempC": 31,
-              "rainMm": 0.4
-            },
-            {
-              "start": "2026-12-20 14:00",
-              "end": "2026-12-20 16:00",
-              "minutes": 100.7,
-              "kwh": 1.406,
-              "avgW": 838,
-              "tempC": 30.4,
-              "rainMm": 1.1
-            },
-            {
-              "start": "2026-12-20 22:00",
-              "end": "2026-12-21 02:00",
-              "minutes": 137.9,
-              "kwh": 1.713,
-              "avgW": 745,
-              "tempC": 26.9,
-              "rainMm": 0
-            },
-            {
-              "start": "2026-12-21 14:00",
-              "end": "2026-12-21 17:00",
-              "minutes": 90.5,
-              "kwh": 1.442,
-              "avgW": 956,
-              "tempC": 32.3,
-              "rainMm": 0
-            },
-            {
-              "start": "2026-12-21 17:00",
-              "end": "2026-12-21 19:00",
-              "minutes": 81.5,
-              "kwh": 1.035,
-              "avgW": 762,
-              "tempC": 29.1,
-              "rainMm": 0
-            },
-            {
-              "start": "2026-12-21 19:00",
-              "end": "2026-12-21 20:00",
-              "minutes": 21.2,
-              "kwh": 0.322,
-              "avgW": 911,
-              "tempC": 27.7,
-              "rainMm": 0
-            },
-            {
-              "start": "2026-12-21 22:00",
-              "end": "2026-12-22 01:00",
-              "minutes": 83.6,
-              "kwh": 1.042,
-              "avgW": 748,
-              "tempC": 26.1,
-              "rainMm": 0
-            },
-            {
-              "start": "2026-12-22 14:00",
-              "end": "2026-12-22 18:00",
-              "minutes": 183.4,
-              "kwh": 2.997,
-              "avgW": 980,
-              "tempC": 32.5,
-              "rainMm": 0
-            }
-          ]
-        }
-      },
       {
         "name": "estimate_saving",
         "args": {
+          "reductionPct": 20,
           "windowId": "day",
-          "reductionPct": 10,
           "metric": "avgW"
         },
         "result": {
           "windowLabel": "Daytime (08:00–18:00)",
           "metricLabel": "average power while in use",
           "unit": "W",
-          "usesSoFar": 7,
-          "baselinePerUse": 885,
-          "predictedPerUse": 797,
-          "predictedPct": 10,
-          "baselineKwhPerDay": 2.44,
-          "predictedKwhPerDay": 0.24,
-          "monthKwh": 7.2,
+          "usesSoFar": 39,
+          "baselinePerUse": 919,
+          "predictedPerUse": 735,
+          "predictedPct": 20,
+          "baselineKwhPerDay": 1.31,
+          "predictedSavingKwhPerDay": 0.26,
+          "monthKwh": 7.8,
           "monthRm": null,
           "monthRmRange": [
-            0.97,
-            1.84
+            1.05,
+            1.99
           ],
           "payer": "landlord",
-          "assumption": "10% less energy in daytime (08:00–18:00) than the average normal day (2.44 kWh over 4 day(s)), every day for 30 days, valued on the whole bill."
+          "assumption": "20% less energy in daytime (08:00–18:00) than the average normal day (1.31 kWh over 27 day(s)), every day for 30 days, valued on the whole bill."
         }
       },
       {
         "name": "estimate_saving",
         "args": {
-          "reductionPct": 15,
-          "windowId": "day",
-          "metric": "minutes"
+          "windowId": "evening",
+          "reductionPct": 20,
+          "metric": "avgW"
         },
         "result": {
-          "windowLabel": "Daytime (08:00–18:00)",
-          "metricLabel": "minutes per use",
-          "unit": "min",
-          "usesSoFar": 7,
-          "baselinePerUse": 91,
-          "predictedPerUse": 77,
-          "predictedPct": 15,
-          "baselineKwhPerDay": 2.44,
-          "predictedKwhPerDay": 0.37,
-          "monthKwh": 11.1,
+          "windowLabel": "Evening (18:00–23:00)",
+          "metricLabel": "average power while in use",
+          "unit": "W",
+          "usesSoFar": 36,
+          "baselinePerUse": 874,
+          "predictedPerUse": 699,
+          "predictedPct": 20,
+          "baselineKwhPerDay": 0.99,
+          "predictedSavingKwhPerDay": 0.2,
+          "monthKwh": 6,
           "monthRm": null,
           "monthRmRange": [
-            1.5,
-            2.83
+            0.81,
+            1.53
           ],
           "payer": "landlord",
-          "assumption": "15% less energy in daytime (08:00–18:00) than the average normal day (2.44 kWh over 4 day(s)), every day for 30 days, valued on the whole bill."
+          "assumption": "20% less energy in evening (18:00–23:00) than the average normal day (0.99 kWh over 26 day(s)), every day for 30 days, valued on the whole bill."
+        }
+      },
+      {
+        "name": "estimate_saving",
+        "args": {
+          "windowId": "night",
+          "metric": "avgW",
+          "reductionPct": 20
+        },
+        "result": {
+          "windowLabel": "Late night (23:00–08:00)",
+          "metricLabel": "average power while in use",
+          "unit": "W",
+          "usesSoFar": 35,
+          "baselinePerUse": 845,
+          "predictedPerUse": 676,
+          "predictedPct": 20,
+          "baselineKwhPerDay": 1.27,
+          "predictedSavingKwhPerDay": 0.25,
+          "monthKwh": 7.5,
+          "monthRm": null,
+          "monthRmRange": [
+            1.01,
+            1.91
+          ],
+          "payer": "landlord",
+          "assumption": "20% less energy in late night (23:00–08:00) than the average normal day (1.27 kWh over 24 day(s)), every day for 30 days, valued on the whole bill."
         }
       }
     ],
-    "at": "2026-12-22T10:22:56.575Z"
+    "at": "2026-12-22T15:36:18.545Z"
   }
 }

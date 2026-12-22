@@ -106,7 +106,7 @@ export default function Dashboard({ state }: { state: AppState }) {
       return {
         cls: "wait",
         tag: "Monitoring",
-        big: `It caught its owner's mix-up${(exp.guardLog ?? []).length ? " and an AI pricing error" : ""} — and claims no saving it can't prove`,
+        big: `It caught its owner's mix-up${(exp.guardLog ?? []).length === 1 ? " and an AI pricing error" : (exp.guardLog ?? []).length > 1 ? ` and ${(exp.guardLog ?? []).length} AI errors` : ""} — and claims no saving it can't prove`,
         sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
           state.earlier
             ? ` Across all ${state.earlier.days.total} days of this meter's readings, the checker never claimed a saving in ${state.earlier.checker.pretendChanges} pretend changes.`
@@ -737,7 +737,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
             <div className="card" style={{ marginTop: 12 }}>
               <b>The number guard at work</b>
               <p className="muted" style={{ margin: "4px 0" }}>
-                Answers Gemini gave that were rejected because they contained a figure the code never computed. A rejected answer never replaces an accepted one.
+                Answers Gemini gave that code rejected: a figure the code never computed, or a plan the meter could not prove. A rejected answer never replaces an accepted one.
               </p>
               {(exp.guardLog ?? []).map((g, i) => (
                 <details key={i} className="math">

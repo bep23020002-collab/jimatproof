@@ -50,7 +50,7 @@ export function getState(): AppState {
   const weather = loadWeather();
   const earlier = loadEarlier();
   const doneT = experiment.plan?.doneAt ? Date.parse(experiment.plan.doneAt) : undefined;
-  const { facts, dayStatsAll, uses } = buildFacts(readings, experiment.household, weather, { beforeT: doneT, spec: experiment.spec });
+  const { facts, dayStatsAll, uses } = buildFacts(readings, experiment.household, weather, { beforeT: doneT, spec: experiment.spec, earlier });
   const runs = detectRuns(readings);
   let mv: MvResult | null = null;
   let mvUse: UseResult | null = null;
@@ -87,16 +87,20 @@ export function getState(): AppState {
     planCheck: (() => {
       const p = experiment.plan?.output;
       if (!p) return null;
-      const e = earlier?.checker;
-      const ep = p.windowId === "day" && p.metric === "avgW" ? (p.reductionPct === 10 ? e?.power10 : p.reductionPct === 20 ? e?.power20 : null) : null;
-      if (e && ep) {
-        const points = ep.points.map((x) => ({ days: x.days, rate: x.catchesPct / 100, falseRate: x.falseSavingPct / 100 }));
+      // Prefer the table built from all of this meter's days (earlier private days included).
+      const rows = earlier?.provable?.filter((r) => r.windowId === p.windowId && r.metric === p.metric) ?? [];
+      const row = rows.find((r) => r.cutPct === p.reductionPct);
+      if (earlier && row) {
+        const points = [
+          { days: 7, rate: (row.catches7Pct ?? 0) / 100, falseRate: 0 },
+          { days: 14, rate: (row.catches14Pct ?? 0) / 100, falseRate: 0 },
+        ];
         return {
           cutPct: p.reductionPct,
           daysClaimed: p.daysNeeded,
-          power: { cutPct: p.reductionPct, reps: 60, realDays: ep.realDays, points, daysNeeded: points.find((x) => x.rate >= 0.8)?.days ?? null },
-          weekCutPct: e.weekCutPct,
-          basisDays: ep.realDays,
+          power: { cutPct: p.reductionPct, reps: 40, realDays: earlier.days.total, points, daysNeeded: points.find((x) => x.rate >= 0.8)?.days ?? null },
+          weekCutPct: rows.find((r) => (r.catches7Pct ?? 0) >= 80)?.cutPct ?? null,
+          basisDays: earlier.days.total,
         };
       }
       const base = doneT ? uses.filter((u) => u.end <= doneT) : uses;

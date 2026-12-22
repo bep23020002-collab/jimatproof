@@ -1,3 +1,4 @@
+import type { EarlierSummary } from "../earlier";
 // The facts the agent is allowed to see and quote. Built by deterministic code from
 // the meter readings, the weather and the tariff. Only these summaries are ever sent
 // to Gemini — never the raw readings.
@@ -47,6 +48,11 @@ export interface Facts {
   /** Average per day over days with good coverage, per window. */
   averages: Record<string, { applianceKwh: number; onHours: number; days: number }>;
   household: HouseholdInfo;
+  /**
+   * When aggregates over all of this meter's days exist (earlier days kept private), the averages,
+   * per-use medians and pace above use them; this says so, and lists which cuts the meter can prove.
+   */
+  allDays: { days: number; publishedDays: number; first: string; last: string; provable: EarlierSummary["provable"] } | null;
   /** The maker's published spec for the owner's model and how the meter compares (if known). */
   applianceSpec: (Omit<ApplianceSpec, "sourceUrl"> & { measuredVsSpec: string; shareOfMaxPct: number | null }) | null;
   billing: {
@@ -76,7 +82,7 @@ export function buildFacts(
   readings: Reading[],
   household: HouseholdInfo,
   weather: WeatherData | null,
-  opts: { meterName?: string; beforeT?: number; spec?: ApplianceSpec } = {},
+  opts: { meterName?: string; beforeT?: number; spec?: ApplianceSpec; earlier?: EarlierSummary | null } = {},
 ): { facts: Facts; dayStatsAll: DayStats[]; sessions: Session[]; uses: Use[] } {
   const runs = detectRuns(readings);
   const sessions = groupSessions(runs);
@@ -99,6 +105,15 @@ export function buildFacts(
     const med = (f: (u: Use) => number, d: number) => (us.length ? round(median(us.map(f)), d) : null);
     useMedians[w.id] = { uses: us.length, avgW: med((u) => u.avgW, 0), minutes: med((u) => u.minutes, 0), kwh: med((u) => u.kwh, 2) };
   }
+  // Aggregates over all of this meter's days (earlier private days included) are more reliable than
+  // the few published days, so they replace the window averages and per-use medians when present.
+  const e = opts.beforeT ? null : (opts.earlier ?? null);
+  if (e) {
+    for (const w of WINDOWS) {
+      if (e.averages[w.id]) averages[w.id] = e.averages[w.id];
+      if (e.useMedians[w.id]) useMedians[w.id] = e.useMedians[w.id];
+    }
+  }
   // Monthly pace: each part of the day is averaged over the days whose readings cover that part
   // (the meter often drops offline at night, so whole days with full coverage are rare).
   const paceParts = (["day", "evening", "night"] as const).map((id) => ({ windowId: id, label: WINDOWS.find((w) => w.id === id)!.label, kwhPerDay: averages[id].applianceKwh, days: averages[id].days }));
@@ -120,6 +135,7 @@ export function buildFacts(
     })),
     averages,
     household,
+    allDays: e ? { days: e.days.total, publishedDays: e.days.published, first: e.days.first, last: e.days.last, provable: e.provable } : null,
     applianceSpec: opts.spec
       ? (() => {
           const c = checkSpec(opts.spec!, sig.stepW);

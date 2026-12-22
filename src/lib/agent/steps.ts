@@ -107,6 +107,7 @@ function identifyRaw(facts: Facts, ownerAppliance: string | null): Promise<StepR
   const ctx = {
     signature: { ...s, hourShareLabels: blocks },
     energySharePct: { "daytime 08–18": shares.day, "evening 18–23": shares.evening, "late night 23–08": shares.night },
+    energySharesCover: facts.allDays ? `all ${facts.allDays.days} days of this meter (${facts.allDays.first} to ${facts.allDays.last}); the uses list covers only the ${facts.allDays.publishedDays} published days` : "the published days",
     uses: facts.uses.map((u) => ({ start: u.start, end: u.end, minutes: u.minutes, kwh: u.kwh, avgW: u.avgW })),
     ownerSays: facts.household.notes || "nothing yet",
     ownerSaysTheApplianceIs: ownerAppliance ?? "not said yet",
@@ -122,7 +123,7 @@ function identifyRaw(facts: Facts, ownerAppliance: string | null): Promise<StepR
 ${JSON.stringify(ctx)}
 1. What appliance is it most likely to be? Write for a non-engineer: no variable names (say "most runs draw 830–945 W", not "P10/P90"), and use the energy shares exactly as given. If the owner named the model, check whether the meter's signature fits it (an inverter air conditioner varies its power instead of only switching on and off) and say so. Give 2–4 short evidence points that cite the numbers (write shares as percentages) and a confidence.
 2. Compare the owner's CURRENT account ("ownerSays") with the meter. Earlier, already-corrected statements are not conflicts. If they disagree (for example about WHEN or HOW MUCH the appliance runs), list each disagreement in "conflicts" with the meter evidence (dates, local times, kWh). Do not assume either side is wrong: the meter may be on a different circuit, another person may use the appliance, or the owner may be generalising. Only list a conflict when the owner's current account cannot be true given the meter; a vague account ("sometimes") is not a conflict, and use by other people the notes mention (housemates, family) is not a conflict. Leave "conflicts" empty if they agree.
-3. Ask ONE question that would settle the biggest uncertainty.`,
+3. Ask ONE question that would settle the biggest uncertainty about the appliance or the meter. Never ask the owner to name, watch or report on other people (housemates, family).`,
         schema: IDENTIFY_SCHEMA,
       }),
     () => ({
@@ -322,14 +323,15 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
   ];
   const template = (): Plan => {
     const best = [...WINDOWS.filter((w) => w.id !== "all")].sort((a, b) => facts.averages[b.id].applianceKwh - facts.averages[a.id].applianceKwh)[0];
+    const row = facts.allDays?.provable.find((r) => r.windowId === best.id && r.metric === "avgW" && (r.catches14Pct ?? 0) >= 80);
     return {
       action: `In ${best.label.toLowerCase()}, set the air conditioner 2 °C warmer than usual and use the fan with it.`,
       why: `${best.label} is when it uses the most energy on normal days.`,
       windowId: best.id,
       metric: "avgW",
-      reductionPct: 15,
+      reductionPct: row?.cutPct ?? 15,
       howToVerify: `Each use in ${best.label.toLowerCase()} after the change is compared with normal uses at the same outdoor temperature (${USE_METRIC.avgW.label}).`,
-      daysNeeded: 2,
+      daysNeeded: row ? ((row.catches7Pct ?? 0) >= 80 ? 7 : 14) : 2,
       risks: "Hot or rainy days change aircon use on their own; one good day is not proof.",
       askOwner: "What temperature is the air conditioner usually set to?",
       messageDraft: `Hi all, the meter on our air conditioner shows it uses about ${facts.billing.applianceMonthKwh} kWh a month. Could we try setting it 2 °C warmer for a few days? The meter will show whether it makes a difference.`,
@@ -343,12 +345,13 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
         prompt: `Owner's notes about their routine and limits: "${facts.household.notes || "none given"}".
 Facts you already have (no need to fetch them again):
 ${JSON.stringify({ windows: WINDOWS.map((w) => ({ id: w.id, label: w.label, perDay: facts.averages[w.id], perUse: facts.useMedians[w.id] })), bill: facts.billing, tariff: facts.household.tariff, flatSenPerKwh: facts.household.flatSenPerKwh ?? null, applianceSpec: facts.applianceSpec })}
-Find the ONE change to how they use this appliance that is most likely to cut their bill without hurting their comfort, and that the meter can verify within 2–3 days.
+Find the ONE change to how they use this appliance that is most likely to cut their bill without hurting their comfort, and that the meter can prove within 14 days.
+${facts.allDays ? `The averages and per-use medians cover all ${facts.allDays.days} days of this meter (${facts.allDays.first} to ${facts.allDays.last}), not just the ${facts.allDays.publishedDays} published days. "provable" gives, for each window and metric, how often weeks rebuilt from those days catch a cut of each size with 7 and 14 days of normal use: ${JSON.stringify(facts.allDays.provable)}. Choose a window, metric and reductionPct with catches14Pct of at least 80, and set daysNeeded to 7 if catches7Pct is at least 80, otherwise 14. Never promise a proof the table says the meter cannot give. In "why", say it in plain words (for example "in weeks rebuilt from the real days, 14 days of normal use caught a cut this size every time"); never write field names such as catches14Pct, and never say "certain" or "certainty".` : ""}
 Requests are limited, so be efficient: in ONE turn, call estimate_saving for 2–3 different options at once (parallel calls), plus list_uses if you need individual uses and outdoor temperatures. Then decide.
 Choose the metric that matches the change (avgW for a temperature setting, minutes for a timer). Pick a modest reductionPct. In "why", cite numbers the tools returned.
 Money: only quote amounts exactly as estimate_saving returns them. If "payer" is "landlord", quote the range monthRmRange and say it is on the landlord's bill; never price this appliance at the owner's own room rate.
 "action" must be ONE concrete instruction the owner can follow tomorrow, with exact settings or times (e.g. "Set 25 °C instead of 23 °C from 12:00 to 18:00"). If the owner's notes do not give what you need (such as the current temperature setting), use your best assumption in the action and ask for it in "askOwner"; otherwise leave "askOwner" empty.
-If other people use the appliance (e.g. housemates in a shared room), write "messageDraft": a short, friendly message (3–4 sentences, plain English) the owner could send them, with one or two numbers from the facts and the proposed change. It is only a draft; the owner decides whether to send it.`,
+If other people use the appliance (e.g. housemates in a shared room), write "messageDraft": a short, friendly message (3–4 sentences, plain English) the owner could send them, with one or two numbers from the facts and the proposed change. It is only a draft; the owner decides whether to send it. If "payer" is "landlord", the message must not say it lowers the housemates' own bills.`,
         tools,
         schema: PLAN_SCHEMA,
       }),
@@ -358,6 +361,23 @@ If other people use the appliance (e.g. housemates in a shared room), write "mes
   const windowId = WINDOWS.some((w) => w.id === p.windowId) ? p.windowId : "all";
   const metric = toMetric(p.metric);
   const reductionPct = Math.max(5, Math.min(60, Number(p.reductionPct) || 15));
+  // Provability check (code, not the model): the meter must be able to prove the proposed cut.
+  // The number guard cannot catch this, because the wrong claim is made of numbers that exist.
+  const row = facts.allDays?.provable.find((r) => r.windowId === windowId && r.metric === metric && r.cutPct === reductionPct);
+  if (res.source === "gemini" && facts.allDays && (!row || (row.catches14Pct ?? 0) < 80)) {
+    const t = template();
+    const tw = WINDOWS.some((w) => w.id === t.windowId) ? t.windowId : "all";
+    const reason = row
+      ? `Provability check rejected Gemini's plan: weeks rebuilt from all ${facts.allDays.days} days catch a ${reductionPct}% cut in ${windowId} ${metric} only ${row.catches14Pct}% of the time with 14 days (80% needed).`
+      : `Provability check rejected Gemini's plan: the meter has no proof table for a ${reductionPct}% cut in ${windowId} ${metric}.`;
+    return {
+      ...res,
+      source: "template-guard",
+      rejected: res.output,
+      fallbackReason: reason,
+      output: { ...t, windowId: tw, metric: t.metric, estimate: estimateSaving(facts, tw, t.metric, t.reductionPct) },
+    };
+  }
   return { ...res, output: { ...p, windowId, metric, reductionPct, estimate: estimateSaving(facts, windowId, metric, reductionPct) } };
 }
 

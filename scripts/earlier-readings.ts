@@ -8,8 +8,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { analyse, checkAll } from "../src/lib/claims";
+import { WINDOWS } from "../src/lib/days";
+import { inWindow } from "../src/lib/mvUses";
 import { loadMeterData, loadWeather } from "../src/lib/data";
-import { round } from "../src/lib/readings";
+import { mean, round } from "../src/lib/readings";
+import { median } from "../src/lib/stats";
 import { powerCurve, validate } from "../src/lib/validate";
 
 const { readings, files } = loadMeterData({ includePrivate: true });
@@ -21,6 +24,30 @@ const curve = (cut: number) => powerCurve(a.uses, "day", "avgW", cut, [7, 14, 21
 const p20 = curve(20);
 const p10 = curve(10);
 const claims = checkAll(a).map((c) => ({ id: c.id, claim: c.claim, verdict: c.verdict, evidence: c.evidence }));
+
+// Per-window averages over all days (each window averaged over the days whose readings cover it),
+// the same rule the app uses for the published days.
+const averages = Object.fromEntries(
+  WINDOWS.map((w) => {
+    const good = a.days.filter((d) => d.windows[w.id].coverage >= 0.8);
+    return [w.id, { applianceKwh: round(mean(good.map((d) => d.windows[w.id].applianceKwh)) || 0, 2), onHours: round(mean(good.map((d) => d.windows[w.id].onHours)) || 0, 2), days: good.length }];
+  }),
+);
+const useMedians = Object.fromEntries(
+  WINDOWS.map((w) => {
+    const us = a.uses.filter((u) => inWindow(u, w));
+    const med = (f: (u: (typeof us)[number]) => number, d: number) => (us.length ? round(median(us.map(f)), d) : null);
+    return [w.id, { uses: us.length, avgW: med((u) => u.avgW, 0), minutes: med((u) => u.minutes, 0), kwh: med((u) => u.kwh, 2) }];
+  }),
+);
+// Which cuts the checker can prove: share of rebuilt weeks that catch the cut, with 7 and 14 days of normal use.
+const provable: { windowId: string; metric: "avgW" | "minutes"; cutPct: number; catches7Pct: number | null; catches14Pct: number | null }[] = [];
+for (const windowId of ["day", "evening", "night"])
+  for (const metric of ["avgW", "minutes"] as const)
+    for (const cutPct of [10, 20, 30, 40]) {
+      const pc = powerCurve(a.uses, windowId, metric, cutPct, [7, 14], 40);
+      provable.push({ windowId, metric, cutPct, catches7Pct: pc ? Math.round(pc.points[0].rate * 100) : null, catches14Pct: pc ? Math.round(pc.points[1].rate * 100) : null });
+    }
 
 const out = {
   note: "Aggregates only. Raw readings before 19 Dec 2026 are kept private, as the owner agreed; only these results are published.",
@@ -35,6 +62,9 @@ const out = {
   },
   pace: { kwhPerDay: a.pace.perDay, sharePct: a.pace.sharePct, daysPerPart: Object.fromEntries(a.pace.parts.map((p) => [p.id, p.days])) },
   uses: { count: a.uses.length, daytime: a.uses.filter((u) => new Date(u.start + 8 * 3_600_000).getUTCHours() >= 8 && new Date(u.start + 8 * 3_600_000).getUTCHours() < 18).length },
+  averages,
+  useMedians,
+  provable,
   claims,
   checker: {
     window: v.windowLabel,

@@ -18,6 +18,11 @@ export interface EarlierSummary {
   signature: { whileRunningW: number; mostRunsW: [number, number]; standbyW: number; typicalPauseMin: number; sameOnEveryDay: string };
   pace: { kwhPerDay: number; sharePct: Record<string, number>; daysPerPart: Record<string, number> };
   uses: { count: number; daytime: number };
+  /** Per-window averages over all days, same rule as the app (window counted on a day only if 80% covered). */
+  averages: Record<string, { applianceKwh: number; onHours: number; days: number }>;
+  useMedians: Record<string, { uses: number; avgW: number | null; minutes: number | null; kwh: number | null }>;
+  /** Share of rebuilt weeks that catch a cut of each size, with 7 and 14 days of normal use. */
+  provable: { windowId: string; metric: "avgW" | "minutes"; cutPct: number; catches7Pct: number | null; catches14Pct: number | null }[];
   claims: { id: string; claim: string; verdict: Verdict; evidence: string }[];
   checker: {
     window: string;
