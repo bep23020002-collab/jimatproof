@@ -106,7 +106,11 @@ export default function Dashboard({ state }: { state: AppState }) {
       return {
         cls: "wait",
         tag: "Monitoring",
-        big: `It caught its owner's mix-up${(exp.guardLog ?? []).length === 1 ? " and caught a wrong AI answer" : (exp.guardLog ?? []).length > 1 ? ` and caught ${(exp.guardLog ?? []).length} wrong AI answers` : ""} — and claims no saving it can't prove`,
+        // Kinds of AI mistake code caught, not the number of guard-log entries (re-running a step adds entries).
+        big: `It caught its owner's mix-up${(() => {
+          const kinds = new Set((exp.guardLog ?? []).map((g) => (/provab/i.test(g.unknown) ? "proof" : "figure")));
+          return kinds.size === 0 ? "" : kinds.size === 1 ? " and an AI mistake" : ` and ${kinds.size === 2 ? "two" : kinds.size} kinds of AI mistake`;
+        })()} — and claims no saving it can't prove`,
         sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
           state.earlier
             ? ` Across all ${state.earlier.days.total} days of this meter's readings, the checker never claimed a saving in ${state.earlier.checker.pretendChanges} pretend changes.`
