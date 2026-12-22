@@ -44,13 +44,14 @@ const useMedians = Object.fromEntries(
   }),
 );
 // Which cuts the checker can prove: share of rebuilt weeks that catch the cut, with 7, 14, 21 and 28 days of normal use.
-// (21 and 28 come after 7 and 14 in the same seeded run, so the 7- and 14-day figures are unchanged by adding them.)
+// 60 rebuilt weeks per cell with the default seed, like the checker curves above, so the daytime avgW rows for 10% and 20%
+// give exactly the same 7-, 14- and 21-day figures as checker.power10 and checker.power20 (28 days comes after them).
 const provable: EarlierSummary["provable"] = [];
 const pct = (pc: ReturnType<typeof powerCurve>, i: number) => (pc ? Math.round(pc.points[i].rate * 100) : null);
 for (const windowId of ["day", "evening", "night"])
   for (const metric of ["avgW", "minutes"] as const)
     for (const cutPct of [10, 20, 30, 40]) {
-      const pc = powerCurve(a.uses, windowId, metric, cutPct, [7, 14, 21, 28], 40);
+      const pc = powerCurve(a.uses, windowId, metric, cutPct, [7, 14, 21, 28], 60);
       provable.push({ windowId, metric, cutPct, catches7Pct: pct(pc, 0), catches14Pct: pct(pc, 1), catches21Pct: pct(pc, 2), catches28Pct: pct(pc, 3) });
     }
 

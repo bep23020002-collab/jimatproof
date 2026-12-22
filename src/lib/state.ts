@@ -125,7 +125,7 @@ export function getState(): AppState {
           cutPct: p.reductionPct,
           daysClaimed: p.daysNeeded,
           basedOnCutPct: proof.basedOnCutPct,
-          power: { cutPct: proof.basedOnCutPct, reps: 40, realDays: earlier.days.total, points, daysNeeded: proof.daysNeeded },
+          power: { cutPct: proof.basedOnCutPct, reps: 60, realDays: earlier.days.total, points, daysNeeded: proof.daysNeeded },
           weekCutPct: rows.find((r) => (r.catches7Pct ?? 0) >= 80)?.cutPct ?? null,
           twoWeekCutPct: rows.find((r) => (r.catches14Pct ?? 0) >= 80)?.cutPct ?? null,
           basisDays: earlier.days.total,
