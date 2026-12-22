@@ -10,6 +10,10 @@
   "applianceConfirmed": "The shared living-room air conditioner (model not known yet)",
   "log": [
     {
+      "at": "2026-12-22T12:43:00.000Z",
+      "text": "Owner confirmed: meter 001 is on the living-room air conditioner; the earlier mix-up was because there are too many devices."
+    },
+    {
       "at": "2026-12-21T13:39:46.010Z",
       "text": "Agent identified the load (template)."
     },
@@ -237,7 +241,7 @@
       "ownerSaid": "No — this meter is probably on the living-room air conditioner, not my room's.",
       "meterShowed": [],
       "ownerNow": "No — this meter is probably on the living-room air conditioner, not my room's.",
-      "followUp": "Here the owner corrected his own earlier statement, which the agent had taken on trust. In the end the meter was right twice: about when the air conditioner runs, and about what kind of unit it is."
+      "followUp": "Here the owner corrected his own earlier statement, which the agent had taken on trust. In the end the meter was right twice: about when the air conditioner runs, and about what kind of unit it is. Confirmed by the owner on 22 Dec: meter 001 is on the living-room air conditioner. In his words (translated from Chinese): “Yes. I mixed them up because there are too many devices.”"
     }
   ],
   "monitorOnly": {
