@@ -1,1 +1,97 @@
-[]
+[
+  {
+    "key": "2e1efe4a6518ab5da28a0061",
+    "question": null,
+    "result": {
+      "source": "gemini",
+      "question": null,
+      "answer": {
+        "appliance": "Air conditioner",
+        "claimTested": "It mostly runs between 08:00 and 18:00.",
+        "basedOn": "check_time_share",
+        "explanation": "The meter shows that 64% of its energy falls between 08:00 and 18:00, which is about 2.44 of its 3.84 kWh a day. While running, it draws 895 W with most runs spanning 830 to 945 W, and it turns fully off during pauses of 10.3 minutes.",
+        "nextStep": "Log data for another 4 days to see if the daytime energy share remains near 64%."
+      },
+      "verdict": "true",
+      "check": {
+        "id": "share-mostly-8-18",
+        "claim": "It mostly runs between 08:00 and 18:00.",
+        "verdict": "true",
+        "evidence": "64% of its energy falls between 08:00 and 18:00: about 2.44 of its 3.84 kWh a day.",
+        "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_inverter",
+          "args": {},
+          "result": {
+            "id": "inverter",
+            "claim": "It is an inverter air conditioner.",
+            "verdict": "unlikely",
+            "evidence": "While running, most runs draw 830–945 W (a 13% spread), and it switches fully off between runs (typical pause 10.3 min).",
+            "rule": "An inverter varies its power. A narrow band (under 20%) with full stops looks fixed-speed; a wide band (40% or more) looks inverter."
+          }
+        },
+        {
+          "name": "check_time_share",
+          "args": {
+            "kind": "mostly",
+            "toHour": 18,
+            "fromHour": 8
+          },
+          "result": {
+            "id": "share-mostly-8-18",
+            "claim": "It mostly runs between 08:00 and 18:00.",
+            "verdict": "true",
+            "evidence": "64% of its energy falls between 08:00 and 18:00: about 2.44 of its 3.84 kWh a day.",
+            "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+          }
+        }
+      ],
+      "at": "2026-12-22T16:09:05.329Z"
+    }
+  },
+  {
+    "key": "3f7555ae1d10f027687ff53e",
+    "question": "Nobody runs it during office hours, 9 to 5.",
+    "result": {
+      "source": "gemini",
+      "question": "Nobody runs it during office hours, 9 to 5.",
+      "answer": {
+        "appliance": "",
+        "claimTested": "Nobody runs this appliance during office hours, 9 to 5.",
+        "basedOn": "check_time_share",
+        "explanation": "The meter check tested whether the appliance is never run between 09:00 and 17:00. The check's verdict is false because 47% of its energy falls between 09:00 and 17:00, which is about 1.81 of its 3.84 kWh a day.",
+        "nextStep": "Continue logging power use for another week or two to confirm the daily 9-to-5 run pattern."
+      },
+      "verdict": "false",
+      "check": {
+        "id": "share-never-9-17",
+        "claim": "It never runs between 09:00 and 17:00.",
+        "verdict": "false",
+        "evidence": "47% of its energy falls between 09:00 and 17:00: about 1.81 of its 3.84 kWh a day.",
+        "rule": "True if at most 2% of the energy falls in the window; false if more than 10%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_time_share",
+          "args": {
+            "kind": "never",
+            "fromHour": 9,
+            "toHour": 17
+          },
+          "result": {
+            "id": "share-never-9-17",
+            "claim": "It never runs between 09:00 and 17:00.",
+            "verdict": "false",
+            "evidence": "47% of its energy falls between 09:00 and 17:00: about 1.81 of its 3.84 kWh a day.",
+            "rule": "True if at most 2% of the energy falls in the window; false if more than 10%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+          }
+        }
+      ],
+      "at": "2026-12-22T16:07:57.572Z"
+    }
+  }
+]
