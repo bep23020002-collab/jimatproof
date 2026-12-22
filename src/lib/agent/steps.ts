@@ -323,15 +323,17 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
   ];
   const template = (): Plan => {
     const best = [...WINDOWS.filter((w) => w.id !== "all")].sort((a, b) => facts.averages[b.id].applianceKwh - facts.averages[a.id].applianceKwh)[0];
-    const row = facts.allDays?.provable.find((r) => r.windowId === best.id && r.metric === "avgW" && (r.catches14Pct ?? 0) >= 80);
+    // The template assumes a 10% cut for 2 °C warmer (an assumption, not fitted to the proof table),
+    // then reads from the table how long a proof would take.
+    const row = facts.allDays?.provable.find((r) => r.windowId === best.id && r.metric === "avgW" && r.cutPct === 10);
     return {
       action: `In ${best.label.toLowerCase()}, set the air conditioner 2 °C warmer than usual and use the fan with it.`,
       why: `${best.label} is when it uses the most energy on normal days.`,
       windowId: best.id,
       metric: "avgW",
-      reductionPct: row?.cutPct ?? 15,
+      reductionPct: row ? 10 : 15,
       howToVerify: `Each use in ${best.label.toLowerCase()} after the change is compared with normal uses at the same outdoor temperature (${USE_METRIC.avgW.label}).`,
-      daysNeeded: row ? ((row.catches7Pct ?? 0) >= 80 ? 7 : 14) : 2,
+      daysNeeded: row ? ((row.catches7Pct ?? 0) >= 80 ? 7 : (row.catches14Pct ?? 0) >= 80 ? 14 : 21) : 2,
       risks: "Hot or rainy days change aircon use on their own; one good day is not proof.",
       askOwner: "What temperature is the air conditioner usually set to?",
       messageDraft: `Hi all, the meter on our air conditioner shows it uses about ${facts.billing.applianceMonthKwh} kWh a month. Could we try setting it 2 °C warmer for a few days? The meter will show whether it makes a difference.`,
@@ -345,8 +347,8 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
         prompt: `Owner's notes about their routine and limits: "${facts.household.notes || "none given"}".
 Facts you already have (no need to fetch them again):
 ${JSON.stringify({ windows: WINDOWS.map((w) => ({ id: w.id, label: w.label, perDay: facts.averages[w.id], perUse: facts.useMedians[w.id] })), bill: facts.billing, tariff: facts.household.tariff, flatSenPerKwh: facts.household.flatSenPerKwh ?? null, applianceSpec: facts.applianceSpec })}
-Find the ONE change to how they use this appliance that is most likely to cut their bill without hurting their comfort, and that the meter can prove within 14 days.
-${facts.allDays ? `The averages and per-use medians cover all ${facts.allDays.days} days of this meter (${facts.allDays.first} to ${facts.allDays.last}), not just the ${facts.allDays.publishedDays} published days. "provable" gives, for each window and metric, how often weeks rebuilt from those days catch a cut of each size with 7 and 14 days of normal use: ${JSON.stringify(facts.allDays.provable)}. Choose a window, metric and reductionPct with catches14Pct of at least 80, and set daysNeeded to 7 if catches7Pct is at least 80, otherwise 14. Never promise a proof the table says the meter cannot give. In "why", say it in plain words (for example "in weeks rebuilt from the real days, 14 days of normal use caught a cut this size every time"); never write field names such as catches14Pct, and never say "certain" or "certainty".` : ""}
+Find the ONE change to how they use this appliance that is most likely to cut their bill without hurting their comfort.
+${facts.allDays ? `The averages and per-use medians cover all ${facts.allDays.days} days of this meter (${facts.allDays.first} to ${facts.allDays.last}), not just the ${facts.allDays.publishedDays} published days. "provable" gives, for each window and metric, how often weeks rebuilt from those days catch a cut of each size with 7 and 14 days of normal use: ${JSON.stringify(facts.allDays.provable)}. First estimate reductionPct from what the action itself would plausibly do, as an assumption (say so in "why"); never pick it to fit the table. Then use the table honestly for daysNeeded: 7 if the row for your window, metric and reductionPct has catches7Pct of at least 80, 14 if only catches14Pct is at least 80, otherwise 21 (and say a test longer than two weeks is needed). Never promise a proof the table says the meter cannot give. In "why", say it in plain words (for example "in weeks rebuilt from the real days, 14 days of normal use caught a cut this size every time"); never write field names such as catches14Pct, and never say "certain" or "certainty".` : ""}
 Requests are limited, so be efficient: in ONE turn, call estimate_saving for 2–3 different options at once (parallel calls), plus list_uses if you need individual uses and outdoor temperatures. Then decide.
 Choose the metric that matches the change (avgW for a temperature setting, minutes for a timer). Pick a modest reductionPct. In "why", cite numbers the tools returned.
 Money: only quote amounts exactly as estimate_saving returns them. If "payer" is "landlord", quote the range monthRmRange and say it is on the landlord's bill; never price this appliance at the owner's own room rate.
@@ -361,15 +363,17 @@ If other people use the appliance (e.g. housemates in a shared room), write "mes
   const windowId = WINDOWS.some((w) => w.id === p.windowId) ? p.windowId : "all";
   const metric = toMetric(p.metric);
   const reductionPct = Math.max(5, Math.min(60, Number(p.reductionPct) || 15));
-  // Provability check (code, not the model): the meter must be able to prove the proposed cut.
-  // The number guard cannot catch this, because the wrong claim is made of numbers that exist.
+  // Provability check (code, not the model): the plan may not claim a proof the meter cannot give.
+  // The size of the cut is the model's estimate of the action and is left alone; what is checked is
+  // the number of days it says would prove it. The number guard cannot catch a false claim here,
+  // because it is made of numbers that exist.
   const row = facts.allDays?.provable.find((r) => r.windowId === windowId && r.metric === metric && r.cutPct === reductionPct);
-  if (res.source === "gemini" && facts.allDays && (!row || (row.catches14Pct ?? 0) < 80)) {
+  const claimed = Number(p.daysNeeded) || 0;
+  const falseClaim = row ? (claimed <= 7 && (row.catches7Pct ?? 0) < 80) || (claimed <= 14 && (row.catches14Pct ?? 0) < 80) : false;
+  if (res.source === "gemini" && facts.allDays && falseClaim) {
     const t = template();
     const tw = WINDOWS.some((w) => w.id === t.windowId) ? t.windowId : "all";
-    const reason = row
-      ? `Provability check rejected Gemini's plan: weeks rebuilt from all ${facts.allDays.days} days catch a ${reductionPct}% cut in ${windowId} ${metric} only ${row.catches14Pct}% of the time with 14 days (80% needed).`
-      : `Provability check rejected Gemini's plan: the meter has no proof table for a ${reductionPct}% cut in ${windowId} ${metric}.`;
+    const reason = `Provability check rejected Gemini's plan: it says ${claimed} days would prove a ${reductionPct}% cut in ${windowId} ${metric}, but weeks rebuilt from all ${facts.allDays.days} days catch it only ${claimed <= 7 ? row!.catches7Pct : row!.catches14Pct}% of the time with ${claimed <= 7 ? 7 : 14} days (80% needed).`;
     return {
       ...res,
       source: "template-guard",

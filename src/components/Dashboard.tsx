@@ -241,7 +241,7 @@ export default function Dashboard({ state }: { state: AppState }) {
               <div style={{ marginTop: 14 }}>
                 <div className="muted" style={{ fontSize: 13, marginBottom: 4 }}>
                   {fmtDay(sel)} — {state.hourlyOnly ? "average power each hour" : "power every 2 minutes"} ·{" "}
-                  <a href={`/data/${sel}`}>download the raw readings (CSV)</a>
+                  <a href={`/data/${sel}`}>{state.hourlyOnly ? "download the hourly totals (CSV)" : "download the raw readings (CSV)"}</a>
                   {!state.files.find((f) => f.day === sel)?.published && " (private local file)"}
                 </div>
                 <DayChart s={selSeries} />

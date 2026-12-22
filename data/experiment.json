@@ -224,6 +224,10 @@
     {
       "at": "2026-12-22T15:41:19.333Z",
       "text": "Agent proposed: Set the living room air conditioner to 24 °C instead of 22 °C during daytime hours (08:00–18:00). (gemini)."
+    },
+    {
+      "at": "2026-12-22T16:22:49.000Z",
+      "text": "Plan prompt changed: Gemini must estimate the cut from the action itself (as an assumption) and say honestly how long a proof would take; it may no longer pick a cut that fits the proof table. A strict review pointed out that the current plan's 20% had been fitted to the test. Code now rejects only a false claim about the days needed. Re-run pending: the free Gemini quota is used up."
     }
   ],
   "identify": {
