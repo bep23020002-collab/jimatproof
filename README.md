@@ -66,7 +66,7 @@ Each use after a change is compared with normal uses (adjusted for outdoor tempe
 | **Before** (reused as a data source) | GridGuard ESP32 meter hardware, firmware and its Google Drive logging (the author's final-year project). |
 | **During** (new, first commit 21 Dec 2026; the development history is in the commit log and the time-stamped experiment log in `data/experiment.json`) | Everything in this repository: appliance detection, tariff engine, per-use and per-day verification with weather adjustment, placebo and detection tests, the Gemini agent and its tools, the number guard, the dashboard. |
 
-Tools used: Next.js, React, TypeScript, Vitest, Google Gemini API (gemini-3-flash-preview for the recorded runs; gemini-3.8-flash, 3.5-flash and 3.5-flash-lite as fallbacks), Open-Meteo, Google Drive (GridGuard's log), Vercel. Hardware (existing): ESP32-WROOM-32, PZEM-004T. The code was written with **Claude Code** (Anthropic) as an AI pair programmer.
+Tools used: Next.js, React, TypeScript, Vitest, Google Gemini API (gemini-3-flash-preview for the recorded runs; gemini-3.8-flash, 3.5-flash and 3.5-flash-lite as fallbacks), Open-Meteo, Google Drive (GridGuard's log), Vercel. Hardware (existing): ESP32-WROOM-32, PZEM-004T. The code was written with **Claude Code** (Anthropic) as an AI pair programmer. The demo video uses ffmpeg and an AI voice-over (macOS text-to-speech).
 
 ## Run it
 
