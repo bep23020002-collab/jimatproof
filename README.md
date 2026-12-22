@@ -25,8 +25,8 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 
 ### Results so far (real readings, ⟦19⟧–⟦25⟧ Dec 2026)
 
-- The living-room air conditioner runs about ⟦3.84⟧ kWh a day (⟦115⟧ kWh a month at that pace), ⟦64⟧% of it between 08:00 and 18:00, at about ⟦895⟧ W while running.
-- On the landlord's SEB bill that is about ⟦RM15.55–29.38⟧ a month; on the tenants' 35 sen/kWh sub-meter rate it would be ⟦RM40.32⟧.
+- The living-room air conditioner runs about ⟦3.57⟧ kWh a day across all 29 days (⟦107⟧ kWh a month at that pace) — 37% in the daytime, 28% in the evening, 36% late at night — at about ⟦895⟧ W while running.
+- On the landlord's SEB bill that is about ⟦RM14.46–27.31⟧ a month; on the tenants' 35 sen/kWh sub-meter rate it would be ⟦RM37.49⟧.
 - Does the checker cheat? On all 29 days of meter 001 (24 Nov to 22 Dec; readings before 19 Dec stay private and only the aggregates in `data/earlier-readings-summary.json` are published, made by `scripts/earlier-readings.ts`): 34 pretend changes, 0 false savings. Weeks rebuilt from those days: a 20% cut in daytime use is caught 65% of the time with 7 days and 100% with 14; a 10% cut 30% and 55%; a week can show about 30%. Across the 29 days, 36% of its energy is used late at night (23:00–08:00), 37% in the daytime and 28% in the evening, with the same power band every day. Simulated 25% cut on real uses: ⟦Verified⟧.
 - **No change was made during the hackathon** (the owner chose not to ask his housemates to change the shared air conditioner), **so no saving is claimed.**
 
