@@ -288,7 +288,7 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
       decl: {
         name: "estimate_saving",
         description:
-          "Deterministic estimate of a change: per-use value before/after and what it is worth on the household's real tariff (whole bill before vs after, including band edges), and, when the meter has enough days, \"proof\": how many days of normal use the meter needs to prove a cut this size (worked out by code from weeks rebuilt from the real days). Call it for every option you consider.",
+          "Deterministic estimate of a change: per-use value before/after and what it is worth on the household's real tariff (whole bill before vs after, including band edges), and, when the meter has enough days, \"proof\": how many days of normal use the meter needs to prove a cut this size, or null if it cannot within four weeks (worked out by code from weeks rebuilt from the real days). Call it for every option you consider.",
         parameters: {
           type: "object",
           properties: {
@@ -306,7 +306,7 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
       run: (a: Record<string, unknown>) => {
         const est = estimateSaving(facts, String(a.windowId), toMetric(a.metric), Number(a.reductionPct));
         const proof = facts.allDays ? proofFor(facts.allDays.provable, String(a.windowId), toMetric(a.metric), Number(a.reductionPct)) : null;
-        return proof ? { ...est, proof: { ...proof, rule: `daysNeeded is 7 or 14 only if weeks rebuilt from all ${facts.allDays!.days} real days caught a cut this size at least 80% of the time with that many days of normal use; 21 means a test longer than two weeks.` } } : est;
+        return proof ? { ...est, proof: { daysNeeded: proof.daysNeeded, inWords: proof.inWords } } : est;
       },
     },
     {
@@ -337,8 +337,8 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
       windowId: best.id,
       metric: "avgW",
       reductionPct: proof ? 10 : 15,
-      howToVerify: `Each use in ${best.label.toLowerCase()} after the change is compared with normal uses at the same outdoor temperature (${USE_METRIC.avgW.label}).`,
-      daysNeeded: proof ? proof.daysNeeded : 2,
+      howToVerify: `Each use in ${best.label.toLowerCase()} after the change is compared with normal uses at the same outdoor temperature (${USE_METRIC.avgW.label}).${proof ? ` ${proof.inWords}` : ""}`,
+      daysNeeded: proof ? (proof.daysNeeded ?? 0) : 2,
       risks: "Hot or rainy days change aircon use on their own; one good day is not proof.",
       askOwner: "What temperature is the air conditioner usually set to?",
       messageDraft: `Hi all, the meter on our air conditioner shows it uses about ${facts.billing.applianceMonthKwh} kWh a month. Could we try setting it 2 °C warmer for a few days? The meter will show whether it makes a difference.`,
@@ -353,9 +353,9 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
 Facts you already have (no need to fetch them again):
 ${JSON.stringify({ windows: WINDOWS.map((w) => ({ id: w.id, label: w.label, perDay: facts.averages[w.id], perUse: facts.useMedians[w.id] })), bill: facts.billing, tariff: facts.household.tariff, flatSenPerKwh: facts.household.flatSenPerKwh ?? null, applianceSpec: facts.applianceSpec })}
 Find the ONE change to how they use this appliance that is most likely to cut their bill without hurting their comfort.
-${facts.allDays ? `The averages and per-use medians cover all ${facts.allDays.days} days of this meter (${facts.allDays.first} to ${facts.allDays.last}), not just the ${facts.allDays.publishedDays} published days. First estimate reductionPct from what the action itself would plausibly do, as an assumption (say so in "why"); never pick it to fit how easy it is to prove. estimate_saving also returns "proof" for the cut you give it: how often weeks rebuilt from those days caught a cut that size with 7 and 14 days of normal use, and the daysNeeded that follows. Set daysNeeded to exactly proof.daysNeeded for your chosen option; if it is 21, say in "howToVerify" that a test longer than two weeks is needed. Never promise a proof the meter cannot give. In "why", say it in plain words (for example "in weeks rebuilt from the real days, 14 days of normal use caught a cut this size every time"); never write field names such as daysNeeded or caught14Pct, and never say "certain" or "certainty".` : ""}
+${facts.allDays ? `The averages and per-use medians cover all ${facts.allDays.days} days of this meter (${facts.allDays.first} to ${facts.allDays.last}), not just the ${facts.allDays.publishedDays} published days. This app exists to prove a saving, so plan it like a power analysis: prefer an action big enough that its plausible cut can be proven within four weeks, as long as it stays comfortable. Estimate reductionPct from the size of the action with a rule of thumb you state as an assumption in "why" (for example "about N% less power for each °C warmer"), never from how easy it is to prove; if no comfortable action can be proven, propose the best one and say the meter cannot prove it. estimate_saving also returns "proof" for the cut you give it, worked out by code from weeks rebuilt from those days: daysNeeded (7, 14, 21 or 28 days of normal use, or null if even 28 days do not catch it at least 80% of the time) and inWords, the same in plain words. Set daysNeeded to exactly proof.daysNeeded for your chosen option, or to 0 if it is null; when it is 0, say in "howToVerify" that this meter cannot prove a cut this size within four weeks. Never promise a proof the meter cannot give. In "why", say it in plain words, following proof.inWords (if inWords says a size was not tested, do not write that it was); never write field names such as daysNeeded or inWords, and never say "certain" or "certainty".` : ""}
 Requests are limited, so be efficient: in ONE turn, call estimate_saving for 2–3 different options at once (parallel calls), plus list_uses if you need individual uses and outdoor temperatures. Then decide.
-Choose the metric that matches the change (avgW for a temperature setting, minutes for a timer). Pick a modest reductionPct. In "why", cite numbers the tools returned.
+Choose the metric that matches the change (avgW for a temperature setting, minutes for a timer). The action must really change what the meter checks: a timer only shortens uses if it is shorter than the typical use in that window (perUse.minutes); a temperature change must name the new setting. Pick a modest reductionPct. In "why", cite numbers the tools returned, and say in one sentence why this window rather than the other windows (with their kWh per day).
 Money: only quote amounts exactly as estimate_saving returns them. If "payer" is "landlord", quote the range monthRmRange and say it is on the landlord's bill; never price this appliance at the owner's own room rate.
 "action" must be ONE concrete instruction the owner can follow tomorrow, with exact settings or times (e.g. "Set 25 °C instead of 23 °C from 12:00 to 18:00"). If the owner's notes do not give what you need (such as the current temperature setting), use your best assumption in the action and ask for it in "askOwner"; otherwise leave "askOwner" empty.
 If other people use the appliance (e.g. housemates in a shared room), write "messageDraft": a short, friendly message (3–4 sentences, plain English) the owner could send them, with one or two numbers from the facts and the proposed change. It is only a draft; the owner decides whether to send it. If "payer" is "landlord", the message must not say it lowers the housemates' own bills.`,
@@ -374,18 +374,15 @@ If other people use the appliance (e.g. housemates in a shared room), write "mes
   // because it is made of numbers that exist.
   const proof = facts.allDays ? proofFor(facts.allDays.provable, windowId, metric, reductionPct) : null;
   const claimed = Number(p.daysNeeded) || 0;
-  const falseClaim = proof ? claimed < proof.daysNeeded : false;
+  // The plan's daysNeeded must agree with the table: at least the fewest days that catch the cut, or 0 for
+  // "not within four weeks". Fewer days than the table needs is a false proof. When no length up to 28 days
+  // works, any number but 0 is unbacked (longer tests were never tried); 0 when the table has an answer is wrong too.
+  const falseClaim = proof ? (proof.daysNeeded === null ? claimed !== 0 : claimed === 0 || claimed < proof.daysNeeded) : false;
   if (res.source === "gemini" && facts.allDays && falseClaim) {
     const t = template();
     const tw = WINDOWS.some((w) => w.id === t.windowId) ? t.windowId : "all";
-    const at = claimed <= 7 ? 7 : 14;
-    const rate = at === 7 ? proof!.caught7Pct : proof!.caught14Pct;
-    const reason =
-      proof!.basedOnCutPct === null
-        ? `Provability check rejected Gemini's plan: it says ${claimed} days would prove a ${reductionPct}% cut in ${windowId} ${metric}, but that is smaller than any cut tested on all ${facts.allDays.days} days, so the meter cannot back a test shorter than two weeks.`
-        : proof!.basedOnCutPct === reductionPct
-          ? `Provability check rejected Gemini's plan: it says ${claimed} days would prove a ${reductionPct}% cut in ${windowId} ${metric}, but weeks rebuilt from all ${facts.allDays.days} days catch it only ${rate}% of the time with ${at} days (80% needed).`
-          : `Provability check rejected Gemini's plan: it says ${claimed} days would prove a ${reductionPct}% cut in ${windowId} ${metric}, but the table cannot back it: weeks rebuilt from all ${facts.allDays.days} days catch a ${proof!.basedOnCutPct}% cut only ${rate}% of the time with ${at} days (80% needed), and nothing between ${proof!.basedOnCutPct}% and ${reductionPct}% was tested.`;
+    const said = claimed === 0 ? "the meter cannot prove" : `${claimed} days would prove`;
+    const reason = `Provability check rejected Gemini's plan: it says ${said} a ${reductionPct}% cut in ${windowId} ${metric}, but the table built from all ${facts.allDays.days} days says otherwise. ${proof!.inWords}`;
     return {
       ...res,
       source: "template-guard",

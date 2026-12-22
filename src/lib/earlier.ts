@@ -21,8 +21,16 @@ export interface EarlierSummary {
   /** Per-window averages over all days, same rule as the app (window counted on a day only if 80% covered). */
   averages: Record<string, { applianceKwh: number; onHours: number; days: number }>;
   useMedians: Record<string, { uses: number; avgW: number | null; minutes: number | null; kwh: number | null }>;
-  /** Share of rebuilt weeks that catch a cut of each size, with 7 and 14 days of normal use. */
-  provable: { windowId: string; metric: "avgW" | "minutes"; cutPct: number; catches7Pct: number | null; catches14Pct: number | null }[];
+  /** Share of rebuilt weeks that catch a cut of each size, with 7, 14, 21 and 28 days of normal use. */
+  provable: {
+    windowId: string;
+    metric: "avgW" | "minutes";
+    cutPct: number;
+    catches7Pct: number | null;
+    catches14Pct: number | null;
+    catches21Pct?: number | null;
+    catches28Pct?: number | null;
+  }[];
   claims: { id: string; claim: string; verdict: Verdict; evidence: string }[];
   checker: {
     window: string;
@@ -42,29 +50,53 @@ export function loadEarlier(): EarlierSummary | null {
   return JSON.parse(fs.readFileSync(file, "utf8")) as EarlierSummary;
 }
 
+export const PROOF_DAYS = [7, 14, 21, 28] as const;
+
 export interface Proof {
-  /** 7 or 14 only if rebuilt weeks caught the cut at least 80% of the time with that many days; 21 = longer than two weeks. */
-  daysNeeded: 7 | 14 | 21;
+  /** Fewest days of normal use whose rebuilt weeks caught the cut at least 80% of the time; null = not within four weeks. */
+  daysNeeded: number | null;
   /** The cut size in the table the answer rests on (null: the cut is smaller than every size in the table). */
   basedOnCutPct: number | null;
-  caught7Pct: number | null;
-  caught14Pct: number | null;
+  /** Share of rebuilt weeks that caught that cut, for each test length in the table. */
+  caught: { days: number; pct: number | null }[];
+  /** The same in plain words, for the model to quote instead of reading the table. */
+  inWords: string;
 }
 
 /**
  * How long a test must run to prove a cut, read from the table built on all of the meter's days.
  * A cut that falls between two sizes in the table is judged by the smaller size, because a smaller cut
  * is never easier to catch; so the answer is never more hopeful than the table. A cut smaller than every
- * size in the table needs a test longer than two weeks. Null when the table has no rows for this window and metric.
+ * size in the table cannot be backed at all. Null when the table has no rows for this window and metric.
  */
 export function proofFor(provable: EarlierSummary["provable"], windowId: string, metric: string, cutPct: number): Proof | null {
   const rows = provable.filter((r) => r.windowId === windowId && r.metric === metric).sort((a, b) => b.cutPct - a.cutPct);
   if (rows.length === 0) return null;
   const row = rows.find((r) => r.cutPct <= cutPct);
-  if (!row) return { daysNeeded: 21, basedOnCutPct: null, caught7Pct: null, caught14Pct: null };
-  const c7 = row.catches7Pct ?? 0;
-  const c14 = row.catches14Pct ?? 0;
-  return { daysNeeded: c7 >= 80 ? 7 : c14 >= 80 ? 14 : 21, basedOnCutPct: row.cutPct, caught7Pct: row.catches7Pct, caught14Pct: row.catches14Pct };
+  if (!row) {
+    const smallest = rows[rows.length - 1].cutPct;
+    return {
+      daysNeeded: null,
+      basedOnCutPct: null,
+      caught: [],
+      inWords: `A ${cutPct}% cut is smaller than any cut tested (the smallest is ${smallest}%), so this meter cannot back any test length for it.`,
+    };
+  }
+  const caught = PROOF_DAYS.map((days) => ({ days, pct: row[`catches${days}Pct` as const] ?? null })).filter(
+    (c, i) => i < 2 || c.pct !== null,
+  );
+  const hit = caught.find((c) => (c.pct ?? 0) >= 80);
+  const size = row.cutPct === cutPct ? `A ${cutPct}% cut` : `A ${cutPct}% cut was not tested; the next smaller size tested, ${row.cutPct}%,`;
+  const rates = `was caught ${caught.map((c) => `${c.pct ?? 0}%`).join(", ")} of the time with ${caught.map((c) => c.days).join(", ")} days of normal use (80% needed)`;
+  const longest = caught[caught.length - 1].days;
+  return {
+    daysNeeded: hit ? hit.days : null,
+    basedOnCutPct: row.cutPct,
+    caught,
+    inWords: hit
+      ? `${size} ${rates}, so ${hit.days} days are needed.`
+      : `${size} ${rates}, so this meter cannot prove it within ${longest === 28 ? "four weeks" : `${longest} days`}.`,
+  };
 }
 
 /** Fewest days that catch the cut in at least 80% of rebuilt weeks. */

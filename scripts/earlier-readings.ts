@@ -14,6 +14,7 @@ import { loadMeterData, loadWeather } from "../src/lib/data";
 import { mean, round } from "../src/lib/readings";
 import { median } from "../src/lib/stats";
 import { powerCurve, validate } from "../src/lib/validate";
+import type { EarlierSummary } from "../src/lib/earlier";
 
 // The recent days are private too in the published build (only hourly totals are published).
 if (!process.env.JIMAT_TELEMETRY_DIR && fs.existsSync(path.join(__dirname, "..", "data", "private", "recent"))) process.env.JIMAT_TELEMETRY_DIR = path.join(__dirname, "..", "data", "private", "recent");
@@ -42,13 +43,15 @@ const useMedians = Object.fromEntries(
     return [w.id, { uses: us.length, avgW: med((u) => u.avgW, 0), minutes: med((u) => u.minutes, 0), kwh: med((u) => u.kwh, 2) }];
   }),
 );
-// Which cuts the checker can prove: share of rebuilt weeks that catch the cut, with 7 and 14 days of normal use.
-const provable: { windowId: string; metric: "avgW" | "minutes"; cutPct: number; catches7Pct: number | null; catches14Pct: number | null }[] = [];
+// Which cuts the checker can prove: share of rebuilt weeks that catch the cut, with 7, 14, 21 and 28 days of normal use.
+// (21 and 28 come after 7 and 14 in the same seeded run, so the 7- and 14-day figures are unchanged by adding them.)
+const provable: EarlierSummary["provable"] = [];
+const pct = (pc: ReturnType<typeof powerCurve>, i: number) => (pc ? Math.round(pc.points[i].rate * 100) : null);
 for (const windowId of ["day", "evening", "night"])
   for (const metric of ["avgW", "minutes"] as const)
     for (const cutPct of [10, 20, 30, 40]) {
-      const pc = powerCurve(a.uses, windowId, metric, cutPct, [7, 14], 40);
-      provable.push({ windowId, metric, cutPct, catches7Pct: pc ? Math.round(pc.points[0].rate * 100) : null, catches14Pct: pc ? Math.round(pc.points[1].rate * 100) : null });
+      const pc = powerCurve(a.uses, windowId, metric, cutPct, [7, 14, 21, 28], 40);
+      provable.push({ windowId, metric, cutPct, catches7Pct: pct(pc, 0), catches14Pct: pct(pc, 1), catches21Pct: pct(pc, 2), catches28Pct: pct(pc, 3) });
     }
 
 const out = {

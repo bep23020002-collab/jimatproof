@@ -11,7 +11,7 @@ import { type Experiment, actionDays, canWrite, loadExperiment } from "./experim
 import { type MvResult, verify } from "./mv";
 import { detectRuns } from "./sessions";
 import { type SpecCheck, checkSpec } from "./spec";
-import { type EarlierSummary, loadEarlier } from "./earlier";
+import { type EarlierSummary, loadEarlier, proofFor } from "./earlier";
 import { type PowerCurve, type Validation, powerCurve, validate } from "./validate";
 
 import { type DaySeries, series } from "./series";
@@ -35,7 +35,16 @@ export interface AppState {
    * expects, in the plan's window. Null if there is no plan. For the smallest cut a week can show,
    * cuts of 10–40% are tried.
    */
-  planCheck: { cutPct: number; daysClaimed: number; power: PowerCurve | null; weekCutPct: number | null; basisDays: number } | null;
+  planCheck: {
+    cutPct: number;
+    /** Days the plan says a proof needs; 0 = the plan says the meter cannot prove it within four weeks. */
+    daysClaimed: number;
+    /** The cut size in the proof table the check rests on (the plan's own cut, or the next smaller size tested). */
+    basedOnCutPct: number;
+    power: PowerCurve | null;
+    weekCutPct: number | null;
+    basisDays: number;
+  } | null;
   /** Aggregate results on all of this meter's readings, earlier private days included (no readings). */
   earlier: EarlierSummary | null;
   actionDay: string | null;
@@ -105,17 +114,16 @@ export function getState(): AppState {
       const p = experiment.plan?.output;
       if (!p) return null;
       // Prefer the table built from all of this meter's days (earlier private days included).
+      // A cut between two sizes in the table is judged by the smaller size (see proofFor).
       const rows = earlier?.provable?.filter((r) => r.windowId === p.windowId && r.metric === p.metric) ?? [];
-      const row = rows.find((r) => r.cutPct === p.reductionPct);
-      if (earlier && row) {
-        const points = [
-          { days: 7, rate: (row.catches7Pct ?? 0) / 100, falseRate: 0 },
-          { days: 14, rate: (row.catches14Pct ?? 0) / 100, falseRate: 0 },
-        ];
+      const proof = earlier ? proofFor(earlier.provable, p.windowId, p.metric, p.reductionPct) : null;
+      if (earlier && proof && proof.basedOnCutPct !== null) {
+        const points = proof.caught.map((c) => ({ days: c.days, rate: (c.pct ?? 0) / 100, falseRate: 0 }));
         return {
           cutPct: p.reductionPct,
           daysClaimed: p.daysNeeded,
-          power: { cutPct: p.reductionPct, reps: 40, realDays: earlier.days.total, points, daysNeeded: points.find((x) => x.rate >= 0.8)?.days ?? null },
+          basedOnCutPct: proof.basedOnCutPct,
+          power: { cutPct: proof.basedOnCutPct, reps: 40, realDays: earlier.days.total, points, daysNeeded: proof.daysNeeded },
           weekCutPct: rows.find((r) => (r.catches7Pct ?? 0) >= 80)?.cutPct ?? null,
           basisDays: earlier.days.total,
         };
@@ -126,7 +134,7 @@ export function getState(): AppState {
         const pc = powerCurve(base, p.windowId, p.metric, c, [7]);
         return pc !== null && pc.points[0].rate >= 0.8;
       });
-      return { cutPct: p.reductionPct, daysClaimed: p.daysNeeded, power, weekCutPct: weekCut ?? null, basisDays: power?.realDays ?? 0 };
+      return { cutPct: p.reductionPct, daysClaimed: p.daysNeeded, basedOnCutPct: p.reductionPct, power, weekCutPct: weekCut ?? null, basisDays: power?.realDays ?? 0 };
     })(),
     actionDay,
     transitionDay,

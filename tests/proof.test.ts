@@ -3,31 +3,46 @@ import { proofFor } from "@/lib/earlier";
 
 // A made-up table in the same shape as data/earlier-readings-summary.json "provable".
 const table = [
-  { windowId: "day", metric: "avgW" as const, cutPct: 10, catches7Pct: 30, catches14Pct: 48 },
-  { windowId: "day", metric: "avgW" as const, cutPct: 20, catches7Pct: 63, catches14Pct: 100 },
-  { windowId: "day", metric: "avgW" as const, cutPct: 30, catches7Pct: 80, catches14Pct: 100 },
+  { windowId: "day", metric: "avgW" as const, cutPct: 10, catches7Pct: 30, catches14Pct: 48, catches21Pct: 55, catches28Pct: 50 },
+  { windowId: "day", metric: "avgW" as const, cutPct: 20, catches7Pct: 63, catches14Pct: 100, catches21Pct: 98, catches28Pct: 100 },
+  { windowId: "day", metric: "avgW" as const, cutPct: 30, catches7Pct: 80, catches14Pct: 100, catches21Pct: 100, catches28Pct: 100 },
   { windowId: "day", metric: "minutes" as const, cutPct: 10, catches7Pct: 0, catches14Pct: null },
 ];
 
 describe("proofFor: how long a test must run, from the table", () => {
-  it("needs more than two weeks when neither 7 nor 14 days reach 80%", () => {
-    expect(proofFor(table, "day", "avgW", 10)).toEqual({ daysNeeded: 21, basedOnCutPct: 10, caught7Pct: 30, caught14Pct: 48 });
+  it("cannot prove a cut that even 28 days catch less than 80% of the time", () => {
+    const p = proofFor(table, "day", "avgW", 10)!;
+    expect(p.daysNeeded).toBeNull();
+    expect(p.basedOnCutPct).toBe(10);
+    expect(p.caught).toEqual([
+      { days: 7, pct: 30 },
+      { days: 14, pct: 48 },
+      { days: 21, pct: 55 },
+      { days: 28, pct: 50 },
+    ]);
+    expect(p.inWords).toContain("cannot prove it within four weeks");
   });
-  it("gives 14 or 7 days only when the table reaches 80%", () => {
+  it("gives the fewest days that reach 80%", () => {
     expect(proofFor(table, "day", "avgW", 20)?.daysNeeded).toBe(14);
     expect(proofFor(table, "day", "avgW", 30)?.daysNeeded).toBe(7);
   });
-  it("judges a cut between two sizes by the smaller one, never more hopeful than the table", () => {
-    const p = proofFor(table, "day", "avgW", 25);
-    expect(p?.basedOnCutPct).toBe(20);
-    expect(p?.daysNeeded).toBe(14);
+  it("judges a cut between two sizes by the smaller one, and says the size was not tested", () => {
+    const p = proofFor(table, "day", "avgW", 25)!;
+    expect(p.basedOnCutPct).toBe(20);
+    expect(p.daysNeeded).toBe(14);
+    expect(p.inWords).toContain("25% cut was not tested");
     expect(proofFor(table, "day", "avgW", 60)?.basedOnCutPct).toBe(30);
   });
-  it("needs more than two weeks for a cut smaller than any in the table", () => {
-    expect(proofFor(table, "day", "avgW", 5)).toEqual({ daysNeeded: 21, basedOnCutPct: null, caught7Pct: null, caught14Pct: null });
+  it("cannot back a cut smaller than any in the table", () => {
+    const p = proofFor(table, "day", "avgW", 5)!;
+    expect(p.daysNeeded).toBeNull();
+    expect(p.basedOnCutPct).toBeNull();
   });
-  it("treats a missing rate as not caught", () => {
-    expect(proofFor(table, "day", "minutes", 10)?.daysNeeded).toBe(21);
+  it("treats a missing rate as not caught and leaves out lengths the table does not have", () => {
+    const p = proofFor(table, "day", "minutes", 10)!;
+    expect(p.daysNeeded).toBeNull();
+    expect(p.caught.map((c) => c.days)).toEqual([7, 14]);
+    expect(p.inWords).toContain("within 14 days");
   });
   it("has no answer when the table has no rows for the window and metric", () => {
     expect(proofFor(table, "night", "avgW", 10)).toBeNull();

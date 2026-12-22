@@ -518,9 +518,16 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                         const pc = state.planCheck!;
                         const pw = pc.power!;
                         const can = pw.daysNeeded !== null;
+                        const says = pc.daysClaimed === 0 ? "says this meter cannot prove it within four weeks" : `says ${pc.daysClaimed} days would show it`;
+                        const size =
+                          pc.basedOnCutPct === pc.cutPct
+                            ? `a ${pc.cutPct}% cut`
+                            : `a ${pc.basedOnCutPct}% cut (the next smaller size tested; ${pc.cutPct}% was not tested, and a smaller cut is never easier to catch)`;
+                        const rates = pw.points.map((x) => `${Math.round(x.rate * 100)}% of the time with ${x.days} days`).join(", ");
+                        const agrees = can ? pc.daysClaimed >= pw.daysNeeded! : pc.daysClaimed === 0;
                         return can
-                          ? `Gemini expects a ${pc.cutPct}% cut and says ${pc.daysClaimed} days would show it. In weeks rebuilt from ${pw.realDays} real days of this meter, the checker needs about ${pw.daysNeeded} days of normal use to catch a ${pc.cutPct}% cut in this window.`
-                          : `Gemini expects a ${pc.cutPct}% cut and says ${pc.daysClaimed} days would show it. The checker disagrees: in weeks rebuilt from ${pw.realDays} real days of this meter, a ${pc.cutPct}% cut in this window is caught only ${pw.points.map((x) => `${Math.round(x.rate * 100)}% of the time with ${x.days} days`).join(", ")}, because its uses vary from one to the next. ${pc.weekCutPct !== null ? `A week of data can show a cut of about ${pc.weekCutPct}% or more.` : "A week of data is not enough for any cut up to 40%."} So if this change is made, expect "Not proven" unless it saves more than Gemini predicts — and the page will say so.`;
+                          ? `Gemini expects a ${pc.cutPct}% cut and ${says}. In weeks rebuilt from ${pw.realDays} real days of this meter, ${size} in this window is caught ${rates}, so the checker needs about ${pw.daysNeeded} days of normal use. ${agrees ? "The plan agrees." : "The plan does not agree."}`
+                          : `Gemini expects a ${pc.cutPct}% cut and ${says}. ${agrees ? "The checker agrees" : "The checker disagrees"}: in weeks rebuilt from ${pw.realDays} real days of this meter, ${size} in this window is caught only ${rates} (80% needed), because its uses vary from one to the next. ${pc.weekCutPct !== null ? `A week of data can show a cut of about ${pc.weekCutPct}% or more.` : "A week of data is not enough for any cut up to 40%."} So if this change is made, expect "Not proven" unless it saves much more than Gemini predicts — and the page will say so.`;
                       })()}
                     </div>
                   )}
