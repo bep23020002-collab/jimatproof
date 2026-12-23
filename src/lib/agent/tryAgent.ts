@@ -3,7 +3,7 @@
 // come from code; Gemini only picks the check, fills in its parameters and writes the words, and
 // its words must pass the number guard.
 
-import { type ChangeAbout, type ChangeFacts, type ClaimInput, type ClaimResult, type ShareKind, type Verdict, changeAbout, changeFacts, fromTable, judgeChange, judgeNotPower, claimHotter, claimInverter, claimNightOnly, claimTimeShare } from "../claims";
+import { type ChangeAbout, type ChangeFacts, type ClaimInput, type ClaimResult, type ShareKind, type Verdict, changeAbout, changeFacts, fromTable, judgeChange, judgeNotPower, noteHour, claimHotter, claimInverter, claimNightOnly, claimTimeShare } from "../claims";
 import { type EarlierSummary, proofFor } from "../earlier";
 import { powerCurve } from "../validate";
 import { type FunctionDeclaration, type ToolCallTrace, geminiConfigured, runAgent } from "./gemini";
@@ -117,9 +117,7 @@ function tools(a: ClaimInput, long?: LongRecord, question: string | null = null)
         const facts = ready ?? changeFacts(a.uses, t);
         const about = changeAbout(question) ?? (["running_time", "bill_or_total"].includes(String(x.about)) ? (x.about as ChangeAbout) : "power");
         const r = about === "power" ? judgeChange(facts, "avgW", size) : judgeNotPower(facts, about, size, long?.timeSeen);
-        // The sample house has one published result a day, so say so when the claim named another hour.
-        const asked = new Date(t + 8 * 3_600_000).toISOString().slice(11, 16);
-        return ready && !ready.at.endsWith(asked) ? { ...r, evidence: `${r.evidence} (You said ${asked}; the sample house is judged from ${ready.at.slice(11)} that day.)` } : r;
+        return noteHour(r, ready, t);
       },
     },
     {

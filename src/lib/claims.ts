@@ -296,6 +296,12 @@ export function fromTable(table: ChangeFacts[] | undefined, actionAt: number, re
   return { at: localText(actionAt), daysBefore: before, daysAfter: day < record.first ? total : total - before, weekEachSide: false, overall: "inconclusive", changePct: null, p: null, weatherAdjusted: false, claimP: CLAIM_SIZES.map(() => null), notes: [] };
 }
 
+/** The sample house has one published result a day (08:00). Say so when another hour was asked for. */
+export function noteHour(r: ClaimResult, ready: ChangeFacts | null, actionAt: number): ClaimResult {
+  const asked = localText(actionAt).slice(11);
+  return ready && !ready.at.endsWith(asked) ? { ...r, evidence: `${r.evidence} (You said ${asked}; the sample house is judged from ${ready.at.slice(11)} that day.)` } : r;
+}
+
 /** "A change made at <time> cut its energy use" — the same check as the main page. */
 export function claimChange(a: ClaimInput, actionAt: number, metric: UseMetric = "avgW", windowId = "all", claimedPct: number | null = null): ClaimResult {
   return judgeChange(changeFacts(a.uses, actionAt, metric, windowId), metric, claimedPct);

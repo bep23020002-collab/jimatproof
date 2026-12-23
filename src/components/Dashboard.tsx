@@ -160,10 +160,10 @@ export default function Dashboard({ state }: { state: AppState }) {
           <>
             <div className="hero lead">
               <h1>
-                “You used {state.earlier.audit.totals.rows.find((d) => d.days === 7)?.biggestPct}% less.” <em>But I had changed nothing.</em>
+                “It used {state.earlier.rounds[0]?.plainPct}% less electricity.” <em>Real saving, or luck?</em>
               </h1>
               <p>
-                That was this air conditioner&apos;s biggest drop from one week to the next in {state.earlier.days.total} days of readings. Most of us judge a saving that way, by the total. A real meter shows how often it fools us. JimatProof is an AI agent on a real power meter that tells a real
+                Guess first. These are real readings from one air conditioner, and most of us would judge them by the total. Then see how often the total fools us. JimatProof is an AI agent on a real power meter that tells a real
                 saving from luck.
               </p>
             </div>
@@ -211,7 +211,7 @@ export default function Dashboard({ state }: { state: AppState }) {
             <b>What the meter found</b>
             <span>
               The shared living-room air conditioner runs about {facts.billing.pace.perDay} kWh a day — {facts.billing.pace.sharePct.day}% of it between 08:00 and
-              18:00 — at about {facts.signature.stepW} W while running.
+              18:00 — at about {state.earlier?.signature.whileRunningW ?? facts.signature.stepW} W while running.
             </span>
           </div>
           <div>
@@ -307,7 +307,7 @@ export default function Dashboard({ state }: { state: AppState }) {
                 <summary>Show the signature the agent sees</summary>
                 <table className="t">
                   <tbody>
-                    <tr><td>Power while running</td><td className="r">{facts.signature.stepW} W (most runs {facts.signature.stepP10W}–{facts.signature.stepP90W} W)</td></tr>
+                    <tr><td>Power while running</td><td className="r">{state.earlier?.signature.whileRunningW ?? facts.signature.stepW} W (most runs {state.earlier?.signature.mostRunsW[0] ?? facts.signature.stepP10W}–{state.earlier?.signature.mostRunsW[1] ?? facts.signature.stepP90W} W)</td></tr>
                     <tr><td>Standby</td><td className="r">{facts.signature.standbyW} W</td></tr>
                     <tr><td>Typical run / longest run</td><td className="r">{facts.signature.medianRunMin} / {facts.signature.longestRunMin} min</td></tr>
                     <tr><td>Typical pause between runs (thermostat)</td><td className="r">{facts.signature.medianPauseMin} min</td></tr>

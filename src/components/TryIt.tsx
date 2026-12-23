@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { type Analysis, VERDICT_LABEL, type Verdict, analyse, checkAll, claimChange, claimInverter, claimNightOnly, fromTable, judgeChange } from "@/lib/claims";
+import { type Analysis, VERDICT_LABEL, type Verdict, analyse, checkAll, claimChange, claimInverter, claimNightOnly, fromTable, judgeChange, noteHour } from "@/lib/claims";
 import { type Reading, parseReadingsCsv } from "@/lib/readings";
 import { type DaySeries, series } from "@/lib/series";
 import { detectRuns } from "@/lib/sessions";
@@ -125,7 +125,7 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
     if (!Number.isFinite(t)) return null;
     // The sample house is judged on all of its days, from a ready-made table; your own file on the days in it.
     const ready = isSample && earlier ? fromTable(earlier.changes, t, earlier.days) : null;
-    return ready ? judgeChange(ready) : claimChange(a, t);
+    return ready ? noteHour(judgeChange(ready), ready, t) : claimChange(a, t);
   }, [a, changeAt, isSample, earlier]);
   const selSeries = strips.find((s) => s.day === sel) ?? strips.at(-1);
 

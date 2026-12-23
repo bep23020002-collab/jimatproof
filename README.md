@@ -1,6 +1,8 @@
 # JimatProof: real saving, or luck?
 
-**For 29 days the owner changed nothing on this air conditioner. Week against week, the total still looked like a saving of 10% or more in 6 of 16 overlapping comparisons. JimatProof: 0. When code took 20% off the power, JimatProof saw it 16 times out of 16.**
+**"It used 46% less electricity." The owner had changed nothing.** That is three real days of one air conditioner against the three days before.
+
+**29 days, nothing changed, each week against the week before: the total looked like a saving of 10% or more in 6 of 16 overlapping comparisons. JimatProof: 0.** It does not mistake luck for a saving, and it says so when it cannot judge.
 
 *Jimat* means "save" in Malay. JimatProof is an AI agent on a real ESP32 power meter that tells a real energy saving from luck. Type what someone told you ("this plug cut its power by 30%"), Gemini picks the right test, code runs it on the meter's readings, and the meter decides.
 
@@ -38,7 +40,7 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 
 ### The house (29 days, 24 Nov to 22 Dec 2026)
 
-- About 3.57 kWh a day (107 kWh a month at that pace): 37% in the daytime, 28% in the evening, 36% late at night, at about 895 W while running.
+- About 3.57 kWh a day (107 kWh a month at that pace): 37% in the daytime, 28% in the evening, 36% late at night, at about 879 W while running.
 - About RM14.46–27.31 a month on the landlord's SEB bill; RM37.49 on the tenants' 35 sen/kWh sub-meter rate.
 - Weeks rebuilt from the real days: a 20% cut in power is caught every time with 14 days (a week before, a week after). A 10% cut cannot be proven within four weeks.
 - Readings finer than the hour, and all readings before 19 Dec, stay private; only aggregates in `data/earlier-readings-summary.json` are published, made by `scripts/earlier-readings.ts`.
@@ -63,13 +65,13 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 
 ## Verdict display (new hardware)
 
-[`firmware/verdict_display`](firmware/verdict_display) turns an ESP32 and a 128x64 OLED into a desk version of "Real saving, or luck?": it shows a comparison, you press BOOT, it shows the verdict. The rounds are built in, or come from the site (`/data/rounds`) over Wi-Fi. It is separate from the GridGuard meter, runs on USB power only, and never touches mains wiring. It compiles with `arduino-cli compile --fqbn esp32:esp32:esp32 firmware/verdict_display`; it has not been run on a board yet.
+[`firmware/verdict_display`](firmware/verdict_display) turns an ESP32 or ESP32-C3 and a 128x64 OLED into a desk version of "Real saving, or luck?": it shows a comparison, you press BOOT, it shows what really happened and what JimatProof says. The rounds are built in, so it needs no network. One firmware covers both boards and both common OLED chips (hold BOOT for 3 seconds to switch between SH1106 and SSD1306). It is separate from the GridGuard meter, runs on USB power only, and never touches mains wiring. Wiring and build commands are in its [README](firmware/verdict_display/README.md). It compiles for both boards; it has not been run on a board yet.
 
 ## Try it on your own data
 
 `/try` checks claims about any appliance from a CSV with a `timestamp` column and a watts column (GridGuard, Shelly, Tuya and most smart-plug exports), in the browser: "it only runs at night", "it is an inverter", "each use runs longer when it is hotter" (needs weather), and "a change I made cut its use" (pick the time). It also shows how many days of data it would take to prove a 20% cut. "Load the sample house" uses the real readings, and `/try?claim=...` opens it with a claim already asked.
 
-**Ask Gemini** (`/api/try`): type any claim. Gemini turns it into one of six fixed checks (`check_time_share`, `check_night_only`, `check_inverter`, `check_hotter`, `check_change`, `days_to_prove`) and fills in the hours, time or cut size; code runs the check and decides the verdict; Gemini explains it. Its words must pass the number guard, and a code rule checks that the kind of test matches the claim's wording ("nobody / never / off" must be tested as "never"). Only a summary and the list of uses are sent to the server, never the raw readings. The key stays on the server; live runs are capped (`TRY_AI_DAILY_LIMIT`, default 12 a day, and 4 per visitor per hour), repeated questions are cached, and the sample house has recorded runs in `data/try-ai-recorded.json`. Without a key, or when the cap is reached, the page shows the code-only result and says why.
+**Ask Gemini** (`/api/try`): type any claim. Gemini turns it into one of six fixed checks (`check_time_share`, `check_night_only`, `check_inverter`, `check_hotter`, `check_change`, `days_to_prove`) and fills in the hours, time or cut size; code runs the check and decides the verdict; Gemini explains it. Its words must pass the number guard, and a code rule checks that the kind of test matches the claim's wording ("nobody / never / off" must be tested as "never"). Only a summary and the list of uses are sent to the server, never the raw readings. The key stays on the server; live runs are capped (`TRY_AI_DAILY_LIMIT`, default 24 a day, and 8 per visitor per hour); past the cap, or when every Gemini model is busy, the sample house falls back to a recorded run and says so, and simple dated claims are read by code, repeated questions are cached, and the sample house has recorded runs in `data/try-ai-recorded.json`. Without a key, or when the cap is reached, the page shows the code-only result and says why.
 
 Small appliances work too: "on" means 50 W above standby, or 30% of the way to the appliance's high readings for small loads (never under 5 W), so a 45 W fan is detected and an air conditioner keeps the 50 W rule.
 

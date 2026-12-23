@@ -53,7 +53,7 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
   return (
     <section className="game card" aria-label="Real saving or luck? A five-round game with real meter readings">
       <div className="game-top">
-        <b>Real saving, or luck?</b>
+        <b>{done ? "Your score" : `Round ${i + 1} of ${rounds.length}`}</b>
         <span className="dots" aria-label={`Round ${Math.min(i + 1, rounds.length)} of ${rounds.length}`}>
           {rounds.map((x, k) => (
             <i key={k} className={answers[k] ? (right(answers[k], x) ? "ok" : "no") : k === i ? "now" : ""} />
@@ -160,7 +160,7 @@ export function GuardCard({ log }: { log: { draft: unknown }[] }) {
   };
   const items = [
     { q: quote(/Reducing the average power[^]*?RM 2\.52 per month/), why: "Rejected by code: no calculation had given RM 2.52. Gemini used the price of my room, but the landlord pays for this unit." },
-    { q: quote(/Check the GridGuard meter after 14 days of using the 24 °C setting/), why: "Rejected by code: it promised proof of a 10% cut in 14 days. In weeks rebuilt from this meter, 14 days catch that cut only 48% of the time." },
+    { q: quote(/Check the GridGuard meter after 14 days of using the 24 °C setting/), why: "Rejected by code: it promised proof of a 10% cut in 14 days. In weeks rebuilt from this meter, 14 days caught that cut about half the time, and 80% is needed." },
   ].filter((x): x is { q: string; why: string } => x.q !== null);
   if (items.length === 0) return null;
   return (
