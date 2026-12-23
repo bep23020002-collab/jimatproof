@@ -118,13 +118,13 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
               {!r.verdict && r.answer.basedOn === "none" && <p className="muted">A meter can&apos;t test this.</p>}
               <p className="muted" style={{ margin: "4px 0" }}>
                 Next: {r.answer.nextStep}
-                {r.nextStepWas && <span className="muted"> (This tip is from code: Gemini's own used a number no test had returned.)</span>}
+                {r.nextStepWas && <span className="muted"> (This tip is from code: Gemini's own said more than the test shows.)</span>}
               </p>
             </>
           ) : (
             <p style={{ margin: "8px 0" }}>
               {r.check
-                ? "Gemini picked the test, but its explanation used a number no test had returned, so it is not shown. The result below comes from code."
+                ? "Gemini picked the test, but its explanation said more than the test shows, so it is not used. The result below comes from code."
                 : r.question
                   ? "This claim could not be turned into a test just now. The fixed checks on this page need no AI and still work."
                   : "The fixed checks on this page need no AI and still work."}

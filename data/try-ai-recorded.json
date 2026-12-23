@@ -1,5 +1,139 @@
 [
   {
+    "key": "a670f09cbb7ed7088cbada7e",
+    "question": "It's an inverter, so it never fully switches off.",
+    "result": {
+      "source": "gemini",
+      "question": "It's an inverter, so it never fully switches off.",
+      "answer": {
+        "appliance": "",
+        "claimTested": "It's an inverter, so it never fully switches off.",
+        "basedOn": "check_inverter",
+        "explanation": "The check for an inverter tested whether the power varies while running and stays on between cycles. The meter shows that most runs draw between 829 W and 954 W (a 14% spread) and it switches fully off between runs (typical pause 13.3 min). A narrow band with full stops looks fixed-speed, so the claim is unlikely.",
+        "nextStep": "Check the model label or manual on the indoor or outdoor unit to see if the compressor is rated as a variable-speed inverter or a fixed-speed type."
+      },
+      "verdict": "unlikely",
+      "check": {
+        "id": "inverter",
+        "claim": "It is an inverter air conditioner.",
+        "verdict": "unlikely",
+        "evidence": "While running, most runs draw 829–954 W (a 14% spread), and it switches fully off between runs (typical pause 13.3 min).",
+        "rule": "An inverter varies its power. A narrow band (under 20%) with full stops looks fixed-speed; a wide band (40% or more) looks inverter."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_inverter",
+          "args": {},
+          "result": {
+            "id": "inverter",
+            "claim": "It is an inverter air conditioner.",
+            "verdict": "unlikely",
+            "evidence": "While running, most runs draw 829–954 W (a 14% spread), and it switches fully off between runs (typical pause 13.3 min).",
+            "rule": "An inverter varies its power. A narrow band (under 20%) with full stops looks fixed-speed; a wide band (40% or more) looks inverter."
+          }
+        }
+      ],
+      "at": "2026-12-23T08:17:14.247Z"
+    }
+  },
+  {
+    "key": "484304ea2525e76d257e6f29",
+    "question": null,
+    "result": {
+      "source": "gemini",
+      "question": null,
+      "answer": {
+        "appliance": "fixed-speed air conditioner",
+        "claimTested": "It mostly runs between 23:00 and 08:00.",
+        "basedOn": "check_time_share",
+        "explanation": "Over 29 days, the meter recorded 110 uses averaging 3.57 kWh per day. The check for late night energy use returned false, showing that only 36% of its energy falls between 23:00 and 08:00. The check for an inverter air conditioner returned unlikely because most runs draw a narrow band between 829 W and 954 W with full pauses.",
+        "nextStep": "Keep logging. To see how long a fair test takes on this meter, ask \"How many days would I need to prove a 20% cut?\""
+      },
+      "nextStepWas": "Log the usage for another 29 days to see if the operating hours remain distributed similarly across the day.",
+      "verdict": "false",
+      "check": {
+        "id": "share-mostly-23-8",
+        "claim": "It mostly runs between 23:00 and 08:00.",
+        "verdict": "false",
+        "evidence": "In these 29 days of readings, 36% of its energy falls between 23:00 and 08:00: about 1.27 of its 3.57 kWh a day.",
+        "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_inverter",
+          "args": {},
+          "result": {
+            "id": "inverter",
+            "claim": "It is an inverter air conditioner.",
+            "verdict": "unlikely",
+            "evidence": "While running, most runs draw 829–954 W (a 14% spread), and it switches fully off between runs (typical pause 13.3 min).",
+            "rule": "An inverter varies its power. A narrow band (under 20%) with full stops looks fixed-speed; a wide band (40% or more) looks inverter."
+          }
+        },
+        {
+          "name": "check_time_share",
+          "args": {
+            "toHour": 8,
+            "fromHour": 23,
+            "kind": "mostly"
+          },
+          "result": {
+            "id": "share-mostly-23-8",
+            "claim": "It mostly runs between 23:00 and 08:00.",
+            "verdict": "false",
+            "evidence": "In these 29 days of readings, 36% of its energy falls between 23:00 and 08:00: about 1.27 of its 3.57 kWh a day.",
+            "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+          }
+        }
+      ],
+      "at": "2026-12-23T08:11:56.902Z"
+    }
+  },
+  {
+    "key": "3b589ff01351fef8a6724fd7",
+    "question": "It's mostly used in the evening.",
+    "result": {
+      "source": "gemini",
+      "question": "It's mostly used in the evening.",
+      "answer": {
+        "appliance": "",
+        "claimTested": "It's mostly used in the evening.",
+        "basedOn": "check_time_share",
+        "explanation": "The meter check for whether the appliance is mostly used between 18:00 and 23:00 returned false. In these 29 days of readings, 28% of its energy falls between 18:00 and 23:00: about 0.99 of its 3.57 kWh a day. Because this is well below the threshold, the claim is not supported.",
+        "nextStep": "To reduce evening energy use, consider shifting its operation to daytime hours when solar power may be available or when overall household load is distributed differently."
+      },
+      "verdict": "false",
+      "check": {
+        "id": "share-mostly-18-23",
+        "claim": "It mostly runs between 18:00 and 23:00.",
+        "verdict": "false",
+        "evidence": "In these 29 days of readings, 28% of its energy falls between 18:00 and 23:00: about 0.99 of its 3.57 kWh a day.",
+        "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_time_share",
+          "args": {
+            "kind": "mostly",
+            "toHour": 23,
+            "fromHour": 18
+          },
+          "result": {
+            "id": "share-mostly-18-23",
+            "claim": "It mostly runs between 18:00 and 23:00.",
+            "verdict": "false",
+            "evidence": "In these 29 days of readings, 28% of its energy falls between 18:00 and 23:00: about 0.99 of its 3.57 kWh a day.",
+            "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+          }
+        }
+      ],
+      "at": "2026-12-23T08:10:15.355Z"
+    }
+  },
+  {
     "key": "c406db97339d3f06f0f8970a",
     "question": "How many days would I need to prove a 20% cut?",
     "result": {
@@ -7,14 +141,14 @@
       "question": "How many days would I need to prove a 20% cut?",
       "answer": {
         "appliance": "",
-        "claimTested": "How many days would I need to prove a 20% cut?",
+        "claimTested": "Proving a 20% cut in energy use requires a specific number of monitoring days.",
         "basedOn": "days_to_prove",
-        "explanation": "A 20% cut needs 7 days of normal use, because this duration was able to catch the cut successfully in tests.",
-        "nextStep": "Log 7 days of data to test the 20% cut."
+        "explanation": "Based on 29 days of meter data, you need 7 days of normal use to reliably prove a 20% cut. In tests using your data, 7 days caught the cut 85% of the time, passing the required 80% threshold. Monitoring for 14, 21, or 28 days caught the cut 100% of the time.",
+        "nextStep": "To test your change, record 7 days of baseline use, make your adjustment, and compare it against 7 days of use after the change."
       },
       "verdict": null,
       "check": null,
-      "model": "gemini-3.5-flash-lite",
+      "model": "gemini-3.5-flash",
       "trace": [
         {
           "name": "days_to_prove",
@@ -47,7 +181,48 @@
           }
         }
       ],
-      "at": "2026-12-23T06:41:57.394Z"
+      "at": "2026-12-23T08:08:42.987Z"
+    }
+  },
+  {
+    "key": "eec0d81f3cb11d72eb037733",
+    "question": "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
+    "result": {
+      "source": "gemini",
+      "question": "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
+      "answer": {
+        "appliance": "",
+        "claimTested": "The plug-in energy saver fitted on 21 Dec at 8 am cut the appliance's power by 30%.",
+        "basedOn": "check_change",
+        "explanation": "The meter data shows that after the plug was fitted, the average power changed by only -3.7%, which is nowhere near the 30% cut claimed. In fact, drops of 15% or more are ruled out by the data because a cut that large would have clearly stood out against normal day-to-day variation.",
+        "nextStep": "To test smaller changes or prove any actual savings, you would need to run a controlled test over several weeks of normal daily use."
+      },
+      "verdict": "false",
+      "check": {
+        "id": "change",
+        "claim": "The change made at 2026-12-21 08:00 cut its average power while in use by 30%.",
+        "verdict": "false",
+        "evidence": "5 uses after vs 105 before: -3.7%, with outdoor temperature counted; luck alone looks this good 15% of the time. If it had really cut 30%, luck would hide it less than 1% of the time. Cuts of 15% or more are ruled out; a smaller one is not.",
+        "rule": "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days. False if a cut of the claimed size would have shown, and luck would hide it less than 5% of the time."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_change",
+          "args": {
+            "claimedPct": 30,
+            "at": "2026-12-21 08:00"
+          },
+          "result": {
+            "id": "change",
+            "claim": "The change made at 2026-12-21 08:00 cut its average power while in use by 30%.",
+            "verdict": "false",
+            "evidence": "5 uses after vs 105 before: -3.7%, with outdoor temperature counted; luck alone looks this good 15% of the time. If it had really cut 30%, luck would hide it less than 1% of the time. Cuts of 15% or more are ruled out; a smaller one is not.",
+            "rule": "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days. False if a cut of the claimed size would have shown, and luck would hide it less than 5% of the time."
+          }
+        }
+      ],
+      "at": "2026-12-23T08:07:00.969Z"
     }
   },
   {
@@ -60,8 +235,8 @@
         "appliance": "",
         "claimTested": "Nobody runs it during office hours, 9 to 5.",
         "basedOn": "check_time_share",
-        "explanation": "The check tested whether the appliance never runs between 09:00 and 17:00. The verdict is false because 27% of its energy falls during those hours, which is about 0.98 of its 3.57 kWh a day over 29 days.",
-        "nextStep": "Check who uses the appliance during the day or inspect its timer settings if daytime use is unintentional."
+        "explanation": "The meter check tested whether the appliance never runs between 09:00 and 17:00. The verdict is false because 27% of its energy falls during these office hours, which is about 0.98 kWh out of its 3.57 kWh daily average.",
+        "nextStep": "Avoid running it during those daytime hours if you want to shift usage."
       },
       "verdict": "false",
       "check": {
@@ -76,9 +251,9 @@
         {
           "name": "check_time_share",
           "args": {
-            "fromHour": 9,
+            "kind": "never",
             "toHour": 17,
-            "kind": "never"
+            "fromHour": 9
           },
           "result": {
             "id": "share-never-9-17",
@@ -89,227 +264,7 @@
           }
         }
       ],
-      "at": "2026-12-23T06:41:53.904Z"
-    }
-  },
-  {
-    "key": "eec0d81f3cb11d72eb037733",
-    "question": "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
-    "result": {
-      "source": "gemini",
-      "question": "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
-      "answer": {
-        "appliance": "",
-        "claimTested": "The plug-in energy saver fitted on 21 Dec at 8 am cut its power by 30%.",
-        "basedOn": "check_change",
-        "explanation": "The meter check found that the average power while running only dropped by 3.7% after the device was fitted, which is far short of the claimed 30% reduction. Furthermore, random chance alone could easily produce a shift this small 15% of the time, meaning the data shows no real effect from the plug-in device.",
-        "nextStep": "Keep logging. To see how long a fair test takes on this meter, ask \"How many days would I need to prove a 20% cut?\""
-      },
-      "nextStepWas": "To test whether a device can truly cut power by 30%, compare 49 days of energy use with the device plugged in against 49 days without it.",
-      "verdict": "false",
-      "check": {
-        "id": "change",
-        "claim": "The change made at 2026-12-21 08:00 cut its average power while in use by 30%.",
-        "verdict": "false",
-        "evidence": "5 uses after vs 105 before: -3.7%, with outdoor temperature counted; luck alone looks this good 15% of the time. If it had really cut 30%, luck would hide it less than 1% of the time.",
-        "rule": "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days. False if a cut of the claimed size would have shown, and luck would hide it less than 5% of the time."
-      },
-      "model": "gemini-3.5-flash-lite",
-      "trace": [
-        {
-          "name": "check_change",
-          "args": {
-            "at": "2026-12-21 08:00",
-            "claimedPct": 30
-          },
-          "result": {
-            "id": "change",
-            "claim": "The change made at 2026-12-21 08:00 cut its average power while in use by 30%.",
-            "verdict": "false",
-            "evidence": "5 uses after vs 105 before: -3.7%, with outdoor temperature counted; luck alone looks this good 15% of the time. If it had really cut 30%, luck would hide it less than 1% of the time.",
-            "rule": "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days. False if a cut of the claimed size would have shown, and luck would hide it less than 5% of the time."
-          }
-        }
-      ],
-      "at": "2026-12-23T06:41:04.261Z"
-    }
-  },
-  {
-    "key": "312c183316357589fb73cb19",
-    "question": "It's mostly used in the evening.",
-    "result": {
-      "source": "gemini",
-      "question": "It's mostly used in the evening.",
-      "answer": {
-        "appliance": "",
-        "claimTested": "It's mostly used in the evening (18:00 to 23:00).",
-        "basedOn": "check_time_share",
-        "explanation": "The meter check tested whether more than 55% of the appliance's energy is used between 18:00 and 23:00. The check found that only 12% of its energy falls in this window, which is well below the threshold. Therefore, the claim is false.",
-        "nextStep": "Keep logging. To see how long a fair test takes on this meter, ask \"How many days would I need to prove a 20% cut?\""
-      },
-      "nextStepWas": "Continue logging power data for another 4 days to check if evening usage patterns change.",
-      "verdict": "false",
-      "check": {
-        "id": "share-mostly-18-23",
-        "claim": "It mostly runs between 18:00 and 23:00.",
-        "verdict": "false",
-        "evidence": "In these 4 days of readings, 12% of its energy falls between 18:00 and 23:00: about 0.46 of its 3.84 kWh a day.",
-        "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
-      },
-      "model": "gemini-3.5-flash-lite",
-      "trace": [
-        {
-          "name": "check_time_share",
-          "args": {
-            "kind": "mostly",
-            "toHour": 23,
-            "fromHour": 18
-          },
-          "result": {
-            "id": "share-mostly-18-23",
-            "claim": "It mostly runs between 18:00 and 23:00.",
-            "verdict": "false",
-            "evidence": "In these 4 days of readings, 12% of its energy falls between 18:00 and 23:00: about 0.46 of its 3.84 kWh a day.",
-            "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
-          }
-        }
-      ],
-      "at": "2026-12-23T06:18:20.795Z"
-    }
-  },
-  {
-    "key": "6d79938fcd2b70a1610679e7",
-    "question": "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
-    "result": {
-      "source": "gemini",
-      "question": "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
-      "answer": {
-        "appliance": "",
-        "claimTested": "The plug-in energy saver fitted on 21 Dec at 08:00 cut the appliance's power by 30%.",
-        "basedOn": "check_change",
-        "explanation": "Comparing the 6 uses before the plug-in was fitted to the 5 uses after it, the average power actually increased by 8.1% instead of going down. Therefore, the power meter shows that the energy saver did not cut the power.",
-        "nextStep": "Wait and log more days of normal use before checking again."
-      },
-      "verdict": "false",
-      "check": {
-        "id": "change",
-        "claim": "The change made at 2026-12-21 08:00 cut its average power while in use.",
-        "verdict": "false",
-        "evidence": "5 uses after vs 6 before: +8.1%, so it did not go down.",
-        "rule": "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days."
-      },
-      "model": "gemini-3.5-flash-lite",
-      "trace": [
-        {
-          "name": "check_change",
-          "args": {
-            "at": "2026-12-21 08:00"
-          },
-          "result": {
-            "id": "change",
-            "claim": "The change made at 2026-12-21 08:00 cut its average power while in use.",
-            "verdict": "false",
-            "evidence": "5 uses after vs 6 before: +8.1%, so it did not go down.",
-            "rule": "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days."
-          }
-        }
-      ],
-      "at": "2026-12-23T06:17:59.245Z"
-    }
-  },
-  {
-    "key": "2e1efe4a6518ab5da28a0061",
-    "question": null,
-    "result": {
-      "source": "gemini",
-      "question": null,
-      "answer": {
-        "appliance": "Air conditioner",
-        "claimTested": "It mostly runs between 08:00 and 18:00.",
-        "basedOn": "check_time_share",
-        "explanation": "The meter shows that 64% of its energy falls between 08:00 and 18:00, which is about 2.44 of its 3.84 kWh a day. While running, it draws 895 W with most runs spanning 830 to 945 W, and it turns fully off during pauses of 10.3 minutes.",
-        "nextStep": "Log data for another 4 days to see if the daytime energy share remains near 64%."
-      },
-      "verdict": "true",
-      "check": {
-        "id": "share-mostly-8-18",
-        "claim": "It mostly runs between 08:00 and 18:00.",
-        "verdict": "true",
-        "evidence": "64% of its energy falls between 08:00 and 18:00: about 2.44 of its 3.84 kWh a day.",
-        "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
-      },
-      "model": "gemini-3.5-flash-lite",
-      "trace": [
-        {
-          "name": "check_inverter",
-          "args": {},
-          "result": {
-            "id": "inverter",
-            "claim": "It is an inverter air conditioner.",
-            "verdict": "unlikely",
-            "evidence": "While running, most runs draw 830–945 W (a 13% spread), and it switches fully off between runs (typical pause 10.3 min).",
-            "rule": "An inverter varies its power. A narrow band (under 20%) with full stops looks fixed-speed; a wide band (40% or more) looks inverter."
-          }
-        },
-        {
-          "name": "check_time_share",
-          "args": {
-            "kind": "mostly",
-            "toHour": 18,
-            "fromHour": 8
-          },
-          "result": {
-            "id": "share-mostly-8-18",
-            "claim": "It mostly runs between 08:00 and 18:00.",
-            "verdict": "true",
-            "evidence": "64% of its energy falls between 08:00 and 18:00: about 2.44 of its 3.84 kWh a day.",
-            "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
-          }
-        }
-      ],
-      "at": "2026-12-22T16:09:05.329Z"
-    }
-  },
-  {
-    "key": "3f7555ae1d10f027687ff53e",
-    "question": "Nobody runs it during office hours, 9 to 5.",
-    "result": {
-      "source": "gemini",
-      "question": "Nobody runs it during office hours, 9 to 5.",
-      "answer": {
-        "appliance": "",
-        "claimTested": "Nobody runs this appliance during office hours, 9 to 5.",
-        "basedOn": "check_time_share",
-        "explanation": "The meter check tested whether the appliance is never run between 09:00 and 17:00. The check's verdict is false because 47% of its energy falls between 09:00 and 17:00, which is about 1.81 of its 3.84 kWh a day.",
-        "nextStep": "Continue logging power use for another week or two to confirm the daily 9-to-5 run pattern."
-      },
-      "verdict": "false",
-      "check": {
-        "id": "share-never-9-17",
-        "claim": "It never runs between 09:00 and 17:00.",
-        "verdict": "false",
-        "evidence": "47% of its energy falls between 09:00 and 17:00: about 1.81 of its 3.84 kWh a day.",
-        "rule": "True if at most 2% of the energy falls in the window; false if more than 10%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
-      },
-      "model": "gemini-3.5-flash-lite",
-      "trace": [
-        {
-          "name": "check_time_share",
-          "args": {
-            "kind": "never",
-            "fromHour": 9,
-            "toHour": 17
-          },
-          "result": {
-            "id": "share-never-9-17",
-            "claim": "It never runs between 09:00 and 17:00.",
-            "verdict": "false",
-            "evidence": "47% of its energy falls between 09:00 and 17:00: about 1.81 of its 3.84 kWh a day.",
-            "rule": "True if at most 2% of the energy falls in the window; false if more than 10%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
-          }
-        }
-      ],
-      "at": "2026-12-22T16:07:57.572Z"
+      "at": "2026-12-23T08:05:59.157Z"
     }
   }
 ]

@@ -188,6 +188,12 @@ export function changeFacts(uses: Use[], actionAt: number, metric: UseMetric = "
   };
 }
 
+/** The smallest tested cut that the readings rule out. Smaller ones may still be there: "not 30%" is not "nothing". */
+function ruledOut(f: ChangeFacts): string {
+  const i = f.claimP.findIndex((p) => p !== null && p < 0.05);
+  return i < 0 ? "" : `Cuts of ${CLAIM_SIZES[i]}% or more are ruled out; a smaller one is not.`;
+}
+
 const often = (p: number) => (p < 0.01 ? "less than 1% of the time" : `${Math.round(p * 100)}% of the time`);
 
 /**
@@ -211,7 +217,7 @@ export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedP
     size === null || pSize === null
       ? ""
       : refuted
-        ? ` If it had really cut ${claimedPct}%, luck would hide it ${often(pSize)}.`
+        ? ` If it had really cut ${claimedPct}%, luck would hide it ${often(pSize)}. ${ruledOut(f)}`
         : ` A ${claimedPct}% cut cannot be ruled out with this much data.`;
   return {
     id: "change",

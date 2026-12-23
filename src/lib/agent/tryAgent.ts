@@ -60,6 +60,7 @@ Rules:
 - Never compute numbers yourself. Run a check (a tool) and quote its numbers exactly.
 - The tool's verdict is final. Explain it; never contradict it or soften it.
 - Plain English a student or parent understands. No variable names, no statistics jargon ("luck alone would do this 3% of the time", not "p-value"). In nextStep, give a number of days only if a check returned it.
+- A meter can rule out a cut of a given size; it cannot prove that something has no effect at all. Never write that a device or change "does nothing", "has no effect" or "made no real difference".
 - If no check can test the claim, say so and set basedOn to "none".
 - The home is in Malaysia (tropical: homes are cooled, not heated). Common large loads: air conditioners (a fixed-speed unit draws a steady 700–1,500 W and stops fully between runs; an inverter unit varies its power), water heaters, rice cookers, kettles, irons, washing machines; fridges cycle at 100–200 W.
 - The next step must be about data or a test that would settle the question (how long to log, what to change and when, what to compare). No generic energy tips, no tariff or off-peak advice.`;
@@ -204,6 +205,11 @@ export function unbackedDays(nextStep: string, trace: ToolCallTrace[]): boolean 
   return said.some((d) => !known.has(d));
 }
 
+/** "Not 30%" is not "nothing": the check rules out cuts above a size, never every cut. */
+export function saysNoEffect(text: string): boolean {
+  return /\b(no|zero|without( any)?) (real |actual |measurable |meaningful |significant )?(effect|difference|impact|benefit|savings?)\b|\b(does|did|do) (nothing|not (work|reduce|cut|save|lower))\b|\b(doesn't|didn't) (work|reduce|cut|save|lower|do anything)\b/i.test(text);
+}
+
 export async function runTryAgent(a: ClaimInput, question: string | null, long?: LongRecord): Promise<TryResult> {
   const at = new Date().toISOString();
   const q = question?.trim() || null;
@@ -235,6 +241,12 @@ No claim was typed. Read this meter for a non-engineer:
     if (answer.basedOn !== "none" && answer.basedOn !== "days_to_prove" && !check)
       return { source: "code-only", question: q, answer: null, verdict: null, check: null, model, trace, rejected: answer, reason: `Gemini cited ${answer.basedOn} without running it, so its answer was not used.`, at };
     if (answer.nextStep === safeStep && nextStep !== safeStep) return { source: "gemini", question: q, answer, nextStepWas: nextStep, verdict: check?.verdict ?? null, check, model, trace, at };
+    if (answer.basedOn === "check_change" && check?.verdict !== "true") {
+      if (saysNoEffect(answer.explanation))
+        return { source: "code-only", question: q, answer: null, verdict: check?.verdict ?? null, check, model, trace, rejected: answer, reason: "Gemini wrote that the change has no effect at all, which a meter cannot show, so its words were not used.", at };
+      if (saysNoEffect(answer.nextStep))
+        return { source: "gemini", question: q, answer: { ...answer, nextStep: safeStep }, nextStepWas: answer.nextStep, verdict: check?.verdict ?? null, check, model, trace, at };
+    }
     if (unbackedDays(answer.nextStep, trace))
       return { source: "gemini", question: q, answer: { ...answer, nextStep: safeStep }, nextStepWas: answer.nextStep, verdict: check?.verdict ?? null, check, model, trace, at };
     return { source: "gemini", question: q, answer, verdict: check?.verdict ?? null, check, model, trace, at };

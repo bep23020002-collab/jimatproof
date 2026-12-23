@@ -201,3 +201,15 @@ describe("a number of days needs a check behind it", () => {
     expect(unbackedDays("Try a warmer setting next.", trace)).toBe(false);
   });
 });
+
+import { saysNoEffect } from "@/lib/agent/tryAgent";
+
+describe("\"not 30%\" is not \"nothing\"", () => {
+  it("catches words that claim no effect at all", () => {
+    for (const s of ["meaning the plug-in device made no real difference.", "the power meter proves it does not reduce energy consumption", "The saver has no effect.", "It didn't save anything."])
+      expect(saysNoEffect(s)).toBe(true);
+  });
+  it("lets through what the meter can show", () => {
+    for (const s of ["Power fell only 3.7%, far short of 30%.", "Cuts of 15% or more are ruled out; a smaller one is not.", "Luck alone looks this good 15% of the time."]) expect(saysNoEffect(s)).toBe(false);
+  });
+});
