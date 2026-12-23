@@ -189,7 +189,7 @@ import { unbackedDays } from "@/lib/agent/tryAgent";
 
 describe("a number of days needs a check behind it", () => {
   const trace = [
-    { name: "check_change", args: {}, result: { evidence: "5 uses after vs 6 before" } },
+    { name: "check_change", args: {}, result: { evidence: "5 days after against 6 before" } },
     { name: "days_to_prove", args: { cutPct: 20 }, result: { daysNeeded: 14, points: [{ days: 7 }, { days: 14 }, { days: 21 }] } },
   ];
   it("rejects days that only look like another number in the results", () => {

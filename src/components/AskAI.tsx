@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import type { TryResult } from "@/lib/agent/tryAgent";
 import { type ClaimInput, VERDICT_LABEL, type Verdict } from "@/lib/claims";
 
-const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted" };
+const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted", too_early: "muted" };
 
 export const EXAMPLES = [
-  "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
+  "The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.",
   "It's mostly used in the evening.",
   "Nobody runs it during office hours, 9 to 5.",
   "It's an inverter, so it never fully switches off.",
@@ -50,6 +50,7 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
   async function ask(question: string | null, live = false) {
     setBusy(true);
     setError(null);
+    setR(null); // never leave the last verdict on screen under a new question
     try {
       const res = await fetch("/api/try", {
         method: "POST",
@@ -101,6 +102,7 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
           allows 20 requests a day per model, so live runs are capped; the sample house has recorded runs to fall back on, and each answer says which it is.
         </p>
         {error && <p className="err">{error}</p>}
+        {busy && <p className="muted" aria-live="polite">Gemini is picking a test and the code is running it. This can take up to 30 seconds.</p>}
       </div>
 
       {r && (

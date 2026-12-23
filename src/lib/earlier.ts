@@ -3,9 +3,9 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import type { Audit, HeldOut, Round } from "./audit";
+import type { Audit, EveryTime, HeldOut, Round } from "./audit";
 import type { ChangeFacts, ClaimInput, ClaimResult, Verdict } from "./claims";
-import { MIN_DROP_PCT } from "./mvUses";
+import { MIN_DROP_PCT, WEEK_DAYS } from "./mvUses";
 
 export interface PowerPoint {
   days: number;
@@ -36,10 +36,12 @@ export interface EarlierSummary {
   claims: { id: string; claim: string; verdict: Verdict; evidence: string }[];
   /** Summary of all of the meter's days, for judging the sample house on them. No uses, no days, no readings. */
   record: { signature: ClaimInput["signature"]; pace: ClaimInput["pace"]; hourly: ClaimInput["hourly"]; hotter: ClaimResult; uses: number; days: number };
-  /** "A change at this hour" judged on all of the meter's days, for each hour of the published days. */
+  /** "A change at 08:00 that day" judged on all of the meter's days, for each day with a week on both sides. No use counts. */
   changes: ChangeFacts[];
   /** Plain before/after comparison against JimatProof on the same readings, with nothing changed. */
   audit: Audit;
+  /** Every second hour as the pretend change: with and without the one-week rule. */
+  everyTime: EveryTime;
   /** Rounds of the front-page game (undated percentages). */
   rounds: Round[];
   checker: {
@@ -69,7 +71,7 @@ export function loadEarlier(): EarlierSummary | null {
 export const PROOF_DAYS = [7, 14, 21, 28] as const;
 
 export interface Proof {
-  /** Fewest days of normal use whose rebuilt weeks caught the cut at least 80% of the time; null = not within four weeks. */
+  /** Fewest days of normal use (at least two weeks) whose rebuilt weeks caught the cut at least 80% of the time; null = not within four weeks. */
   daysNeeded: number | null;
   /** The cut size in the table the answer rests on (null: the cut is smaller than every size in the table). */
   basedOnCutPct: number | null;
@@ -101,7 +103,8 @@ export function proofFor(provable: EarlierSummary["provable"], windowId: string,
   const caught = PROOF_DAYS.map((days) => ({ days, pct: row[`catches${days}Pct` as const] ?? null })).filter(
     (c, i) => i < 2 || c.pct !== null,
   );
-  const hit = caught.find((c) => (c.pct ?? 0) >= 80);
+  // A verdict needs a week on each side, so no test is shorter than two weeks.
+  const hit = caught.find((c) => c.days >= 2 * WEEK_DAYS && (c.pct ?? 0) >= 80);
   const size = row.cutPct === cutPct ? `A ${cutPct}% cut` : `A ${cutPct}% cut was not tested; the next smaller size tested, ${row.cutPct}%,`;
   const rates = `was caught ${caught.map((c) => `${c.pct ?? 0}%`).join(", ")} of the time with ${caught.map((c) => c.days).join(", ")} days of normal use (80% needed)`;
   const longest = caught[caught.length - 1].days;
@@ -110,7 +113,7 @@ export function proofFor(provable: EarlierSummary["provable"], windowId: string,
     basedOnCutPct: row.cutPct,
     caught,
     inWords: hit
-      ? `${size} ${rates}, so ${hit.days} days are needed.`
+      ? `${size} ${rates}, so ${hit.days} days are needed${hit.days === 2 * WEEK_DAYS ? " (a week before the change and a week after)" : ""}.`
       : `${size} ${rates}, so this meter cannot prove it within ${longest === 28 ? "four weeks" : `${longest} days`}.${row.cutPct <= MIN_DROP_PCT ? ` JimatProof calls nothing under ${MIN_DROP_PCT}% a saving, and a true ${row.cutPct}% cut falls on either side of that line, so waiting longer does not help; a bigger cut does.` : ""}`,
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditMethods, gameRounds } from "@/lib/audit";
+import { auditMethods, everyTime, gameRounds } from "@/lib/audit";
 import type { DayStats } from "@/lib/days";
 import type { Use } from "@/lib/mvUses";
 import { localTime } from "@/lib/readings";
@@ -29,8 +29,8 @@ function record(spread: number) {
 describe("audit: who finds savings when nothing changed?", () => {
   it("a plain comparison is fooled by day-to-day habits far more often than the checker", () => {
     const r = auditMethods(record(1.8));
-    expect(r.total.tests).toBeGreaterThan(200);
-    expect(r.total.plain / r.total.tests).toBeGreaterThan(0.05);
+    expect(r.total.tests).toBeGreaterThan(100);
+    expect(r.total.plain / r.total.tests).toBeGreaterThan(0.03);
     expect(r.total.checker).toBeLessThan(r.total.plain / 3);
     expect(r.totals.rows.find((d) => d.days === 7)!.comparisons).toBe(7);
   });
@@ -43,6 +43,16 @@ describe("audit: who finds savings when nothing changed?", () => {
     const day = auditMethods(record(1.8)).totals.rows.find((d) => d.days === 1)!;
     expect(day.comparisons).toBeGreaterThan(10);
     expect(day.checkerSeen).toBe(0);
+    expect(day.tooEarly).toBe(day.comparisons);
+  });
+  it("at any hour and after any number of days: no false saving, and a real cut is seen, once there is a week on each side", () => {
+    const { uses } = record(1.8);
+    const r = everyTime(uses, uses.at(-1)!.end, 12);
+    expect(r.week.tests).toBeGreaterThan(20);
+    expect(r.week.tests).toBeLessThan(r.noRule.tests);
+    expect(r.week.falseSavings).toBe(0);
+    expect(r.week.seen).toBe(r.week.tests);
+    expect(r.week.wrongNo).toBe(0);
   });
   it("game rounds carry percentages only, never a date or a reading", () => {
     const rounds = gameRounds(record(1.8));

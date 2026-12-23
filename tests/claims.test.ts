@@ -53,14 +53,14 @@ describe("claims", () => {
     expect(claimHotter(a).verdict).toBe("likely");
   });
   it("checks a change: a real drop after the change date, and no claim for an unchanged series", () => {
-    // 3 uses against 3 can never reach "true": even a clean split has a 1-in-20 chance of being luck.
+    // Three days against three: too early, however clean the split looks.
     const small = analyse([...house(days.slice(0, 3), () => 45), ...house(days.slice(3), () => 45, 620)], null);
-    expect(claimChange(small, localTime("2026-12-22", 8)).verdict).toBe("likely");
-    const eight = ["2026-12-17", "2026-12-18", ...days];
-    const changed = analyse([...house(eight.slice(0, 4), () => 45), ...house(eight.slice(4), () => 45, 620)], null);
-    expect(claimChange(changed, localTime("2026-12-21", 8)).verdict).toBe("true");
-    const same = analyse(house(days, () => 45), null);
-    expect(["false", "not_proven"]).toContain(claimChange(same, localTime("2026-12-22", 8)).verdict);
+    expect(claimChange(small, localTime("2026-12-22", 8)).verdict).toBe("too_early");
+    const long = Array.from({ length: 16 }, (_, i) => `2026-12-${String(5 + i).padStart(2, "0")}`);
+    const at = localTime(long[8], 8);
+    const changed = analyse([...house(long.slice(0, 8), () => 45), ...house(long.slice(8), () => 45, 620)], null);
+    expect(claimChange(changed, at).verdict).toBe("true");
+    expect(claimChange(analyse(house(long, () => 45), null), at).verdict).toBe("not_proven");
   });
 });
 
@@ -87,25 +87,32 @@ describe("a claim that names a size", () => {
         return { id: `${day}-${h}`, start, end: start + 3_600_000, day, minutes: 60, onMinutes: 60, kwh: avgW / 1000, avgW, tempC: null, rainMm: 0 };
       }),
     );
-  const input = (after: number) => ({ uses: [...uses(12, 1, 900), ...uses(4, 13, after)] }) as never;
+  const input = (after: number) => ({ uses: [...uses(12, 1, 900), ...uses(8, 13, after)] }) as never;
   const at = localTime("2026-11-13", 8);
   it("nothing changed: a claimed 30% is false, not just unproven", () => {
     const r = claimChange(input(895), at, "avgW", "all", 30);
     expect(r.verdict).toBe("false");
-    expect(r.evidence).toContain("If it had really cut 30%");
+    expect(r.evidence).toContain("Even a 25% cut would have shown");
     expect(claimChange(input(895), at).verdict).toBe("not_proven");
   });
   it("a real 30% cut: the claim holds", () => {
     expect(claimChange(input(630), at, "avgW", "all", 30).verdict).toBe("true");
+  });
+  it("a real 20% cut that drifts to 18% is not called false when someone claims 20%", () => {
+    const r = claimChange(input(738), at, "avgW", "all", 20);
+    expect(r.verdict).toBe("true");
   });
   it("a real 15% cut sold as 40%: false, and the real drop is still reported", () => {
     const r = claimChange(input(765), at, "avgW", "all", 40);
     expect(r.verdict).toBe("false");
     expect(r.evidence).toMatch(/-1[45]/);
   });
-  it("two days against two cannot settle it either way", () => {
+  it("under a week on a side is too early, even for a huge drop", () => {
     const few = { uses: [...uses(2, 11, 900), ...uses(2, 13, 900)] } as never;
-    expect(claimChange(few, at, "avgW", "all", 30).verdict).toBe("not_proven");
+    expect(claimChange(few, at, "avgW", "all", 30).verdict).toBe("too_early");
+    const huge = { uses: [...uses(12, 1, 900), ...uses(4, 13, 300)] } as never;
+    expect(claimChange(huge, at).verdict).toBe("too_early");
+    expect(claimChange(huge, at).evidence).toContain("4 after it");
     expect(claimP(verify((few as { uses: never }).uses, { actionAt: at, windowId: "all", metric: "avgW" }), 30)).toBeGreaterThanOrEqual(0.05);
   });
 });

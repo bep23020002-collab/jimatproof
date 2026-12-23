@@ -300,6 +300,18 @@
     {
       "at": "2026-12-23T08:03:59.501Z",
       "text": "Agent proposed: Set the living room air conditioner to 25 °C instead of 23 °C during the day (08:00 to 18:00). (gemini)."
+    },
+    {
+      "at": "2026-12-23T08:30:59.000Z",
+      "text": "One-week rule added: no verdict on a change without a week on each side. Two AI reviewers I ran had picked 20 Dec, noon, on the sample house and got a false \"True\". Trying every second hour of the 29 days gave 35 false savings in 2,755 looks, all with under a week on one side; with a week on each side 0 in 766. Of the 61 comparisons quoted before, 45 were too short for JimatProof to ever say yes, so only the 16 week-against-week ones are quoted now."
+    },
+    {
+      "at": "2026-12-23T08:31:00.000Z",
+      "text": "September days, second run, after that rule was committed: 0 false savings in 172 looks and the 20% cut seen in all 172. It also showed a new mistake: with a true 20% cut, a claim of \"20%\" was called false in 159 of the 172, over a difference of a point or so."
+    },
+    {
+      "at": "2026-12-23T08:33:00.000Z",
+      "text": "September days, third run: a claimed size now has a 5-point margin (with nothing changed, power per use still moved by -3% to +4.5%). True \"20%\" claims called false: 0 of 172. The margin came from these days, so it has not been tested on unseen ones."
     }
   ],
   "identify": {

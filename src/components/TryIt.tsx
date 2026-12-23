@@ -14,7 +14,7 @@ import AskAI from "./AskAI";
 import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
 
 const rm = (v: number) => `RM${v.toFixed(2)}`;
-const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted" };
+const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted", too_early: "muted" };
 
 export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays: string[]; earlier: EarlierSummary | null; landlordRm: [number, number] | null }) {
   const [readings, setReadings] = useState<Reading[] | null>(null);
@@ -107,7 +107,7 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
     if (!useAll) return powerCurve(a.uses, powerWin, "avgW");
     const row = earlier!.provable.find((x) => x.windowId === powerWin && x.metric === "avgW" && x.cutPct === 20);
     if (!row) return null;
-    const points = ([7, 14, 21, 28] as const).map((days) => ({ days, rate: (row[`catches${days}Pct`] ?? 0) / 100, falseRate: null }));
+    const points = ([14, 21, 28] as const).map((days) => ({ days, rate: (row[`catches${days}Pct`] ?? 0) / 100, falseRate: null }));
     return { cutPct: 20, reps: 60, realDays: earlier!.days.total, points, daysNeeded: points.find((p) => p.rate >= 0.8)?.days ?? null };
   }, [a, powerWin, useAll, earlier]);
   const strips = useMemo(() => pre?.strips ?? (readings && a ? series(readings, detectRuns(readings), a.days.map((d) => d.day)) : []), [pre, readings, a]);
@@ -124,7 +124,7 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
     const t = Date.parse(`${changeAt}:00+08:00`);
     if (!Number.isFinite(t)) return null;
     // The sample house is judged on all of its days, from a ready-made table; your own file on the days in it.
-    const ready = isSample ? fromTable(earlier?.changes, t) : null;
+    const ready = isSample && earlier ? fromTable(earlier.changes, t, earlier.days) : null;
     return ready ? judgeChange(ready) : claimChange(a, t);
   }, [a, changeAt, isSample, earlier]);
   const selSeries = strips.find((s) => s.day === sel) ?? strips.at(-1);
@@ -226,7 +226,7 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
                   ) : (
                     <p className="muted" style={{ margin: 0 }}>
                       Pick a time to compare every use after it with the uses before it{weather ? " at the same outdoor temperature" : ""}. {isSample
-                        ? "On the sample house nothing was changed, so a “True” here would be a false alarm. Try to catch one."
+                        ? `The sample house has readings from ${earlier?.days.first ?? ""} to ${earlier?.days.last ?? ""}, and I changed nothing in that time, so a “True” here would be a false alarm. It is judged from 08:00 on the day you pick.`
                         : ""}
                     </p>
                   )}
@@ -247,7 +247,7 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
                     ) : (
                       <b>Even {power.points.at(-1)!.days} days would not reliably show a {power.cutPct}% cut on this appliance.</b>
                     )}{" "}
-                    <span className="muted">Weeks rebuilt {power.reps} times from the {power.realDays} real days{isSample ? " of this meter" : " in this file"}; days are counted before and after the change together.</span>
+                    <span className="muted">Weeks rebuilt {power.reps} times from the {power.realDays} real days{isSample ? " of this meter" : " in this file"}; half of them before the change and half after, so two weeks is the shortest test.</span>
                   </p>
                   <p style={{ margin: "0 0 8px" }}>
                     Uses in:{" "}

@@ -1,10 +1,11 @@
 "use client";
 
-// The front page: five real before/after comparisons. Is it a real saving, or luck?
+// The front page: five before/after comparisons built from real readings. Is it a real saving, or luck?
+// In two of them the saving was put in by code (20% less power in every later use), and the page says so.
 // Every number comes from data/earlier-readings-summary.json (scripts/earlier-readings.ts); no dates are shown.
 
 import { useEffect, useRef, useState } from "react";
-import type { Audit, HeldOut, Round } from "@/lib/audit";
+import type { Audit, EveryTime, HeldOut, Round } from "@/lib/audit";
 
 const span = (d: number) => (d === 1 ? "day" : d === 7 ? "week" : `${d} days`);
 /** What a plain comparison would say: 10% less or more counts as a saving. */
@@ -16,19 +17,19 @@ const luck = (p: number | null) => (p === null ? "" : p < 0.001 ? "less than onc
 function why(r: Round): { title: string; text: string; checker: string } {
   if (r.truth === "cut")
     return {
-      title: `Real. Its power was cut by ${r.cutPct}%.`,
+      title: `Real. Its power was ${r.cutPct}% lower.`,
       text:
         r.plainPct < 10
-          ? `Our code lowered the power of every use in the later ${span(r.days)}. People also ran it longer, so the total hid the saving.`
-          : `Our code lowered the power of every use in the later ${span(r.days)}. People also ran it less, so the total made the saving look twice as big.`,
+          ? `Our code took ${r.cutPct}% off the power of every use in the later ${span(r.days)}. People also ran it longer, so the total hid the saving.`
+          : `Our code took ${r.cutPct}% off the power of every use in the later ${span(r.days)}. People also ran it less, so the total made the saving look twice as big.`,
       checker: `Proven: ${Math.abs(Math.round(r.usePct ?? 0))}% less power in each use. Luck alone does that ${luck(r.p)}.`,
     };
   return {
     title: "Luck. Nothing was changed.",
     text: r.days === 1 ? "One quiet day after a busy one looks like a miracle." : "The bill dipped because people ran it less those days. The air conditioner itself was no better, and next time they may run it more.",
     checker:
-      r.p === null
-        ? "Not enough days: one day against one day proves nothing."
+      r.days < 7
+        ? "Too early to tell. It wants a week on each side."
         : `No saving: power in each use moved only ${Math.abs(Math.round(r.usePct ?? 0))}%, and luck alone does that ${luck(r.p)}.`,
   };
 }
@@ -46,7 +47,6 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
     if (answered) next.current?.focus({ preventScroll: true });
   }, [answered]);
 
-  const pct = (a: number, b: number) => Math.round((a / b) * 100);
   const plainScore = rounds.filter((x) => plainSays(x) === (x.truth === "cut")).length;
   const checkerScore = rounds.filter((x) => provedIt(x) === (x.truth === "cut")).length;
 
@@ -79,7 +79,7 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
             </p>
             {!answered ? (
               <>
-                <p className="muted">Real readings from one air conditioner. Did something make it use less power, or is this just luck?</p>
+                <p className="muted">Real readings from one air conditioner. In some rounds our code then lowered its power by 20%. Real saving here, or just luck?</p>
                 <div className="btns">
                   <button className="btn big" onClick={() => setAnswers([...answers, "real"])}>
                     Real saving
@@ -125,8 +125,8 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
             </div>
           </div>
           <p>
-            These five are the ones that fool the total most, and on the last one JimatProof only says “not enough days”. Over all {audit.totals.all.comparisons} comparisons on {totalDays} days
-            when nothing was changed, the total showed a false saving {pct(audit.totals.all.plainFalse, audit.totals.all.comparisons)}% of the time.
+            These five are the ones that fool the total most, and on two of them JimatProof only says “too early”. Over {totalDays} days in which I changed nothing, week against week, the total
+            showed a false saving in {weekOf(audit).plainFalse} of {weekOf(audit).comparisons} comparisons.
           </p>
           <div className="btns">
             <a className="btn primary big" href="/try">
@@ -144,6 +144,38 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
           </div>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Two of Gemini's own sentences that code did not let through. Quoted from the guard log, never retyped. */
+export function GuardCard({ log }: { log: { draft: unknown }[] }) {
+  const quote = (find: RegExp) => {
+    for (const g of log)
+      for (const text of Object.values((g.draft ?? {}) as Record<string, unknown>)) {
+        const hit = typeof text === "string" ? text.match(find) : null;
+        if (hit) return hit[0];
+      }
+    return null;
+  };
+  const items = [
+    { q: quote(/Reducing the average power[^]*?RM 2\.52 per month/), why: "Rejected by code: no calculation had given RM 2.52. Gemini used the price of my room, but the landlord pays for this unit." },
+    { q: quote(/Check the GridGuard meter after 14 days of using the 24 °C setting/), why: "Rejected by code: it promised proof of a 10% cut in 14 days. In weeks rebuilt from this meter, 14 days catch that cut only 48% of the time." },
+  ].filter((x): x is { q: string; why: string } => x.q !== null);
+  if (items.length === 0) return null;
+  return (
+    <section className="block">
+      <h2>Gemini does not get the last word</h2>
+      <div className="methods guard">
+        {items.map((x) => (
+          <div key={x.q} className="card">
+            <p className="struck">
+              <s>“{x.q}”</s>
+            </p>
+            <p style={{ margin: 0 }}>{x.why}</p>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
@@ -172,56 +204,62 @@ function Bar({ name, n, of, cls }: { name: string; n: number; of: number; cls: s
 }
 
 /** The headline result as bars, then what it does and does not show. */
-export function MethodBars({ audit, totalDays, heldOut }: { audit: Audit; totalDays: number; heldOut?: HeldOut | null }) {
-  const all = audit.totals.all;
+export function MethodBars({ audit, everyTime, totalDays, heldOut }: { audit: Audit; everyTime: EveryTime; totalDays: number; heldOut?: HeldOut | null }) {
   const week = weekOf(audit);
-  const short = audit.totals.rows.filter((r) => r.days < 7).reduce((n, r) => n + r.comparisons, 0);
+  const short = audit.totals.rows.filter((r) => r.days < 7);
+  const add = (k: "comparisons" | "plainFalse") => short.reduce((n, r) => n + r[k], 0);
+  const exam = heldOut ? weekOf(heldOut.audit) : null;
   return (
     <>
       <div className="methods">
         <div className="card">
           <b>Nothing changed. Who “finds” a saving?</b>
-          <Bar name="Total electricity" n={all.plainFalse} of={all.comparisons} cls="bad" />
-          <Bar name="JimatProof" n={all.checkerFalse} of={all.comparisons} cls="good" />
+          <Bar name="Total electricity" n={week.plainFalse} of={week.comparisons} cls="bad" />
+          <Bar name="JimatProof" n={week.checkerFalse} of={week.comparisons} cls="good" />
           <p className="muted">
-            {totalDays} days of real readings, every date tried with 1, 3 and 7 days on each side. A saving means at least 10% less. The owner changed nothing; the housemates used it as
-            usual.
+            {totalDays} days of real readings, every week against the week before. A saving means at least 10% less. I changed nothing; if a housemate moved the thermostat, I would not know.
           </p>
         </div>
         <div className="card">
-          <b>Power really cut by {audit.totals.cutPct}%. Who sees it?</b>
+          <b>{audit.totals.cutPct}% less power, put in by our code. Who sees it?</b>
           <Bar name="Total electricity" n={week.plainSeen} of={week.comparisons} cls="mid" />
           <Bar name="JimatProof" n={week.checkerSeen} of={week.comparisons} cls="good" />
           <p className="muted">
-            Week against week, with the cut put in by our code. With only 1 or 3 days on each side JimatProof proves nothing (0 of {short}): it needs about a week.
+            The same weeks. Nobody has cut this unit&apos;s power for real yet. With 1 or 3 days on each side the total “saved” {add("plainFalse")} times in {add("comparisons")}; JimatProof
+            answers “too early”.
           </p>
         </div>
       </div>
-      {heldOut && (
+      <p className="trick">
+        <b>Two habits do most of the work, and you can copy them.</b> Look at the power in each use, not the total: people change how long they run things, a better machine changes how much
+        power it draws. And wait a week on each side.
+      </p>
+      {heldOut && exam && (
         <div className="card exam">
-          <b>Then the exam: {heldOut.days} days the rules had never seen</b>
+          <b>Then the exam: {heldOut.days} older days the rules had never seen</b>
           <p>
-            The rules above were tuned on the first record, so I locked them and ran them once on older readings from the same meter ({monthOf(heldOut.first)}). With no change on record, the
-            total “saved” 10% or more in <b>{heldOut.audit.totals.all.plainFalse} of {heldOut.audit.totals.all.comparisons}</b> comparisons, JimatProof in{" "}
-            <b className="ok-t">{heldOut.audit.totals.all.checkerFalse}</b>. Real 20% cuts, week against week: the total saw {weekOf(heldOut.audit).plainSeen} of {weekOf(heldOut.audit).comparisons},
-            JimatProof {weekOf(heldOut.audit).checkerSeen} of {weekOf(heldOut.audit).comparisons}.
+            Week against week in {monthOf(heldOut.first)}, no change on record: the total “saved” in <b>{exam.plainFalse} of {exam.comparisons}</b>, JimatProof in{" "}
+            <b className="ok-t">{exam.checkerFalse}</b>. With the 20% put in: the total saw {exam.plainSeen}, JimatProof {exam.checkerSeen}. Few weeks, so I also tried every second hour as the
+            moment of change: {heldOut.everyTime.week.falseSavings} false savings in {heldOut.everyTime.week.tests} looks, and the cut seen in {heldOut.everyTime.week.seen}.
           </p>
         </div>
       )}
-      <p className="trick">
-        <b>The trick is mostly where you look.</b> People change how long they run things. A better machine changes how much power it draws. So JimatProof compares the power in each use, at
-        the same outdoor temperature, and then asks how often luck would look this good.
-      </p>
       <details className="math card">
-        <summary>What the luck check adds, and what it still cannot do</summary>
+        <summary>How the one-week rule came about, what the luck check adds, and what it cannot do</summary>
+        <p>
+          <b>A false “True”.</b> An AI reviewer I ran picked 20 Dec, noon, on the sample house, and JimatProof said “True” though I had changed nothing. So I tried every second hour of the {totalDays} days,
+          looked at after 1 to 14 days: {everyTime.noRule.falseSavings} false savings in {everyTime.noRule.tests.toLocaleString("en")} looks, all with less than a week on one side. Cool or quiet
+          days come in groups. Now it says “too early” there. With a week on each side: {everyTime.week.falseSavings} false savings in {everyTime.week.tests}, and the {everyTime.cutPct}% cut seen in{" "}
+          {everyTime.week.seen}. These looks share most of their days, so they are a sweep, not separate trials.
+        </p>
         <table className="t">
           <thead>
             <tr>
-              <th>Same measure on both sides</th>
+              <th>Same measure, a week or more on each side</th>
               <th className="r">Averages: false savings</th>
               <th className="r">JimatProof: false savings</th>
-              <th className="r">Averages: real 20% cut seen</th>
-              <th className="r">JimatProof: real 20% cut seen</th>
+              <th className="r">Averages: 20% cut seen</th>
+              <th className="r">JimatProof: 20% cut seen</th>
             </tr>
           </thead>
           <tbody>
@@ -245,11 +283,14 @@ export function MethodBars({ audit, totalDays, heldOut }: { audit: Audit; totalD
           </tbody>
         </table>
         <p>
-          On power, plain averages are already good. On running time and energy per use the luck check removes most false savings, but it also misses most real cuts, so JimatProof cannot
-          prove a timer yet. {audit.skipped} more combinations had fewer than 3 uses on a side and were left out for both.
+          On power with a full week, plain averages do as well as JimatProof. The luck check matters on running time and energy per use, where it removes most false savings but also misses most
+          of the cuts, so JimatProof cannot prove a timer yet.
         </p>
         <p className="muted">
-          Tests that share days are not independent, and the rules were tuned on this record, so read these as what happened on one meter.{heldOut ? ` On the ${heldOut.days} unseen days JimatProof made ${heldOut.audit.total.checker} false savings in ${heldOut.audit.total.tests} of these tests, plain averages ${heldOut.audit.total.plain}.` : ""}
+          One meter, one appliance; weeks that overlap are not independent.
+          {heldOut
+            ? ` The exam was first run before the one-week rule (${heldOut.firstRun.total} against ${heldOut.firstRun.jimatproof} of ${heldOut.firstRun.comparisons}, but ${heldOut.firstRun.ofWhichUnderAWeek} of those were too short for JimatProof to ever say yes), and again after it. The second run also showed that a true “20%” claim could be called false over a 1-point difference, so claimed sizes now have a 5-point margin.`
+            : ""}
         </p>
       </details>
     </>

@@ -251,3 +251,6 @@ details.audit > summary small { display: block; font-weight: 400; color: var(--i
 
 .exam { margin-top: 12px; }
 .exam p { margin: 6px 0 0; font-size: 16px; }
+
+.guard .struck { margin: 0 0 8px; font-size: 17px; line-height: 1.4; color: var(--bad, #b3261e); }
+.guard .struck s { text-decoration-thickness: 2px; }

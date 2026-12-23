@@ -5,7 +5,7 @@
   "days": 18,
   "uses": 75,
   "stepW": 859,
-  "rulesCommit": "205ee56",
+  "rulesCommit": "cf921ba",
   "audit": {
     "totals": {
       "cutPct": 20,
@@ -15,6 +15,7 @@
           "comparisons": 15,
           "plainFalse": 6,
           "checkerFalse": 0,
+          "tooEarly": 15,
           "biggestPct": 83,
           "plainSeen": 6,
           "checkerSeen": 0
@@ -24,6 +25,7 @@
           "comparisons": 13,
           "plainFalse": 3,
           "checkerFalse": 0,
+          "tooEarly": 13,
           "biggestPct": 60,
           "plainSeen": 8,
           "checkerSeen": 0
@@ -33,6 +35,7 @@
           "comparisons": 5,
           "plainFalse": 2,
           "checkerFalse": 0,
+          "tooEarly": 0,
           "biggestPct": 16,
           "plainSeen": 4,
           "checkerSeen": 5
@@ -43,34 +46,35 @@
         "comparisons": 33,
         "plainFalse": 11,
         "checkerFalse": 0,
+        "tooEarly": 28,
         "biggestPct": 83,
         "plainSeen": 18,
         "checkerSeen": 5
       }
     },
     "total": {
-      "tests": 450,
-      "plain": 79,
-      "checker": 3
+      "tests": 120,
+      "plain": 20,
+      "checker": 1
     },
     "byMetric": {
       "avgW": {
-        "tests": 150,
-        "plain": 3,
+        "tests": 40,
+        "plain": 0,
         "checker": 0
       },
       "minutes": {
-        "tests": 150,
-        "plain": 38,
-        "checker": 2
+        "tests": 40,
+        "plain": 10,
+        "checker": 1
       },
       "kwh": {
-        "tests": 150,
-        "plain": 38,
-        "checker": 1
+        "tests": 40,
+        "plain": 10,
+        "checker": 0
       }
     },
-    "skipped": 78,
+    "skipped": 144,
     "seenByMetric": {
       "avgW": {
         "comparisons": 5,
@@ -88,5 +92,26 @@
         "checker": 0
       }
     }
+  },
+  "everyTime": {
+    "stepHours": 2,
+    "cutPct": 20,
+    "noRule": {
+      "tests": 1383,
+      "falseSavings": 0
+    },
+    "week": {
+      "tests": 172,
+      "falseSavings": 0,
+      "seen": 172,
+      "wrongNo": 0
+    }
+  },
+  "firstRun": {
+    "rulesCommit": "205ee56",
+    "total": 11,
+    "jimatproof": 0,
+    "comparisons": 33,
+    "ofWhichUnderAWeek": 28
   }
 }

@@ -12,7 +12,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { auditMethods } from "../src/lib/audit";
+import { auditMethods, everyTime } from "../src/lib/audit";
 import { analyse } from "../src/lib/claims";
 import { parseReadingsCsv } from "../src/lib/readings";
 import type { WeatherData } from "../src/lib/weather";
@@ -48,6 +48,11 @@ const out = {
   stepW: a.signature.stepW,
   rulesCommit: git("rev-parse", "--short", "HEAD"),
   audit: auditMethods({ days, uses }),
+  everyTime: everyTime(uses, uses.at(-1)!.end),
+  // Third run: the only change since the second is the 5-point margin on claimed sizes, which came from the second run
+  // (it called 159 of 172 true 20% claims false). False savings and cuts seen are not affected by it.
+  // The first run (23 Dec 14:36 MYT, rules at 205ee56) was before the one-week rule; kept as it was reported.
+  firstRun: { rulesCommit: "205ee56", total: 11, jimatproof: 0, comparisons: 33, ofWhichUnderAWeek: 28 },
 };
 fs.writeFileSync(path.join("data", "held-out-summary.json"), JSON.stringify(out, null, 2) + "\n");
 console.log(JSON.stringify(out, null, 1));

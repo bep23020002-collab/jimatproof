@@ -24,7 +24,8 @@ describe("proofFor: how long a test must run, from the table", () => {
   });
   it("gives the fewest days that reach 80%", () => {
     expect(proofFor(table, "day", "avgW", 20)?.daysNeeded).toBe(14);
-    expect(proofFor(table, "day", "avgW", 30)?.daysNeeded).toBe(7);
+    // 7 days already catch 80%, but a verdict needs a week on each side.
+    expect(proofFor(table, "day", "avgW", 30)?.daysNeeded).toBe(14);
   });
   it("judges a cut between two sizes by the smaller one, and says the size was not tested", () => {
     const p = proofFor(table, "day", "avgW", 25)!;

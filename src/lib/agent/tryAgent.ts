@@ -109,7 +109,7 @@ function tools(a: ClaimInput, long?: LongRecord): { decl: FunctionDeclaration; r
         if (!Number.isFinite(t)) throw new Error("at must be YYYY-MM-DD HH:MM");
         const claimed = Math.round(Number(x.claimedPct));
         const size = Number.isFinite(claimed) && claimed >= 10 && claimed <= 90 ? claimed : null;
-        const ready = fromTable(long?.changes, t);
+        const ready = long ? fromTable(long.changes, t, long.days) : null;
         return ready ? judgeChange(ready, "avgW", size) : claimChange(a, t, "avgW", "all", size);
       },
     },
@@ -126,7 +126,7 @@ function tools(a: ClaimInput, long?: LongRecord): { decl: FunctionDeclaration; r
           if (!p) return { error: "Not tested for this size." };
           return { cutPct: cut, realDays: long.days.total, daysNeeded: p.daysNeeded, points: p.caught.map((q) => ({ days: q.days, catchesPct: q.pct })), inWords: p.inWords };
         }
-        const p = powerCurve(a.uses, "all", "avgW", cut, [7, 14, 21], 40);
+        const p = powerCurve(a.uses, "all", "avgW", cut, [14, 21, 28], 40);
         if (!p) return { error: "Too few uses to rebuild weeks." };
         return {
           cutPct: p.cutPct,

@@ -71,9 +71,9 @@ void drawQuestion(const Round& r) {
 void drawAnswer(const Round& r) {
   clearScreen();
   centered(r.real ? "REAL" : "LUCK", 2, 3);
-  if (r.luck < 0) {
-    centered("not enough days", 32, 1);
-    centered("to judge anything", 43, 1);
+  if (r.days < 7) {  // the same one-week rule as the site
+    centered("too early to tell:", 32, 1);
+    centered("wait a week each side", 43, 1);
   } else {
     centered("power per use " + String(r.use > 0 ? "+" : "") + String(r.use) + "%", 32, 1);
     centered(r.luck <= 1 ? String("luck does that <1%") : "luck does that " + String(r.luck) + "%", 43, 1);

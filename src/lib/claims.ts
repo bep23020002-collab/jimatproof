@@ -3,13 +3,13 @@
 // says true, false or "not proven". Pure functions — they run in the browser too.
 
 import { type DayStats, WINDOWS, dayStats, uniqueDays } from "./days";
-import { MIN_DROP_PCT, USE_METRIC, type Use, type UseMetric, type UseOverall, claimP, toUses, verifyUses } from "./mvUses";
+import { CLAIM_MARGIN, MIN_DROP_PCT, USE_METRIC, WEEK_DAYS, type Use, type UseMetric, type UseOverall, claimP, toUses, verifyUses, weekEachSide } from "./mvUses";
 import { type Reading, energy, localHour, localTime, mean, round } from "./readings";
 import { type Signature, detectRuns, groupSessions, signature, standbyW } from "./sessions";
 import { linearFit, rng } from "./stats";
 import type { WeatherData } from "./weather";
 
-export type Verdict = "true" | "false" | "likely" | "unlikely" | "not_proven";
+export type Verdict = "true" | "false" | "likely" | "unlikely" | "not_proven" | "too_early";
 
 export const VERDICT_LABEL: Record<Verdict, string> = {
   true: "True",
@@ -17,6 +17,7 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
   likely: "Likely true",
   unlikely: "Unlikely",
   not_proven: "Not proven",
+  too_early: "Too early to tell",
 };
 
 export interface ClaimResult {
@@ -150,16 +151,17 @@ export function claimHotter(a: ClaimInput): ClaimResult {
 }
 
 /** Claimed cuts a change is tested against, percent. */
-export const CLAIM_SIZES = [10, 15, 20, 25, 30, 35, 40, 45, 50];
+export const CLAIM_SIZES = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
 
-/** Everything needed to judge a claim about a change, with no uses or readings in it. */
+/** Everything needed to judge a claim about a change, with no uses, use counts or readings in it. */
 export interface ChangeFacts {
   /** Local "YYYY-MM-DD HH:MM". */
   at: string;
-  usesBefore: number;
-  usesAfter: number;
+  /** Days of record on each side of the change (calendar arithmetic, not days with uses). */
   daysBefore: number;
   daysAfter: number;
+  /** The uses reach a week back and a week forward; without that there is no verdict. */
+  weekEachSide: boolean;
   overall: UseOverall;
   changePct: number | null;
   /** Luck check for "it went down". */
@@ -170,15 +172,18 @@ export interface ChangeFacts {
   notes: string[];
 }
 
+const DAY = 86_400_000;
+const localText = (t: number) => new Date(t + 8 * 3_600_000).toISOString().slice(0, 16).replace("T", " ");
+
 export function changeFacts(uses: Use[], actionAt: number, metric: UseMetric = "avgW", windowId = "all"): ChangeFacts {
   const r = verifyUses(uses, { actionAt, windowId, metric });
-  const side = (s: "before" | "after") => r.rows.filter((x) => x.side === s);
+  const before = uses.filter((u) => u.end <= actionAt);
+  const after = uses.filter((u) => u.start >= actionAt);
   return {
-    at: new Date(actionAt + 8 * 3_600_000).toISOString().slice(0, 16).replace("T", " "),
-    usesBefore: side("before").length,
-    usesAfter: side("after").length,
-    daysBefore: new Set(side("before").map((x) => x.day)).size,
-    daysAfter: new Set(side("after").map((x) => x.day)).size,
+    at: localText(actionAt),
+    daysBefore: before.length ? Math.ceil((actionAt - Math.min(...before.map((u) => u.start))) / DAY) : 0,
+    daysAfter: after.length ? Math.ceil((Math.max(...after.map((u) => u.end)) - actionAt) / DAY) : 0,
+    weekEachSide: weekEachSide(uses, actionAt),
     overall: r.overall,
     changePct: r.changePct,
     p: r.test?.p ?? null,
@@ -191,7 +196,7 @@ export function changeFacts(uses: Use[], actionAt: number, metric: UseMetric = "
 /** The smallest tested cut that the readings rule out. Smaller ones may still be there: "not 30%" is not "nothing". */
 function ruledOut(f: ChangeFacts): string {
   const i = f.claimP.findIndex((p) => p !== null && p < 0.05);
-  return i < 0 ? "" : `Cuts of ${CLAIM_SIZES[i]}% or more are ruled out; a smaller one is not.`;
+  return i < 0 ? "" : `Cuts of ${CLAIM_SIZES[i] + CLAIM_MARGIN}% or more are ruled out; a smaller one is not.`;
 }
 
 const often = (p: number) => (p < 0.01 ? "less than 1% of the time" : `${Math.round(p * 100)}% of the time`);
@@ -202,7 +207,19 @@ const often = (p: number) => (p < 0.01 ? "less than 1% of the time" : `${Math.ro
  */
 export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedPct: number | null = null): ClaimResult {
   const label = USE_METRIC[metric].label;
-  const size = claimedPct === null ? null : ([...CLAIM_SIZES].reverse().find((c) => c <= claimedPct) ?? null);
+  const claim = claimedPct === null ? `The change made at ${f.at} cut its ${label}.` : `The change made at ${f.at} cut its ${label} by ${claimedPct}%.`;
+  const rule = `Needs about a week of uses on each side. True only if uses after the change are at least ${MIN_DROP_PCT}% lower and luck alone (whole days shuffled) explains it less than 5% of the time.${
+    claimedPct === null ? "" : ` False if even a cut ${CLAIM_MARGIN} points smaller than claimed would have shown, and luck would hide it less than 5% of the time.`
+  }${metric === "avgW" ? " It tests the power drawn in each use, thermostat pauses included, because the total also moves with how long people run it." : ""}`;
+  if (!f.weekEachSide)
+    return {
+      id: "change",
+      claim,
+      verdict: "too_early",
+      evidence: `The readings cover ${f.daysBefore} day${f.daysBefore === 1 ? "" : "s"} before the change and ${f.daysAfter} after it. It takes ${WEEK_DAYS} on each side: over a few days, a cool or quiet spell looks just like a saving.`,
+      rule,
+    };
+  const size = claimedPct === null ? null : ([...CLAIM_SIZES].reverse().find((c) => c <= claimedPct - CLAIM_MARGIN) ?? null);
   const pSize = size === null ? null : f.claimP[CLAIM_SIZES.indexOf(size)];
   const refuted = pSize !== null && pSize < 0.05;
   const proven = f.overall === "verified";
@@ -210,30 +227,35 @@ export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedP
   const seen =
     f.changePct === null
       ? f.notes.join(" ")
-      : `${f.usesAfter} uses after vs ${f.usesBefore} before: ${f.changePct > 0 ? "+" : ""}${f.changePct}%${f.weatherAdjusted ? ", with outdoor temperature counted" : ""}${
+      : `${f.daysAfter} days after against ${f.daysBefore} before: ${f.changePct > 0 ? "+" : ""}${f.changePct}%${f.weatherAdjusted ? ", with outdoor temperature counted" : ""}${
           f.changePct < 0 && f.p !== null ? `; luck alone looks this good ${often(f.p)}` : ""
         }.`;
   const sizeText =
     size === null || pSize === null
       ? ""
       : refuted
-        ? ` If it had really cut ${claimedPct}%, luck would hide it ${often(pSize)}. ${ruledOut(f)}`
+        ? ` Even a ${size}% cut would have shown: luck would hide one ${often(pSize)}. ${ruledOut(f)}`
         : ` A ${claimedPct}% cut cannot be ruled out with this much data.`;
   return {
     id: "change",
-    claim: claimedPct === null ? `The change made at ${f.at} cut its ${label}.` : `The change made at ${f.at} cut its ${label} by ${claimedPct}%.`,
+    claim,
     verdict,
     evidence: seen + sizeText,
-    rule: `True only if uses after the change are at least ${MIN_DROP_PCT}% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days.${
-      size === null ? "" : " False if a cut of the claimed size would have shown, and luck would hide it less than 5% of the time."
-    }`,
+    rule,
   };
 }
 
 /** The judgement for the hour closest to `actionAt` in a ready-made table (the sample house: all 29 days), or null. */
-export function fromTable(table: ChangeFacts[] | undefined, actionAt: number): ChangeFacts | null {
-  const best = (table ?? []).map((f) => ({ f, gap: Math.abs(Date.parse(`${f.at.replace(" ", "T")}:00+08:00`) - actionAt) })).sort((x, y) => x.gap - y.gap)[0];
-  return best && best.gap <= 30 * 60_000 ? best.f : null;
+export function fromTable(table: ChangeFacts[] | undefined, actionAt: number, record: { first: string; last: string }): ChangeFacts | null {
+  if (!table) return null;
+  const day = localText(actionAt).slice(0, 10);
+  const ready = table.find((f) => f.at.startsWith(day));
+  if (ready) return ready;
+  // No entry: less than a week on one side, or outside the record. The day counts are calendar arithmetic.
+  const count = (from: string, to: string) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / DAY));
+  const total = count(record.first, record.last) + 1;
+  const before = Math.min(total, count(record.first, day));
+  return { at: localText(actionAt), daysBefore: before, daysAfter: day < record.first ? total : total - before, weekEachSide: false, overall: "inconclusive", changePct: null, p: null, weatherAdjusted: false, claimP: CLAIM_SIZES.map(() => null), notes: [] };
 }
 
 /** "A change made at <time> cut its energy use" — the same check as the main page. */

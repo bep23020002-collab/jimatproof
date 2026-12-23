@@ -8,7 +8,7 @@ import { WINDOWS, windowById } from "@/lib/days";
 import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import type { AppState } from "@/lib/state";
 import { EXAMPLES } from "./AskAI";
-import SpotTheSaving, { MethodBars } from "./SpotTheSaving";
+import SpotTheSaving, { GuardCard, MethodBars } from "./SpotTheSaving";
 import { DayChart, DayStrip, type Phase, STRIP_TICKS, UseScatter } from "./charts";
 import type { EarlierSummary } from "@/lib/earlier";
 import type { Validation } from "@/lib/validate";
@@ -111,7 +111,7 @@ export default function Dashboard({ state }: { state: AppState }) {
         big: "It contradicted its owner about when this runs, and the meter was right. Nothing was changed here, so it claims no saving.",
         sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
           state.earlier
-            ? ` In ${state.earlier.checker.pretendChanges} pretend changes to its daytime power over ${state.earlier.days.total} days, the checker never claimed a saving.`
+            ? ` Tried at every second hour of ${state.earlier.days.total} days, with a week on each side, JimatProof made ${state.earlier.everyTime.week.falseSavings} false savings in ${state.earlier.everyTime.week.tests} looks.`
             : state.validation.power?.daysNeeded
             ? ` With ${state.validation.power.daysNeeded} days of normal use, the checker catches a ${state.validation.power.cutPct}% cut ${Math.round((state.validation.power.points.find((x) => x.days === state.validation.power!.daysNeeded)?.rate ?? 0) * 100)}% of the time (weeks rebuilt from ${state.validation.power.realDays} real days).`
             : ""
@@ -160,7 +160,7 @@ export default function Dashboard({ state }: { state: AppState }) {
           <>
             <div className="hero lead">
               <h1>
-                “You used {state.earlier.audit.totals.rows.find((d) => d.days === 7)?.biggestPct}% less.” <em>But nothing had changed.</em>
+                “You used {state.earlier.audit.totals.rows.find((d) => d.days === 7)?.biggestPct}% less.” <em>But I had changed nothing.</em>
               </h1>
               <p>
                 Most of us judge a saving by the total: this month against last. A real meter shows how often that fools us. JimatProof is an AI agent on a real power meter that tells a real
@@ -168,7 +168,7 @@ export default function Dashboard({ state }: { state: AppState }) {
               </p>
             </div>
             <SpotTheSaving rounds={state.earlier.rounds} audit={state.earlier.audit} totalDays={state.earlier.days.total} />
-            <MethodBars audit={state.earlier.audit} totalDays={state.earlier.days.total} heldOut={state.heldOut} />
+            <MethodBars audit={state.earlier.audit} everyTime={state.earlier.everyTime} totalDays={state.earlier.days.total} heldOut={state.heldOut} />
             <section className="block">
               <h2>Now check a claim someone made to you</h2>
               <div className="card">
@@ -186,6 +186,7 @@ export default function Dashboard({ state }: { state: AppState }) {
                 </p>
               </div>
             </section>
+            <GuardCard log={exp.guardLog ?? []} />
             <section className="block" style={{ marginBottom: 0 }}>
               <h2>The real house behind it</h2>
               <p style={{ margin: "0 0 4px", maxWidth: 760 }}>
@@ -491,6 +492,7 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                     </div>
                   )}
                   <p>How it will be checked: {plan.output.howToVerify}</p>
+                  <p className="muted">The {plan.output.reductionPct}% is Gemini&apos;s assumption, not a measurement and not an official figure. The power in each use includes the thermostat&apos;s pauses, so a warmer setting would show up as less power.</p>
                   {state.planCheck?.power && (
                     <div className="conflict" style={{ borderColor: "var(--line)" }}>
                       <b>Code checks the plan:</b>{" "}
@@ -1039,7 +1041,7 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
             </table>
           )}
           <p className="muted" style={{ margin: "6px 0 0" }}>
-            {earlier.checker.weekCutPct !== null ? `A week of normal use can show a cut of about ${earlier.checker.weekCutPct}% or more; smaller cuts need two weeks or longer. ` : ""}
+            {"JimatProof gives no verdict before two weeks: one before the change, one after. "}
             Each figure comes from 60 rebuilt weeks, so it can move by about 5 points. Over all {earlier.days.total} days: daytime {earlier.pace.sharePct.day}%, evening {earlier.pace.sharePct.evening}%, late night {earlier.pace.sharePct.night}% of its
             energy; the same power band ({earlier.signature.mostRunsW[0]}–{earlier.signature.mostRunsW[1]} W) and standby on every day.
           </p>
@@ -1060,7 +1062,7 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
                   weeks.
                 </>
               ) : (
-                <b>Even with 10 days it would not reliably catch a {v.power.cutPct}% cut on this appliance.</b>
+                <b>Even with four weeks it would not reliably catch a {v.power.cutPct}% cut on this appliance.</b>
               )}{" "}
               <span className="muted">
                 Uses that start in {v.windowLabel.toLowerCase()} (the planned change); weeks rebuilt {v.power.reps} times from the {v.power.realDays} real days, with a{" "}

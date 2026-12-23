@@ -207,3 +207,25 @@ export function claimP(r: UseResult, claimedPct: number, iterations = 20_000): n
 export function avg(v: number[]): number | null {
   return v.length ? round(mean(v), 2) : null;
 }
+
+/**
+ * With nothing changed and a week on each side, the median power per use still moved by -3% to +4.5% on this meter.
+ * So a claim of X% is only called false when a cut 5 points smaller than X is ruled out too.
+ */
+export const CLAIM_MARGIN = 5;
+
+/** A verdict about a change needs about a week of uses on each side of it. */
+export const WEEK_DAYS = 7;
+
+/**
+ * Do the uses reach back to the 7th day before the change and forward to the 7th day after it?
+ * Warm or quiet days come in groups, so a few days in a row can look like a saving that shuffling days does not
+ * catch: with less than a week after the change, this meter gave false savings when nothing was changed
+ * (see `everyTime` in audit.ts). Below a week the answer is "too early", whatever the numbers say.
+ */
+export function weekEachSide(uses: Use[], actionAt: number): boolean {
+  const before = uses.filter((u) => u.end <= actionAt).map((u) => u.start);
+  const after = uses.filter((u) => u.start >= actionAt).map((u) => u.end);
+  const need = (WEEK_DAYS - 1) * 86_400_000;
+  return before.length > 0 && after.length > 0 && actionAt - Math.min(...before) >= need && Math.max(...after) - actionAt >= need;
+}

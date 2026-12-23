@@ -1,21 +1,23 @@
 # JimatProof: real saving, or luck?
 
-**For 29 days the owner changed nothing on this air conditioner. Compare any date before and after, and the total still "saved" 10% or more in 23 of 61 comparisons. JimatProof: 0.**
+**For 29 days the owner changed nothing on this air conditioner. Week against week, the total still "saved" 10% or more in 6 of 16 comparisons. JimatProof: 0. When code took 20% off the power, JimatProof saw it 16 times out of 16.**
 
 *Jimat* means "save" in Malay. JimatProof is an AI agent on a real ESP32 power meter that tells a real energy saving from luck. Type what someone told you ("this plug cut its power by 30%"), Gemini picks the right test, code runs it on the meter's readings, and the meter decides.
 
 The meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) is on the shared living-room air conditioner of a student rental house in Sibu, Sarawak.
 
-| | Total electricity | JimatProof |
+| Week against week | Total electricity | JimatProof |
 |---|---|---|
-| **29 days (24 Nov to 22 Dec), nothing changed:** false savings | 23 of 61 | **0 of 61** |
-| Real 20% cut in power put in by code, week against week: seen | 13 of 16 | **16 of 16** |
-| **Exam: 18 days in September the rules had never seen:** false savings | 11 of 33 | **0 of 33** |
-| Real 20% cut, week against week: seen | 4 of 5 | **5 of 5** |
+| **29 days (24 Nov to 22 Dec), nothing changed:** false savings | 6 of 16 | **0 of 16** |
+| 20% less power, put in by code: seen | 13 of 16 | **16 of 16** |
+| **18 days in September the rules had never seen:** false savings | 2 of 5 | **0 of 5** |
+| 20% less power, put in by code: seen | 4 of 5 | **5 of 5** |
 
-The rules were tuned on the first record, so they were committed first and the September readings were run after that, once; the times are in the experiment log ([`scripts/held-out.ts`](scripts/held-out.ts)). No change to the appliance is on record for that month, but nobody was watching for one either.
+**Any hour, not just 8 am.** Every second hour of the 29 days was also tried as the moment of change, and the result looked at after 1 to 14 days and at the end of the record. With a week on each side: 0 false savings in 766 looks, and the 20% cut seen in all 766. In September: 0 in 172, and all 172. These looks share most of their days, so they are a sweep, not separate trials.
 
-**Most of the gain is where it looks.** People change how long they run things; a better machine changes how much power it draws. JimatProof compares the power in each use, not the total. On the same measure, plain averages are already good for power (9 false savings in 333 tests, JimatProof 1) and poor for running time (140 and 12) and energy per use (149 and 18). There the luck check has a price: it sees only 2 and 3 of 16 real 20% cuts, so JimatProof cannot prove a timer yet. 177 combinations had fewer than 3 uses on a side and were left out for both. Comparisons that share days are not independent, so these are results from one meter, not a general error rate. Code and definitions: [`src/lib/audit.ts`](src/lib/audit.ts).
+**Two habits do most of the work, and they need no AI.** Compare the power in each use, not the total: people change how long they run things, a better machine changes how much power it draws. And wait a week on each side. With both, a plain average of power does as well as JimatProof (0 false savings in 168 tests for each, 16 of 16 cuts seen by each). The luck check matters for running time and energy per use, where plain averages gave 77 and 84 false savings in 168 tests and JimatProof 9 and 15. It has a price there: it sees only 2 and 3 of 16 cuts, so JimatProof cannot prove a timer yet. Code and definitions: [`src/lib/audit.ts`](src/lib/audit.ts).
+
+**What "never seen" means.** The September readings were run three times ([`scripts/held-out.ts`](scripts/held-out.ts)): once with the first rules, once after the one-week rule had been committed, and once after a fix that this second run itself showed was needed (see "How it was wrong"). The week-against-week rows are the same in all three. The rules were locked in the private copy of this repository, which holds the raw readings, so this public history shows rule and result together; the times are in the experiment log. No change to the appliance is on record for that month, but nobody was watching for one either, and if a housemate moved the thermostat in either period the owner would not know.
 
 ![How JimatProof works: GridGuard meter → Google Drive → code and Gemini → verdict](public/architecture.svg)
 
@@ -29,14 +31,14 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 2. **Price** — deterministic code prices it on the real tariff: SEB Tariff D (Sarawak) charges the *whole month* at one band rate; TNB's July 2025 tariff and a flat landlord sub-meter rate are supported too. Here the landlord pays, so the cost is shown as a range on the landlord's SEB bill (the house total is not published), next to what it would cost on the tenants' 35 sen/kWh sub-meter rate. The monthly pace averages each part of the day over the days whose readings cover it.
 3. **Propose** — Gemini calls deterministic tools (every use with its outdoor temperature, saving estimates on the real bill) and proposes **one** change, how the meter will check it, and how many days that needs. It can draft a message for the people who use the appliance; it never sends anything.
 4. **Approve and change** — only people act on the appliance. The agent never switches it.
-5. **Verify** — every use after a change is compared with normal uses **at the same outdoor temperature** (hourly weather for Sibu), and a permutation test that shuffles whole days says how often chance alone would look this good. "Verified" needs a median at least 10% lower on at least two days.
+5. **Verify** — every use after a change is compared with normal uses **at the same outdoor temperature** (hourly weather for Sibu), and a permutation test that shuffles whole days says how often chance alone would look this good. A verdict needs about a week of uses on each side; before that the answer is "too early to tell". "True" needs a median at least 10% lower.
 6. **Does the checker cheat?** — the whole method is run where **nothing changed** (it must not claim a saving) and with **cuts put in by code** (it must see them), next to what a plain before/after comparison says about the same readings. None of this is presented as a saving.
 
 ### The house (29 days, 24 Nov to 22 Dec 2026)
 
 - About 3.57 kWh a day (107 kWh a month at that pace): 37% in the daytime, 28% in the evening, 36% late at night, at about 895 W while running.
 - About RM14.46–27.31 a month on the landlord's SEB bill; RM37.49 on the tenants' 35 sen/kWh sub-meter rate.
-- Weeks rebuilt from the real days: a 20% cut in power over the whole day is caught 85% of the time with 7 days (before and after together) and every time with 14. For the daytime alone it needs 14 days.
+- Weeks rebuilt from the real days: a 20% cut in power is caught every time with 14 days (a week before, a week after). A 10% cut cannot be proven within four weeks.
 - Readings finer than the hour, and all readings before 19 Dec, stay private; only aggregates in `data/earlier-readings-summary.json` are published, made by `scripts/earlier-readings.ts`.
 - **No change was made during the hackathon** (the owner chose not to ask his housemates to change the shared air conditioner), **so no saving is claimed.**
 
@@ -73,7 +75,11 @@ Small appliances work too: "on" means 50 W above standby, or 30% of the way to t
 
 Each use after a change is compared with normal uses (adjusted for outdoor temperature when the normal uses show a clear link with it). The luck check is a one-sided rank test: if the change did nothing, how often would relabelling the days as "before" and "after" give a gap at least this large? Every relabelling is tried when there are at most 20,000, otherwise a seeded sample.
 
-Until 23 Dec 2026 it shuffled single uses. An audit of the checker itself found 65 false savings in 999 pretend changes: uses on one day share the weather and the people at home, so they are not separate evidence. Shuffling whole days cut that to 31. It also means a short test cannot be called proven: with four days before and two after, luck alone looks at least that good 7% of the time.
+It has been wrong three times, all found on 23 Dec 2026:
+
+- **It shuffled single uses.** Uses on one day share the weather and the people at home, so they are not separate evidence. In 999 pretend changes that gave 65 false savings; shuffling whole days gave 31.
+- **It answered too early.** An AI reviewer run by the author picked 20 Dec, noon, on the sample house and got a false "True". Every second hour of the 29 days was then tried: 35 false savings in 2,755 looks, every one with less than a week on a side, because cool or quiet days come in groups. Now there is no verdict without a week on each side. (An earlier version of this page also quoted "0 of 61". 45 of those 61 were 1- or 3-day comparisons that JimatProof could never have called a saving, so the number is gone.)
+- **It was too strict about size.** With a true 20% cut, a claim of "20%" was called false in 159 of 172 September looks, over a point or so. With nothing changed, power per use still moved by -3% to +4.5%, so a claimed size now has a 5-point margin: 0 of 172. That margin came from the September days, so it has not been tested on unseen ones.
 
 A drop under 10% is never called a saving. 5% was tried and dropped, because it "found" 5 false savings in 34 pretend daytime changes instead of 0. The price is that a true 10% cut lands on either side of the line about half the time.
 

@@ -1,5 +1,97 @@
 [
   {
+    "key": "c406db97339d3f06f0f8970a",
+    "question": "How many days would I need to prove a 20% cut?",
+    "result": {
+      "source": "gemini",
+      "question": "How many days would I need to prove a 20% cut?",
+      "answer": {
+        "appliance": "",
+        "claimTested": "How many days would I need to prove a 20% cut?",
+        "basedOn": "days_to_prove",
+        "explanation": "Simulations using your 29 days of recorded data show that 14 days of normal use are required to prove a 20% cut. At 7 days, the check only catches the cut 85% of the time, whereas 14 days achieve 100% reliability.",
+        "nextStep": "14 days"
+      },
+      "verdict": null,
+      "check": null,
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "days_to_prove",
+          "args": {
+            "cutPct": 20
+          },
+          "result": {
+            "cutPct": 20,
+            "realDays": 29,
+            "daysNeeded": 14,
+            "points": [
+              {
+                "days": 7,
+                "catchesPct": 85
+              },
+              {
+                "days": 14,
+                "catchesPct": 100
+              },
+              {
+                "days": 21,
+                "catchesPct": 100
+              },
+              {
+                "days": 28,
+                "catchesPct": 100
+              }
+            ],
+            "inWords": "A 20% cut was caught 85%, 100%, 100%, 100% of the time with 7, 14, 21, 28 days of normal use (80% needed), so 14 days are needed (a week before the change and a week after)."
+          }
+        }
+      ],
+      "at": "2026-12-23T08:35:47.934Z"
+    }
+  },
+  {
+    "key": "576c47b170dcc2db22084c8f",
+    "question": "The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.",
+    "result": {
+      "source": "gemini",
+      "question": "The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.",
+      "answer": {
+        "appliance": "",
+        "claimTested": "The plug-in energy saver fitted on 14 Dec at 8 am cut its power by 30%.",
+        "basedOn": "check_change",
+        "explanation": "The meter tested the claim that the plug-in energy saver cut the average power per use by 30% from 14 Dec at 8 am. The check found that the average power actually increased by 1.3% in the 9 days after the change compared to the 20 days before, when counting outdoor temperature. Cuts of 10% or more are ruled out by the meter.",
+        "nextStep": "Remove the plug-in device entirely and compare power use over another two weeks to see if it makes any difference to your bills."
+      },
+      "verdict": "false",
+      "check": {
+        "id": "change",
+        "claim": "The change made at 2026-12-14 08:00 cut its average power while in use by 30%.",
+        "verdict": "false",
+        "evidence": "9 days after against 20 before: +1.3%, with outdoor temperature counted. Even a 25% cut would have shown: luck would hide one less than 1% of the time. Cuts of 10% or more are ruled out; a smaller one is not.",
+        "rule": "Needs about a week of uses on each side. True only if uses after the change are at least 10% lower and luck alone (whole days shuffled) explains it less than 5% of the time. False if even a cut 5 points smaller than claimed would have shown, and luck would hide it less than 5% of the time. It tests the power drawn in each use, thermostat pauses included, because the total also moves with how long people run it."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_change",
+          "args": {
+            "claimedPct": 30,
+            "at": "2026-12-14 08:00"
+          },
+          "result": {
+            "id": "change",
+            "claim": "The change made at 2026-12-14 08:00 cut its average power while in use by 30%.",
+            "verdict": "false",
+            "evidence": "9 days after against 20 before: +1.3%, with outdoor temperature counted. Even a 25% cut would have shown: luck would hide one less than 1% of the time. Cuts of 10% or more are ruled out; a smaller one is not.",
+            "rule": "Needs about a week of uses on each side. True only if uses after the change are at least 10% lower and luck alone (whole days shuffled) explains it less than 5% of the time. False if even a cut 5 points smaller than claimed would have shown, and luck would hide it less than 5% of the time. It tests the power drawn in each use, thermostat pauses included, because the total also moves with how long people run it."
+          }
+        }
+      ],
+      "at": "2026-12-23T08:35:06.548Z"
+    }
+  },
+  {
     "key": "a670f09cbb7ed7088cbada7e",
     "question": "It's an inverter, so it never fully switches off.",
     "result": {
@@ -131,98 +223,6 @@
         }
       ],
       "at": "2026-12-23T08:10:15.355Z"
-    }
-  },
-  {
-    "key": "c406db97339d3f06f0f8970a",
-    "question": "How many days would I need to prove a 20% cut?",
-    "result": {
-      "source": "gemini",
-      "question": "How many days would I need to prove a 20% cut?",
-      "answer": {
-        "appliance": "",
-        "claimTested": "Proving a 20% cut in energy use requires a specific number of monitoring days.",
-        "basedOn": "days_to_prove",
-        "explanation": "Based on 29 days of meter data, you need 7 days of normal use to reliably prove a 20% cut. In tests using your data, 7 days caught the cut 85% of the time, passing the required 80% threshold. Monitoring for 14, 21, or 28 days caught the cut 100% of the time.",
-        "nextStep": "To test your change, record 7 days of baseline use, make your adjustment, and compare it against 7 days of use after the change."
-      },
-      "verdict": null,
-      "check": null,
-      "model": "gemini-3.5-flash",
-      "trace": [
-        {
-          "name": "days_to_prove",
-          "args": {
-            "cutPct": 20
-          },
-          "result": {
-            "cutPct": 20,
-            "realDays": 29,
-            "daysNeeded": 7,
-            "points": [
-              {
-                "days": 7,
-                "catchesPct": 85
-              },
-              {
-                "days": 14,
-                "catchesPct": 100
-              },
-              {
-                "days": 21,
-                "catchesPct": 100
-              },
-              {
-                "days": 28,
-                "catchesPct": 100
-              }
-            ],
-            "inWords": "A 20% cut was caught 85%, 100%, 100%, 100% of the time with 7, 14, 21, 28 days of normal use (80% needed), so 7 days are needed."
-          }
-        }
-      ],
-      "at": "2026-12-23T08:08:42.987Z"
-    }
-  },
-  {
-    "key": "eec0d81f3cb11d72eb037733",
-    "question": "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
-    "result": {
-      "source": "gemini",
-      "question": "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
-      "answer": {
-        "appliance": "",
-        "claimTested": "The plug-in energy saver fitted on 21 Dec at 8 am cut the appliance's power by 30%.",
-        "basedOn": "check_change",
-        "explanation": "The meter data shows that after the plug was fitted, the average power changed by only -3.7%, which is nowhere near the 30% cut claimed. In fact, drops of 15% or more are ruled out by the data because a cut that large would have clearly stood out against normal day-to-day variation.",
-        "nextStep": "To test smaller changes or prove any actual savings, you would need to run a controlled test over several weeks of normal daily use."
-      },
-      "verdict": "false",
-      "check": {
-        "id": "change",
-        "claim": "The change made at 2026-12-21 08:00 cut its average power while in use by 30%.",
-        "verdict": "false",
-        "evidence": "5 uses after vs 105 before: -3.7%, with outdoor temperature counted; luck alone looks this good 15% of the time. If it had really cut 30%, luck would hide it less than 1% of the time. Cuts of 15% or more are ruled out; a smaller one is not.",
-        "rule": "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days. False if a cut of the claimed size would have shown, and luck would hide it less than 5% of the time."
-      },
-      "model": "gemini-3.5-flash-lite",
-      "trace": [
-        {
-          "name": "check_change",
-          "args": {
-            "claimedPct": 30,
-            "at": "2026-12-21 08:00"
-          },
-          "result": {
-            "id": "change",
-            "claim": "The change made at 2026-12-21 08:00 cut its average power while in use by 30%.",
-            "verdict": "false",
-            "evidence": "5 uses after vs 105 before: -3.7%, with outdoor temperature counted; luck alone looks this good 15% of the time. If it had really cut 30%, luck would hide it less than 1% of the time. Cuts of 15% or more are ruled out; a smaller one is not.",
-            "rule": "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days. False if a cut of the claimed size would have shown, and luck would hide it less than 5% of the time."
-          }
-        }
-      ],
-      "at": "2026-12-23T08:07:00.969Z"
     }
   },
   {

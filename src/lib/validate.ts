@@ -83,7 +83,7 @@ export interface PowerCurve {
  * Power by resampling: build N-day records by drawing real days (with replacement), lower
  * the second half by `cutPct`, and count how often the checker says "verified".
  */
-export function powerCurve(uses: Use[], windowId: string, metric: UseMetric, cutPct = 20, dayCounts = [4, 7, 10], reps = 60, seed = 11): PowerCurve | null {
+export function powerCurve(uses: Use[], windowId: string, metric: UseMetric, cutPct = 20, dayCounts = [14, 21, 28], reps = 60, seed = 11): PowerCurve | null {
   const byDay = new Map<string, Use[]>();
   for (const u of uses) {
     if (!byDay.has(u.day)) byDay.set(u.day, []);

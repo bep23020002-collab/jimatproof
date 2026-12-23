@@ -7,7 +7,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { auditMethods, gameRounds } from "../src/lib/audit";
+import { auditMethods, everyTime, gameRounds } from "../src/lib/audit";
 import { analyse, changeFacts, checkAll, claimHotter } from "../src/lib/claims";
 import { WINDOWS } from "../src/lib/days";
 import { inWindow } from "../src/lib/mvUses";
@@ -74,13 +74,11 @@ const out = {
   provable,
   claims,
   record: { signature: a.signature, pace: a.pace, hourly: a.hourly, hotter: claimHotter(a), uses: a.uses.length, days: new Set(a.uses.map((u) => u.day)).size },
-  // Only for hours of the published days: the uses before a change on an earlier day would give that day away.
-  changes: files
-    .filter((f) => f.published)
-    .flatMap((f) => Array.from({ length: 24 }, (_, h) => localTime(f.day, 8 + h)))
-    .filter((t) => t < readings.at(-1)!.t)
-    .map((t) => changeFacts(a.uses, t)),
+  // One time a day (08:00), only where there is a week on both sides, and no use counts: each result covers at least
+  // a week of days on either side, so it says nothing about any single day.
+  changes: a.days.map((d) => changeFacts(a.uses, localTime(d.day, 8))).filter((f) => f.weekEachSide),
   audit: auditMethods(a),
+  everyTime: everyTime(a.uses, readings.at(-1)!.t),
   rounds: gameRounds(a),
   checker: {
     window: v.windowLabel,

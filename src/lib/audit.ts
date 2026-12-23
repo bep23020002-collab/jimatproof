@@ -2,24 +2,28 @@
 //
 // 1. The way a bill or an app compares (compareTotals): total kWh per day after a date against before it.
 //    "Saved" = at least 10% lower. JimatProof looks at the same days, but at the power drawn in each use
-//    (weather, whole-day luck check, at least 2 days). Most of the gain comes from that choice: people change
+//    (weather, whole-day luck check, a week on each side). Most of the gain comes from that choice: people change
 //    how long they run things, a better machine changes how much it draws.
+//    The result to quote is week against week. With 1 or 3 days a side JimatProof answers "too early" by rule,
+//    so its zeros there say nothing about how good it is; they are kept as `tooEarly`, not as a score.
 // 2. The same measure on both sides (auditMethods): averages before and after against JimatProof, for power,
-//    running time and energy per use, every part of the day and five lengths of record. This shows what the
+//    running time and energy per use, every part of the day, with 7 days, 10 days or everything on each side. It shows what the
 //    luck check itself adds, and what it costs in missed savings.
+// 3. Every second hour as the pretend change, not only 08:00 (everyTime): this is what showed that less than a
+//    week after the change can give a false saving, and why the one-week rule exists.
 //
-// Every date is tried as a pretend change. Combinations with fewer than 3 uses on a side cannot be judged by
-// JimatProof; they are left out for both and counted in `skipped`. Tests that share days are not independent,
+// Every date is tried as a pretend change. Combinations with under a week or fewer than 3 uses on a side cannot be
+// judged by JimatProof; they are left out for both and counted in `skipped`. Tests that share days are not independent,
 // so these are shares seen on one meter, not a formal error rate. "Real" cuts are put in by code.
 
 import type { Analysis } from "./claims";
 import { WINDOWS } from "./days";
-import { type Use, type UseMetric, type UseOverall, verifyUses } from "./mvUses";
+import { type Use, type UseMetric, type UseOverall, CLAIM_MARGIN, claimP, verifyUses, weekEachSide } from "./mvUses";
 import { localTime, mean } from "./readings";
 
 const METRICS: UseMetric[] = ["avgW", "minutes", "kwh"];
 /** Days on each side of the pretend change; null = the whole record. */
-const SPANS = [3, 5, 7, 10, null];
+const SPANS = [7, 10, null];
 /** A plain comparison "finds" a saving when the average fell by at least this much (JimatProof needs the same drop). */
 export const PLAIN_CUT = 10;
 
@@ -36,6 +40,8 @@ export interface TotalsRow {
   /** Nothing changed: total kWh fell by at least 10% / JimatProof called the power in each use lower. */
   plainFalse: number;
   checkerFalse: number;
+  /** Comparisons JimatProof refuses to judge: less than a week on a side. */
+  tooEarly: number;
   biggestPct: number;
   /** A cut in power put into the later days by code: who sees it? */
   plainSeen: number;
@@ -48,7 +54,7 @@ export interface Audit {
   /** Same measure on both sides: every pretend change tried. */
   total: Tally;
   byMetric: Record<UseMetric, Tally>;
-  /** Combinations left out because a side had fewer than 3 uses. */
+  /** Combinations left out because a side had under a week or fewer than 3 uses. */
   skipped: number;
   /** Week against week with a real cut in that measure put in by code: how many are seen. */
   seenByMetric: Record<UseMetric, { comparisons: number; plain: number; checker: number }>;
@@ -64,6 +70,9 @@ export interface HeldOut {
   /** Commit that fixed the rules, before the held-out readings were run. */
   rulesCommit: string;
   audit: Audit;
+  everyTime: EveryTime;
+  /** The first run, before the one-week rule existed, as it was reported then. */
+  firstRun: { rulesCommit: string; total: number; jimatproof: number; comparisons: number; ofWhichUnderAWeek: number };
 }
 
 /** One round of "real saving or luck?" on the front page. Percentages only: no dates, no readings. */
@@ -99,7 +108,7 @@ export function auditMethods(a: Pick<Analysis, "days" | "uses">): Audit {
       for (const w of WINDOWS)
         for (const metric of METRICS) {
           const r = verifyUses(uses, { actionAt: localTime(all[i], 8), windowId: w.id, metric, iterations: 4_000 });
-          if (r.overall === "waiting" || r.overall === "inconclusive") {
+          if (!weekEachSide(uses, localTime(all[i], 8)) || r.overall === "waiting" || r.overall === "inconclusive") {
             skipped++;
             continue;
           }
@@ -118,7 +127,8 @@ export function auditMethods(a: Pick<Analysis, "days" | "uses">): Audit {
   const f = 1 - cutPct / 100;
   const cut = (u: Use, metric: UseMetric): Use =>
     metric === "minutes" ? { ...u, minutes: u.minutes * f, kwh: u.kwh * f } : metric === "kwh" ? { ...u, kwh: u.kwh * f } : { ...u, avgW: u.avgW * f, kwh: u.kwh * f };
-  const says = (uses: Use[], at: number, metric: UseMetric) => verifyUses(uses, { actionAt: at, windowId: "all", metric, iterations: 4_000 }).overall === "verified";
+  const says = (uses: Use[], at: number, metric: UseMetric) =>
+    weekEachSide(uses, at) && verifyUses(uses, { actionAt: at, windowId: "all", metric, iterations: 4_000 }).overall === "verified";
   const seenByMetric = { avgW: { comparisons: 0, plain: 0, checker: 0 }, minutes: { comparisons: 0, plain: 0, checker: 0 }, kwh: { comparisons: 0, plain: 0, checker: 0 } };
 
   // Days with at least 80% of their readings only; a side needs most of its days.
@@ -127,7 +137,7 @@ export function auditMethods(a: Pick<Analysis, "days" | "uses">): Audit {
     { days: 3, need: 2 },
     { days: 7, need: 5 },
   ].map(({ days, need }): TotalsRow => {
-    const row: TotalsRow = { days, comparisons: 0, plainFalse: 0, checkerFalse: 0, biggestPct: 0, plainSeen: 0, checkerSeen: 0 };
+    const row: TotalsRow = { days, comparisons: 0, plainFalse: 0, checkerFalse: 0, tooEarly: 0, biggestPct: 0, plainSeen: 0, checkerSeen: 0 };
     for (let i = days; i + days <= all.length; i++) {
       const pick = (from: number) => all.slice(from, from + days).filter((d) => kwh.has(d)).map((d) => kwh.get(d)!);
       const before = pick(i - days);
@@ -140,6 +150,7 @@ export function auditMethods(a: Pick<Analysis, "days" | "uses">): Audit {
       row.comparisons++;
       row.biggestPct = Math.max(row.biggestPct, Math.round(pct));
       if (pct >= PLAIN_CUT) row.plainFalse++;
+      if (!weekEachSide(uses, at)) row.tooEarly++;
       if (says(uses, at, "avgW")) row.checkerFalse++;
       if (pctLess(before, after.map((x) => x * f)) >= PLAIN_CUT) row.plainSeen++;
       if (says(lowered("avgW"), at, "avgW")) row.checkerSeen++;
@@ -161,11 +172,54 @@ export function auditMethods(a: Pick<Analysis, "days" | "uses">): Audit {
     comparisons: sum("comparisons"),
     plainFalse: sum("plainFalse"),
     checkerFalse: sum("checkerFalse"),
+    tooEarly: sum("tooEarly"),
     biggestPct: Math.max(...rows.map((r) => r.biggestPct)),
     plainSeen: sum("plainSeen"),
     checkerSeen: sum("checkerSeen"),
   };
   return { totals: { cutPct, rows, all: allRows }, total, byMetric, skipped, seenByMetric };
+}
+
+/** Every second hour of the record as a pretend change, looked at after each of these numbers of days (null: all of it). */
+const LOOKS = [1, 2, 3, 4, 5, 6, 7, 8, 10, 14, null];
+
+export interface EveryTime {
+  stepHours: number;
+  cutPct: number;
+  /** All looks, as if there were no one-week rule. */
+  noRule: { tests: number; falseSavings: number };
+  /** Looks with a week on each side: what JimatProof really answers. */
+  week: { tests: number; falseSavings: number; seen: number; wrongNo: number };
+}
+
+/**
+ * The change can happen at any hour, and people look at the result after any number of days. `seen` and `wrongNo` use
+ * the same looks with a cut in power put into the later uses by code: called proven, or wrongly called "False" when
+ * someone claims exactly that cut. The looks share most of their days, so this is a sweep, not independent trials.
+ */
+export function everyTime(uses: Use[], end: number, stepHours = 2, cutPct = 20): EveryTime {
+  const hour = 3_600_000;
+  const f = 1 - cutPct / 100;
+  const out: EveryTime = { stepHours, cutPct, noRule: { tests: 0, falseSavings: 0 }, week: { tests: 0, falseSavings: 0, seen: 0, wrongNo: 0 } };
+  const plan = (actionAt: number) => ({ actionAt, windowId: "all", metric: "avgW" as const, iterations: 4_000 });
+  for (let t = Math.ceil(uses[0].start / hour) * hour; t < end; t += stepHours * hour)
+    for (const look of LOOKS) {
+      const until = look === null ? end : t + look * 24 * hour;
+      if (until > end) continue;
+      const seen = uses.filter((u) => u.end <= until);
+      const r = verifyUses(seen, plan(t));
+      if (r.changePct === null) continue;
+      const wrong = r.overall === "verified";
+      out.noRule.tests++;
+      if (wrong) out.noRule.falseSavings++;
+      if (!weekEachSide(seen, t)) continue;
+      const cut = verifyUses(seen.map((u) => (u.start >= t ? { ...u, avgW: u.avgW * f, kwh: u.kwh * f } : u)), plan(t));
+      out.week.tests++;
+      if (wrong) out.week.falseSavings++;
+      if (cut.overall === "verified") out.week.seen++;
+      if ((claimP(cut, cutPct - CLAIM_MARGIN, 4_000) ?? 1) < 0.05) out.week.wrongNo++;
+    }
+  return out;
 }
 
 /**

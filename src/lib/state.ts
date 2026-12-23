@@ -136,7 +136,7 @@ export function getState(): AppState {
         };
       }
       const base = doneT ? uses.filter((u) => u.end <= doneT) : uses;
-      const power = powerCurve(base, p.windowId, p.metric, p.reductionPct, [4, 7, 10]);
+      const power = powerCurve(base, p.windowId, p.metric, p.reductionPct, [14, 21, 28]);
       const weekCut = [10, 15, 20, 25, 30, 40].find((c) => {
         const pc = powerCurve(base, p.windowId, p.metric, c, [7]);
         return pc !== null && pc.points[0].rate >= 0.8;
