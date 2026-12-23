@@ -57,6 +57,10 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 - **Privacy.** Gemini receives summaries only — never raw readings. The house's address, the landlord and the house's total bill are not published. The housemates know the meter is there. The published build has no readings finer than the hour: the page, `/try`'s sample house, the experiment record and the recorded Gemini answers all round use times to the hour (a use's start is rounded down and its end up, to whole hours). Before the repository was made public, every commit was cleaned to the same standard (the 10-second readings and minute-level use times taken out); the code and the commit dates were kept, so the log still shows what was built when, from the first commit on 21 Dec 2026.
 - **Quota-aware.** Gemini's free tier allows 20 requests per model per day, so the agent falls back across models, never lets a failed call overwrite an earlier answer, and the public demo shows recorded runs instead of live ones.
 
+## Verdict display (new hardware)
+
+[`firmware/verdict_display`](firmware/verdict_display) turns an ESP32 and a 128x64 OLED into a desk version of "Real saving, or luck?": it shows a comparison, you press BOOT, it shows the verdict. The rounds are built in, or come from the site (`/data/rounds`) over Wi-Fi. It is separate from the GridGuard meter, runs on USB power only, and never touches mains wiring. It compiles with `arduino-cli compile --fqbn esp32:esp32:esp32 firmware/verdict_display`; it has not been run on a board yet.
+
 ## Try it on your own data
 
 `/try` checks claims about any appliance from a CSV with a `timestamp` column and a watts column (GridGuard, Shelly, Tuya and most smart-plug exports), in the browser: "it only runs at night", "it is an inverter", "each use runs longer when it is hotter" (needs weather), and "a change I made cut its use" (pick the time). It also shows how many days of data it would take to prove a 20% cut. "Load the sample house" uses the real readings, and `/try?claim=...` opens it with a claim already asked.

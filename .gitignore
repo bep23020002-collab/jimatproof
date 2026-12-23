@@ -11,3 +11,4 @@ next-env.d.ts
 data/private/
 .DS_Store
 .claude/
+firmware/verdict_display/secrets.h
