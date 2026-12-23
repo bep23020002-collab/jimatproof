@@ -3,7 +3,9 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import type { Audit, Round } from "./audit";
 import type { Verdict } from "./claims";
+import { MIN_DROP_PCT } from "./mvUses";
 
 export interface PowerPoint {
   days: number;
@@ -32,6 +34,10 @@ export interface EarlierSummary {
     catches28Pct?: number | null;
   }[];
   claims: { id: string; claim: string; verdict: Verdict; evidence: string }[];
+  /** Plain before/after comparison against JimatProof on the same readings, with nothing changed. */
+  audit: Audit;
+  /** Rounds of the front-page game (undated percentages). */
+  rounds: Round[];
   checker: {
     window: string;
     pretendChanges: number;
@@ -95,7 +101,7 @@ export function proofFor(provable: EarlierSummary["provable"], windowId: string,
     caught,
     inWords: hit
       ? `${size} ${rates}, so ${hit.days} days are needed.`
-      : `${size} ${rates}, so this meter cannot prove it within ${longest === 28 ? "four weeks" : `${longest} days`}.`,
+      : `${size} ${rates}, so this meter cannot prove it within ${longest === 28 ? "four weeks" : `${longest} days`}.${row.cutPct <= MIN_DROP_PCT ? ` JimatProof calls nothing under ${MIN_DROP_PCT}% a saving, and a true ${row.cutPct}% cut falls on either side of that line, so waiting longer does not help; a bigger cut does.` : ""}`,
   };
 }
 

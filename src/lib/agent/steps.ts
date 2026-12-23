@@ -245,6 +245,8 @@ export interface Plan {
 export interface PlanWithNumbers extends Plan {
   /** Recomputed by code from the chosen window/metric/reduction — the model's own numbers are not used. */
   estimate: SavingEstimate;
+  /** The agent's first idea, when code said the meter could not prove it and the agent changed its mind. */
+  firstIdea?: { action: string; reductionPct: number; codeSaid: string };
 }
 
 const METRICS: UseMetric[] = ["avgW", "minutes", "kwh"];
@@ -266,7 +268,25 @@ const PLAN_SCHEMA = {
   required: ["action", "why", "windowId", "metric", "reductionPct", "howToVerify", "daysNeeded", "risks", "askOwner", "messageDraft"],
 };
 
+/**
+ * Plan, then one round of feedback: if the plan's own cut is one this meter cannot prove, code tells Gemini why and
+ * asks once for a different action. The revision is kept only if it passes the same checks and can be proven;
+ * otherwise the first plan stands, with its honest "cannot prove".
+ */
 export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
+  const first = await planOnce(facts);
+  if (first.source !== "gemini" || !facts.allDays || first.output.daysNeeded !== 0) return first;
+  const { action, reductionPct, windowId, metric } = first.output;
+  const codeSaid = proofFor(facts.allDays.provable, windowId, metric, reductionPct)?.inWords ?? "This meter cannot prove it within four weeks.";
+  const second = await planOnce(
+    facts,
+    `Your first idea was: "${action}" (about ${reductionPct}% less). Code checked it: ${codeSaid} The owner would never find out whether it worked. Change the ACTION, not just the number: for example a bigger temperature step that is still comfortable (never above 26 °C), or the whole day (windowId "all") instead of one part of it. Estimate the new cut from the size of the new action with the SAME rule of thumb as before. If no comfortable action can be proven, repeat the first idea.`,
+  );
+  if (second.source !== "gemini" || second.output.daysNeeded <= 0 || second.output.action === action) return first;
+  return { ...second, trace: [...(first.trace ?? []), ...(second.trace ?? [])], output: { ...second.output, firstIdea: { action, reductionPct, codeSaid } } };
+}
+
+async function planOnce(facts: Facts, feedback = ""): Promise<StepResult<PlanWithNumbers>> {
   const tools = [
     {
       decl: {
@@ -345,14 +365,14 @@ export async function plan(facts: Facts): Promise<StepResult<PlanWithNumbers>> {
     };
   };
   const res = await withFallback(
-    facts,
+    feedback ? { facts, feedback } : facts,
     () =>
       runAgent<Plan>({
         system: SYSTEM,
         prompt: `Owner's notes about their routine and limits: "${facts.household.notes || "none given"}".
 Facts you already have (no need to fetch them again):
 ${JSON.stringify({ windows: WINDOWS.map((w) => ({ id: w.id, label: w.label, perDay: facts.averages[w.id], perUse: facts.useMedians[w.id] })), bill: facts.billing, tariff: facts.household.tariff, flatSenPerKwh: facts.household.flatSenPerKwh ?? null, applianceSpec: facts.applianceSpec })}
-Find the ONE change to how they use this appliance that is most likely to cut their bill without hurting their comfort.
+${feedback ? `${feedback}\n` : ""}Find the ONE change to how they use this appliance that is most likely to cut their bill without hurting their comfort.
 ${facts.allDays ? `The averages and per-use medians cover all ${facts.allDays.days} days of this meter (${facts.allDays.first} to ${facts.allDays.last}), not just the ${facts.allDays.publishedDays} published days. This app exists to prove a saving, so plan it like a power analysis: prefer an action big enough that its plausible cut can be proven within four weeks, as long as it stays comfortable. Estimate reductionPct from the size of the action with a rule of thumb you state as an assumption in "why" (for example "about N% less power for each °C warmer"), never from how easy it is to prove; if no comfortable action can be proven, propose the best one and say the meter cannot prove it. estimate_saving also returns "proof" for the cut you give it, worked out by code from weeks rebuilt from those days: daysNeeded (7, 14, 21 or 28 days of normal use, or null if even 28 days do not catch it at least 80% of the time) and inWords, the same in plain words. Set daysNeeded to exactly proof.daysNeeded for your chosen option, or to 0 if it is null; when it is 0, say in "howToVerify" that this meter cannot prove a cut this size within four weeks. Never promise a proof the meter cannot give. In "why", say it in plain words, following proof.inWords (if inWords says a size was not tested, do not write that it was); never write field names such as daysNeeded or inWords, and never say "certain" or "certainty".` : ""}
 Requests are limited, so be efficient: in ONE turn, call estimate_saving for 2–3 different options at once (parallel calls), plus list_uses if you need individual uses and outdoor temperatures. Then decide.
 Choose the metric that matches the change (avgW for a temperature setting, minutes for a timer). The action must really change what the meter checks: a timer only shortens uses if it is shorter than the typical use in that window (perUse.minutes); a temperature change must name the new setting. Pick a modest reductionPct. In "why", cite numbers the tools returned, and say in one sentence why this window rather than the other windows (with their kWh per day).

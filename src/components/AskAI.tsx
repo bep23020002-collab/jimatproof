@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TryResult } from "@/lib/agent/tryAgent";
 import { type ClaimInput, VERDICT_LABEL, type Verdict } from "@/lib/claims";
 
 const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted" };
 
 export const EXAMPLES = [
+  "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
   "It's mostly used in the evening.",
   "Nobody runs it during office hours, 9 to 5.",
   "It's an inverter, so it never fully switches off.",
@@ -31,11 +32,20 @@ function SourceLine({ r }: { r: TryResult & { cached?: boolean } }) {
   return <span className="pill-v bad-t">No AI words: code only</span>;
 }
 
-export default function AskAI({ input, sample }: { input: ClaimInput; sample: boolean }) {
-  const [q, setQ] = useState("");
+export default function AskAI({ input, sample, first }: { input: ClaimInput; sample: boolean; first?: string | null }) {
+  const [q, setQ] = useState(first ?? "");
+  const asked = useRef(false);
   const [busy, setBusy] = useState(false);
   const [r, setR] = useState<(TryResult & { cached?: boolean }) | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!first || asked.current) return;
+    asked.current = true;
+    ask(first);
+    // Only the claim the visitor arrived with, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [first]);
 
   async function ask(question: string | null, live = false) {
     setBusy(true);

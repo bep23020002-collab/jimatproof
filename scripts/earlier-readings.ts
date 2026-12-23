@@ -7,6 +7,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { auditMethods, gameRounds } from "../src/lib/audit";
 import { analyse, checkAll } from "../src/lib/claims";
 import { WINDOWS } from "../src/lib/days";
 import { inWindow } from "../src/lib/mvUses";
@@ -48,7 +49,7 @@ const useMedians = Object.fromEntries(
 // give exactly the same 7-, 14- and 21-day figures as checker.power10 and checker.power20 (28 days comes after them).
 const provable: EarlierSummary["provable"] = [];
 const pct = (pc: ReturnType<typeof powerCurve>, i: number) => (pc ? Math.round(pc.points[i].rate * 100) : null);
-for (const windowId of ["day", "evening", "night"])
+for (const windowId of ["all", "day", "evening", "night"])
   for (const metric of ["avgW", "minutes"] as const)
     for (const cutPct of [10, 20, 30, 40]) {
       const pc = powerCurve(a.uses, windowId, metric, cutPct, [7, 14, 21, 28], 60);
@@ -72,6 +73,8 @@ const out = {
   useMedians,
   provable,
   claims,
+  audit: auditMethods(a),
+  rounds: gameRounds(a),
   checker: {
     window: v.windowLabel,
     pretendChanges: v.placebo.length,

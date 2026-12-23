@@ -276,6 +276,14 @@
     {
       "at": "2026-12-22T19:25:59.509Z",
       "text": "Agent identified the load (gemini)."
+    },
+    {
+      "at": "2026-12-23T06:11:51.000Z",
+      "text": "Checker fixed: the luck check now shuffles whole days instead of single uses, because uses on one day share the weather and the people at home. An audit of 999 pretend changes on the 29 unchanged days (every part of the day, every measure, five lengths of record) found the old check claiming a false saving in 65 of them; the new one does in 31. A plain before/after comparison does in 298. The 34 daytime pretend changes shown before were a narrow test and stay at 0. A 5% minimum drop was tried and dropped (5 of 34 false daytime savings). The earlier explanation of why a 10% cut cannot be proven was wrong: it sits on the 10% line below which JimatProof calls nothing a saving, so waiting longer does not help. The proof table now also covers the whole day, and the plan was re-run on it."
+    },
+    {
+      "at": "2026-12-23T06:12:00.317Z",
+      "text": "Agent proposed: Set the living room air conditioner to 24 °C instead of 23 °C during daytime hours (08:00–18:00). (gemini)."
     }
   ],
   "identify": {
@@ -498,16 +506,16 @@
   ],
   "plan": {
     "output": {
-      "action": "Set the living room air conditioner to 25 °C instead of 24 °C during daytime hours (08:00–18:00).",
-      "why": "We chose the daytime window (08:00–18:00) because it has the highest energy use at 1.31 kWh per day (37% share), compared to 0.99 kWh per day in the evening and 1.27 kWh per day at night. Assuming about 10% less power for each °C warmer, adjusting the temperature saves an estimated RM 0.53 to RM 0.99 per month on the landlord's bill (3.9 kWh saved per month). A 10% cut was caught 30%, 55%, 55%, 52% of the time with 7, 14, 21, 28 days of normal use (80% needed), so this meter cannot prove it within four weeks.",
+      "action": "Set the living room air conditioner to 24 °C instead of 23 °C during daytime hours (08:00–18:00).",
+      "why": "Daytime (08:00–18:00) has the highest energy use at 1.31 kWh per day compared to 0.99 kWh per day in the evening and 1.27 kWh per day late at night. Raising the temperature by 1 °C uses about 10% less energy for each °C warmer. A 10% cut was caught 5%, 55%, 55%, 52% of the time with 7, 14, 21, 28 days of normal use (80% needed), so this meter cannot prove it within four weeks. JimatProof calls nothing under 10% a saving, and a true 10% cut falls on either side of that line, so waiting longer does not help; a bigger cut does. This is on the landlord's bill, saving RM 0.53 to RM 0.99 per month.",
       "windowId": "day",
       "metric": "avgW",
       "reductionPct": 10,
       "howToVerify": "This meter cannot prove a cut this size within four weeks.",
       "daysNeeded": 0,
-      "risks": "Setting the air conditioner warmer may slightly reduce cooling comfort during hot afternoons.",
-      "askOwner": "What temperature setting is the air conditioner usually left on during the day?",
-      "messageDraft": "Hi everyone! The shared living room air conditioner uses about 1.31 kWh per day during the daytime (08:00–18:00), which is 37% of our total appliance use. If we nudge the temperature up by 1 °C to 25 °C during the day, we can save a bit of energy on the landlord's bill.",
+      "risks": "Keep an eye on comfort on very hot afternoons.",
+      "askOwner": "What temperature is the air conditioner currently set to during the day?",
+      "messageDraft": "Hey everyone, just a quick note on the living-room air conditioner—it uses about 1.31 kWh per day during the daytime, which is our highest share at 37%. If we nudge the temperature to 24 °C during the day, it would help save energy on the landlord's bill.",
       "estimate": {
         "windowLabel": "Daytime (08:00–18:00)",
         "metricLabel": "average power while in use",
@@ -532,22 +540,11 @@
     "model": "gemini-3.5-flash-lite",
     "trace": [
       {
-        "name": "cium_estimate_saving",
-        "args": {
-          "windowId": "day",
-          "metric": "avgW",
-          "reductionPct": 10
-        },
-        "result": {
-          "error": "unknown tool cium_estimate_saving"
-        }
-      },
-      {
         "name": "estimate_saving",
         "args": {
-          "reductionPct": 10,
+          "metric": "avgW",
           "windowId": "day",
-          "metric": "avgW"
+          "reductionPct": 10
         },
         "result": {
           "windowLabel": "Daytime (08:00–18:00)",
@@ -569,15 +566,15 @@
           "assumption": "10% less energy in daytime (08:00–18:00) than the average normal day (1.31 kWh over 27 day(s)), every day for 30 days, valued on the whole bill.",
           "proof": {
             "daysNeeded": null,
-            "inWords": "A 10% cut was caught 30%, 55%, 55%, 52% of the time with 7, 14, 21, 28 days of normal use (80% needed), so this meter cannot prove it within four weeks."
+            "inWords": "A 10% cut was caught 5%, 55%, 55%, 52% of the time with 7, 14, 21, 28 days of normal use (80% needed), so this meter cannot prove it within four weeks. JimatProof calls nothing under 10% a saving, and a true 10% cut falls on either side of that line, so waiting longer does not help; a bigger cut does."
           }
         }
       },
       {
         "name": "estimate_saving",
         "args": {
-          "windowId": "evening",
           "metric": "minutes",
+          "windowId": "evening",
           "reductionPct": 15
         },
         "result": {
@@ -600,11 +597,42 @@
           "assumption": "15% less energy in evening (18:00–23:00) than the average normal day (0.99 kWh over 26 day(s)), every day for 30 days, valued on the whole bill.",
           "proof": {
             "daysNeeded": null,
-            "inWords": "A 15% cut was not tested; the next smaller size tested, 10%, was caught 2%, 5%, 7%, 10% of the time with 7, 14, 21, 28 days of normal use (80% needed), so this meter cannot prove it within four weeks."
+            "inWords": "A 15% cut was not tested; the next smaller size tested, 10%, was caught 0%, 7%, 7%, 15% of the time with 7, 14, 21, 28 days of normal use (80% needed), so this meter cannot prove it within four weeks. JimatProof calls nothing under 10% a saving, and a true 10% cut falls on either side of that line, so waiting longer does not help; a bigger cut does."
+          }
+        }
+      },
+      {
+        "name": "estimate_saving",
+        "args": {
+          "metric": "avgW",
+          "windowId": "evening",
+          "reductionPct": 10
+        },
+        "result": {
+          "windowLabel": "Evening (18:00–23:00)",
+          "metricLabel": "average power while in use",
+          "unit": "W",
+          "usesSoFar": 36,
+          "baselinePerUse": 874,
+          "predictedPerUse": 787,
+          "predictedPct": 10,
+          "baselineKwhPerDay": 0.99,
+          "predictedSavingKwhPerDay": 0.1,
+          "monthKwh": 3,
+          "monthRm": null,
+          "monthRmRange": [
+            0.41,
+            0.77
+          ],
+          "payer": "landlord",
+          "assumption": "10% less energy in evening (18:00–23:00) than the average normal day (0.99 kWh over 26 day(s)), every day for 30 days, valued on the whole bill.",
+          "proof": {
+            "daysNeeded": null,
+            "inWords": "A 10% cut was caught 0%, 27%, 43%, 47% of the time with 7, 14, 21, 28 days of normal use (80% needed), so this meter cannot prove it within four weeks. JimatProof calls nothing under 10% a saving, and a true 10% cut falls on either side of that line, so waiting longer does not help; a bigger cut does."
           }
         }
       }
     ],
-    "at": "2026-12-22T19:12:58.369Z"
+    "at": "2026-12-23T06:11:51.894Z"
   }
 }

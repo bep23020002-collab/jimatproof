@@ -100,8 +100,9 @@ section.block > h2 { font-size: 13px; text-transform: uppercase; letter-spacing:
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
 
 /* agent steps */
-.steps { display: grid; gap: 12px; }
-.step { display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
+.steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
+.step .body { overflow-wrap: anywhere; }
 .step .num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2); color: var(--ink-3); border: 1px solid var(--line); }
 .step.done .num { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .step h3 { margin: 4px 0 6px; font-size: 16px; letter-spacing: -0.01em; }
@@ -144,7 +145,8 @@ footer { color: var(--ink-3); font-size: 13px; padding: 30px 0 50px; border-top:
 @media (max-width: 760px) {
   .strip, .axis { grid-template-columns: 74px 1fr; }
   .strip .n, .axis > span:last-child { display: none; }
-  .grid2 { grid-template-columns: 1fr; }
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
+  table.t { display: block; overflow-x: auto; }
   .verdict { grid-template-columns: 1fr; }
   .verdict .sub { grid-column: 1; }
 }
@@ -172,3 +174,69 @@ input[type="datetime-local"] { font: inherit; padding: 4px 8px; border-radius: 8
 .chip:disabled{opacity:.5;cursor:default}
 .ai-answer{margin-top:12px}
 .codecheck{border-left:3px solid var(--line);padding:6px 10px;margin:10px 0}
+
+/* front page: real saving or luck? */
+.hero.lead { padding: 36px 0 18px; }
+.hero.lead h1 { font-size: clamp(30px, 5.2vw, 52px); line-height: 1.05; letter-spacing: -0.03em; max-width: 900px; }
+.hero.lead h1 em { font-style: normal; color: var(--bad); }
+.hero.lead p { font-size: 18px; max-width: 760px; margin-top: 12px; }
+.btn.big { padding: 12px 20px; font-size: 16px; min-height: 48px; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+.btn:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.game { padding: 20px 22px 22px; margin: 6px 0 16px; }
+.game-top { display: flex; justify-content: space-between; align-items: center; font-size: 18px; }
+.dots { display: inline-flex; gap: 7px; }
+.dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); }
+.dots i.now { border-color: var(--ink-3); background: var(--ink-3); }
+.dots i.ok { background: var(--after); border-color: var(--after); }
+.dots i.no { background: var(--bad); border-color: var(--bad); }
+.round { display: grid; grid-template-columns: 260px 1fr; gap: 34px; align-items: center; min-height: 300px; margin-top: 14px; }
+.bars { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; height: 250px; align-items: end; border-bottom: 2px solid var(--line); padding: 0 14px; margin-bottom: 26px; }
+.bars > div { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
+.bars small { position: absolute; bottom: -26px; left: -12px; right: -12px; text-align: center; color: var(--ink-3); font-size: 13px; }
+.bar { display: block; width: 100%; border-radius: 8px 8px 0 0; transition: height 0.5s ease, background 0.3s; }
+.bar.before { background: var(--before); }
+.bar.after { background: var(--ink-3); }
+.bar.after.real { background: var(--after); }
+.bar.after.fake { background: var(--bad); }
+.ask-side p { margin: 0 0 12px; font-size: 16px; }
+.ask-side .claim { font-size: clamp(20px, 2.6vw, 26px); line-height: 1.25; letter-spacing: -0.01em; }
+.ask-side .reveal { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+.ask-side .reveal span { color: var(--ink); }
+.ask-side .says { background: var(--surface-2); border-radius: 10px; padding: 10px 14px; font-size: 15px; line-height: 1.6; }
+.final { padding: 18px 0 4px; }
+.scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+.scores > div { background: var(--surface-2); border-radius: 12px; padding: 18px; text-align: center; }
+.scores b { display: block; font-size: 40px; letter-spacing: -0.03em; line-height: 1.1; }
+.scores span { color: var(--ink-2); font-size: 14px; }
+.scores .best { background: var(--after-soft); }
+.scores .best b { color: var(--after); }
+.methods { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mrow { display: grid; grid-template-columns: 200px 1fr 56px; gap: 12px; align-items: center; margin: 10px 0; font-size: 14.5px; }
+.mrow > b { text-align: right; font-size: 18px; }
+.mrow .track { background: var(--surface-2); border-radius: 6px; height: 16px; overflow: hidden; }
+.mrow .track i { display: block; height: 100%; border-radius: 6px; }
+.mrow i.bad { background: var(--bad); }
+.mrow i.good { background: var(--after); }
+.mrow i.mid { background: var(--before); }
+.methods .muted { font-size: 13.5px; margin: 8px 0 0; }
+.claims-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.claims-row a { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 9px 15px; text-decoration: none; font-size: 14.5px; }
+.claims-row a:hover { border-color: var(--accent); }
+details.audit { margin: 28px 0; }
+details.audit > summary { cursor: pointer; font-weight: 650; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+details.audit > summary small { display: block; font-weight: 400; color: var(--ink-3); margin-top: 2px; }
+@media (max-width: 860px) {
+  .methods { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .round { grid-template-columns: 1fr; gap: 18px; }
+  .bars { height: 150px; }
+  .mrow { grid-template-columns: 1fr 48px; }
+  .mrow .track { grid-column: 1 / -1; grid-row: 2; }
+  .scores b { font-size: 30px; }
+  .scores > div { padding: 12px 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar { transition: none; }
+}

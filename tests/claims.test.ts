@@ -63,3 +63,14 @@ describe("claims", () => {
     expect(["false", "not_proven"]).toContain(claimChange(same, localTime("2026-12-22", 8)).verdict);
   });
 });
+
+import { checkNumbers } from "@/lib/agent/guard";
+
+describe("number guard: small numbers", () => {
+  it("lets a small bare count through, but not a small quantity with a unit", () => {
+    expect(checkNumbers("Three checks ran; 2 of them agree.", []).ok).toBe(true);
+    expect(checkNumbers("We would need 12 days of normal use.", []).unknown).toEqual(["12"]);
+    expect(checkNumbers("That is 8% less, or RM 4 a month.", []).unknown).toEqual(["8", "4"]);
+    expect(checkNumbers("We would need 14 days of normal use, 8% less.", [14, 8.1]).ok).toBe(true);
+  });
+});

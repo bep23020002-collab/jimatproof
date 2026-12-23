@@ -64,6 +64,83 @@ export function permutationTest(before: number[], after: number[], iterations = 
   return { observed, p: (atLeast + 1) / (iterations + 1), iterations };
 }
 
+/** Number of ways to choose k of n, capped so it never overflows. */
+function choose(n: number, k: number, cap = 1e9): number {
+  let c = 1;
+  for (let i = 1; i <= Math.min(k, n - k); i++) {
+    c = (c * (n - i + 1)) / i;
+    if (c > cap) return cap;
+  }
+  return Math.round(c);
+}
+
+/**
+ * The same one-sided rank test, but shuffling whole blocks (days) instead of single uses.
+ * Uses on one day share the weather and the people at home, so they are not separate pieces of
+ * evidence; shuffling them one by one makes luck look rarer than it is. Every relabeling is tried
+ * when there are few enough of them, otherwise a seeded random sample. With few days the smallest
+ * possible p is large, so a short test cannot be called proven.
+ */
+export function blockPermutationTest(
+  before: { value: number; block: string }[],
+  after: { value: number; block: string }[],
+  iterations = 20_000,
+  seed = 42,
+): { observed: number; p: number; iterations: number; blocksBefore: number; blocksAfter: number; exact: boolean } {
+  if (before.length === 0 || after.length === 0) return { observed: NaN, p: NaN, iterations: 0, blocksBefore: 0, blocksAfter: 0, exact: false };
+  const r = ranks([...before.map((x) => x.value), ...after.map((x) => x.value)]);
+  // A day with the change in the middle counts as two blocks, one on each side.
+  const sums = new Map<string, { sum: number; n: number }>();
+  const add = (key: string, rank: number) => {
+    const b = sums.get(key) ?? { sum: 0, n: 0 };
+    b.sum += rank;
+    b.n++;
+    sums.set(key, b);
+  };
+  before.forEach((x, i) => add(`b:${x.block}`, r[i]));
+  after.forEach((x, i) => add(`a:${x.block}`, r[before.length + i]));
+  const keys = [...sums.keys()];
+  const blocks = keys.map((k) => sums.get(k)!);
+  const nAfter = keys.filter((k) => k.startsWith("a:")).length;
+  const nBefore = keys.length - nAfter;
+  const total = blocks.reduce((x, b) => x + b.sum, 0);
+  const count = blocks.reduce((x, b) => x + b.n, 0);
+  const stat = (sumA: number, cA: number) => (total - sumA) / (count - cA) - sumA / cA;
+  const afterIdx = keys.map((k, i) => (k.startsWith("a:") ? i : -1)).filter((i) => i >= 0);
+  const observed = stat(
+    afterIdx.reduce((x, i) => x + blocks[i].sum, 0),
+    afterIdx.reduce((x, i) => x + blocks[i].n, 0),
+  );
+  const ways = choose(keys.length, nAfter);
+  if (ways <= iterations) {
+    let atLeast = 0;
+    const walk = (from: number, left: number, sumA: number, cA: number) => {
+      if (left === 0) {
+        if (stat(sumA, cA) >= observed - 1e-9) atLeast++;
+        return;
+      }
+      for (let i = from; i <= blocks.length - left; i++) walk(i + 1, left - 1, sumA + blocks[i].sum, cA + blocks[i].n);
+    };
+    walk(0, nAfter, 0, 0);
+    return { observed, p: atLeast / ways, iterations: ways, blocksBefore: nBefore, blocksAfter: nAfter, exact: true };
+  }
+  const rand = rng(seed);
+  const idx = blocks.map((_, i) => i);
+  let atLeast = 0;
+  for (let it = 0; it < iterations; it++) {
+    let sumA = 0;
+    let cA = 0;
+    for (let j = 0; j < nAfter; j++) {
+      const k = j + Math.floor(rand() * (idx.length - j));
+      [idx[j], idx[k]] = [idx[k], idx[j]];
+      sumA += blocks[idx[j]].sum;
+      cA += blocks[idx[j]].n;
+    }
+    if (stat(sumA, cA) >= observed - 1e-9) atLeast++;
+  }
+  return { observed, p: (atLeast + 1) / (iterations + 1), iterations, blocksBefore: nBefore, blocksAfter: nAfter, exact: false };
+}
+
 /** Ordinary least squares y = a + b·x. Null when x has (almost) no spread. */
 export function linearFit(x: number[], y: number[]): { a: number; b: number; r2: number; n: number } | null {
   const n = Math.min(x.length, y.length);

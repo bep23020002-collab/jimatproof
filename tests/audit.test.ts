@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { auditMethods, gameRounds } from "@/lib/audit";
+import type { DayStats } from "@/lib/days";
+import type { Use } from "@/lib/mvUses";
+import { localTime } from "@/lib/readings";
+import { rng } from "@/lib/stats";
+
+/** Twenty days in which nothing changes, but people use the unit for very different lengths of time. */
+function record(spread: number) {
+  const rand = rng(3);
+  const uses: Use[] = [];
+  const days: DayStats[] = [];
+  for (let i = 0; i < 20; i++) {
+    const day = `2026-11-${String(5 + i).padStart(2, "0")}`;
+    const mood = 1 + (rand() - 0.5) * spread; // the same for every use that day
+    let total = 0;
+    for (const hour of [10, 14, 20]) {
+      const minutes = Math.round(60 * mood);
+      const start = localTime(day, hour);
+      const kwh = (900 * minutes) / 60_000;
+      total += kwh;
+      uses.push({ id: `${day}-${hour}`, start, end: start + minutes * 60_000, day, minutes, onMinutes: minutes, kwh, avgW: 900, tempC: null, rainMm: 0 });
+    }
+    days.push({ day, windows: { all: { coverage: 1, applianceKwh: total } } } as unknown as DayStats);
+  }
+  return { uses, days };
+}
+
+describe("audit: who finds savings when nothing changed?", () => {
+  it("a plain comparison is fooled by day-to-day habits far more often than the checker", () => {
+    const r = auditMethods(record(1.8));
+    expect(r.total.tests).toBeGreaterThan(200);
+    expect(r.total.plain / r.total.tests).toBeGreaterThan(0.05);
+    expect(r.total.checker).toBeLessThan(r.total.plain / 3);
+    expect(r.daily.find((d) => d.days === 7)!.comparisons).toBe(7);
+  });
+  it("the checker still sees a real cut in power that daily habits hide from a plain comparison", () => {
+    const r = auditMethods(record(1.8));
+    expect(r.realCut.comparisons).toBe(7);
+    expect(r.realCut.checker).toBe(7);
+    expect(r.realCut.plain).toBeLessThanOrEqual(7);
+  });
+  it("game rounds carry percentages only, never a date or a reading", () => {
+    const rounds = gameRounds(record(1.8));
+    expect(rounds).toHaveLength(5);
+    expect(rounds.map((x) => x.truth)).toEqual(["nothing", "cut", "nothing", "cut", "nothing"]);
+    expect(JSON.stringify(rounds)).not.toMatch(/20\d\d-|kwh|"at"/i);
+    expect(rounds.filter((x) => x.truth === "nothing").every((x) => x.verdict !== "verified")).toBe(true);
+  });
+  it("nobody finds a saving in a perfectly regular house", () => {
+    const r = auditMethods(record(0));
+    expect(r.total.plain).toBe(0);
+    expect(r.total.checker).toBe(0);
+  });
+  it("counts every measure, and the parts add up", () => {
+    const r = auditMethods(record(1.8));
+    const sum = Object.values(r.byMetric).reduce((s, t) => s + t.tests, 0);
+    expect(sum).toBe(r.total.tests);
+  });
+});

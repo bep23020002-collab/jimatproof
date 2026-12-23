@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { type Analysis, VERDICT_LABEL, type Verdict, analyse, checkAll, claimChange } from "@/lib/claims";
 import { type Reading, parseReadingsCsv } from "@/lib/readings";
 import { type DaySeries, series } from "@/lib/series";
@@ -31,6 +31,18 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
   const [changeAt, setChangeAt] = useState("");
   const [sel, setSel] = useState<string | null>(null);
   const [powerWin, setPowerWin] = useState("all");
+
+  /** A claim passed in the address (/try?claim=…) is asked about the sample house straight away. */
+  const [askFirst, setAskFirst] = useState<string | null>(null);
+
+  useEffect(() => {
+    const claim = new URLSearchParams(window.location.search).get("claim")?.trim().slice(0, 300);
+    if (!claim) return;
+    setAskFirst(claim);
+    loadSample();
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function loadSample() {
     setBusy(true);
@@ -123,7 +135,7 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
             <span>try it on your own meter data</span>
           </div>
           <Link className="badge" href="/">
-            ← The live experiment
+            ← Real saving, or luck?
           </Link>
         </div>
       </header>
@@ -183,7 +195,7 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
               </p>
             )}
 
-            <AskAI input={a} sample={isSample} />
+            <AskAI input={a} sample={isSample} first={isSample ? askFirst : null} />
 
             <section className="block">
               <h2>Common claims, checked by code</h2>

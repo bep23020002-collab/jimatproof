@@ -4,11 +4,11 @@ import { localTime } from "@/lib/readings";
 import { rng } from "@/lib/stats";
 import { validate } from "@/lib/validate";
 
-/** Six days of afternoon uses with realistic noise and weather; nothing changes. */
+/** Twelve days of afternoon uses with realistic noise and weather; nothing changes. */
 function steadyUses(): Use[] {
   const rand = rng(7);
   const out: Use[] = [];
-  const days = ["2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"];
+  const days = Array.from({ length: 12 }, (_, i) => `2026-12-${13 + i}`);
   for (const day of days)
     for (const hour of [11, 14, 16]) {
       const tempC = 28 + rand() * 5;

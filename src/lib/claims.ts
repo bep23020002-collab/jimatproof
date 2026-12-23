@@ -162,8 +162,12 @@ export function claimChange(a: ClaimInput, actionAt: number, metric: UseMetric =
     evidence:
       r.changePct === null
         ? r.notes.join(" ")
-        : `${r.rows.filter((x) => x.side === "after").length} uses after vs ${r.rows.filter((x) => x.side === "before").length} before: ${r.changePct > 0 ? "+" : ""}${r.changePct}%${r.weatherAdjusted ? " (adjusted for outdoor temperature)" : ""}${r.test ? `; a ${Math.round(r.test.p * 100)}% chance that luck alone looks like this` : ""}.`,
-    rule: "True only if uses after the change are at least 10% lower, luck alone explains it less than 5% of the time, and they come from at least 2 days.",
+        : `${r.rows.filter((x) => x.side === "after").length} uses after vs ${r.rows.filter((x) => x.side === "before").length} before: ${
+            r.changePct >= 0
+              ? `${r.changePct > 0 ? "+" : ""}${r.changePct}%, so it did not go down`
+              : `${r.changePct}%${r.test ? `; luck alone looks this good ${Math.round(r.test.p * 100)}% of the time` : ""}`
+          }${r.weatherAdjusted ? " (adjusted for outdoor temperature)" : ""}.`,
+    rule: "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days.",
   };
 }
 

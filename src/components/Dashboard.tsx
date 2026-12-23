@@ -7,6 +7,8 @@ import type { StepResult } from "@/lib/agent/steps";
 import { WINDOWS, windowById } from "@/lib/days";
 import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import type { AppState } from "@/lib/state";
+import { EXAMPLES } from "./AskAI";
+import SpotTheSaving, { MethodBars } from "./SpotTheSaving";
 import { DayChart, DayStrip, type Phase, STRIP_TICKS, UseScatter } from "./charts";
 import type { EarlierSummary } from "@/lib/earlier";
 import type { Validation } from "@/lib/validate";
@@ -113,7 +115,7 @@ export default function Dashboard({ state }: { state: AppState }) {
         })()} — and claims no saving it can't prove`,
         sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
           state.earlier
-            ? ` Across all ${state.earlier.days.total} days of this meter's readings, the checker never claimed a saving in ${state.earlier.checker.pretendChanges} pretend changes.`
+            ? ` In ${state.earlier.checker.pretendChanges} pretend changes to its daytime power over ${state.earlier.days.total} days, the checker never claimed a saving.`
             : state.validation.power?.daysNeeded
             ? ` With ${state.validation.power.daysNeeded} days of normal use, the checker catches a ${state.validation.power.cutPct}% cut ${Math.round((state.validation.power.points.find((x) => x.days === state.validation.power!.daysNeeded)?.rate ?? 0) * 100)}% of the time (weeks rebuilt from ${state.validation.power.realDays} real days).`
             : ""
@@ -141,7 +143,7 @@ export default function Dashboard({ state }: { state: AppState }) {
         <div className="wrap">
           <div className="brand">
             <b>JimatProof</b>
-            <span>energy tips are cheap — proof isn&apos;t</span>
+            <span>real saving, or luck?</span>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <span className="badge">
@@ -151,22 +153,56 @@ export default function Dashboard({ state }: { state: AppState }) {
               {state.writable ? (state.gemini.configured ? "AI: Gemini (live)" : "AI offline: templates") : "AI: Gemini (recorded runs)"}
             </span>
             <a className="badge" href="/try" style={{ textDecoration: "none" }}>
-              Try it on your own data →
+              Check your own meter →
             </a>
           </div>
         </div>
       </header>
 
       <main className="wrap">
-        <div className="hero">
-          <h1>An energy agent that only claims savings it can prove — with a real meter.</h1>
-          <p>
-            JimatProof reads a real GridGuard power meter on the shared living-room air conditioner of a student rental house in Sibu, Sarawak. It
-            identifies the appliance from its power signature, checks that against what people tell it, prices it on the real tariff, proposes one change,
-            and verifies any change use by use against normal uses at the same outdoor temperature. It is tested on days when nothing changed, so you can
-            see it does not invent savings.
-          </p>
-        </div>
+        {state.earlier?.audit ? (
+          <>
+            <div className="hero lead">
+              <h1>
+                “You used {state.earlier.audit.daily.find((d) => d.days === 7)?.biggestPct}% less.” <em>But nothing had changed.</em>
+              </h1>
+              <p>
+                Most of us judge a saving by comparing before and after. The meter shows how often that fools us. JimatProof is an AI agent on a real power meter that tells a real
+                saving from luck.
+              </p>
+            </div>
+            <SpotTheSaving rounds={state.earlier.rounds} audit={state.earlier.audit} totalDays={state.earlier.days.total} />
+            <MethodBars audit={state.earlier.audit} totalDays={state.earlier.days.total} />
+            <section className="block">
+              <h2>Now check a claim someone made to you</h2>
+              <div className="card">
+                <b>Type it in plain words. Gemini picks the right test, code runs it on the meter, and the meter decides.</b>
+                <div className="claims-row">
+                  {EXAMPLES.map((q) => (
+                    <a key={q} href={`/try?claim=${encodeURIComponent(q)}`}>
+                      “{q}”
+                    </a>
+                  ))}
+                </div>
+                <p className="muted" style={{ marginBottom: 0 }}>
+                  Uses a real sample house, or your own smart-plug CSV. Malaysia&apos;s Energy Commission says it has{" "}
+                  <a href="https://www.st.gov.my/has-any-energy-saving-device-esd-been-approved-energy-commission">never approved any “energy-saving device”</a>.
+                </p>
+              </div>
+            </section>
+            <section className="block" style={{ marginBottom: 0 }}>
+              <h2>The real house behind it</h2>
+              <p style={{ margin: "0 0 4px", maxWidth: 760 }}>
+                A GridGuard meter (ESP32) logs the shared living-room air conditioner of a student rental house in Sibu, Sarawak, about every 10 seconds. The agent identified it, caught
+                its owner&apos;s mix-up, priced it, and proposes one change.
+              </p>
+            </section>
+          </>
+        ) : (
+          <div className="hero">
+            <h1>An energy agent that only claims savings it can prove — with a real meter.</h1>
+          </div>
+        )}
 
         <div className="verdict">
           <span className={`tag ${verdict.cls}`}>{verdict.tag}</span>
@@ -201,82 +237,6 @@ export default function Dashboard({ state }: { state: AppState }) {
         {error && <p className="err">{error}</p>}
 
         <section className="block">
-          <h2>What the meter saw, day by day (08:00 → 08:00)</h2>
-          <div className="card">
-            <div className="axis">
-              <span />
-              <span className="ticks">
-                {STRIP_TICKS.map((t, i) => (
-                  <span key={i}>{t}</span>
-                ))}
-              </span>
-              <span style={{ textAlign: "right" }}>Whole day</span>
-            </div>
-            <div className="strips">
-              {series.map((s) => {
-                const st = dayStats.find((d) => d.day === s.day)!;
-                const w = st.windows[win?.id ?? "all"];
-                const ph = phaseOf(s.day);
-                return (
-                  <button key={s.day} className={`strip ${sel === s.day ? "sel" : ""}`} onClick={() => setSel(s.day)}>
-                    <span className="d">
-                      {fmtDay(s.day)}
-                      <small>{ph === "after" ? "after the change" : ph === "transition" ? "change made today" : "normal day"}</small>
-                    </span>
-                    <DayStrip s={s} phase={ph} window={windowMinutes} />
-                    <span className="n">
-                      {st.windows.all.applianceKwh.toFixed(2)} kWh · {st.windows.all.onHours.toFixed(1)} h
-                      <small>
-                        {win && win.id !== "all" ? `${win.label.split(" (")[0].toLowerCase()} ${w.applianceKwh.toFixed(2)} kWh · ` : ""}
-                        {s.until < 1440 ? "day in progress" : `${Math.round(st.windows.all.coverage * 100)}% of readings`}
-                      </small>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="legend">
-              <span><i style={{ background: "var(--before)" }} />air conditioner running, normal days</span>
-              <span><i style={{ background: "var(--after)" }} />running, after the change</span>
-              {win && <span><i style={{ background: "var(--accent-soft)" }} />measured window</span>}
-              <span><i style={{ background: "var(--line)" }} />no readings (meter offline)</span>
-            </div>
-            {selSeries && (
-              <div style={{ marginTop: 14 }}>
-                <div className="muted" style={{ fontSize: 13, marginBottom: 4 }}>
-                  {fmtDay(sel)} — {state.hourlyOnly ? "average power each hour" : "power every 2 minutes"} ·{" "}
-                  <a href={`/data/${sel}`}>{state.hourlyOnly ? "download the hourly totals (CSV)" : "download the raw readings (CSV)"}</a>
-                  {!state.files.find((f) => f.day === sel)?.published && " (private local file)"}
-                </div>
-                <DayChart s={selSeries} />
-                {selStats && (
-                  <table className="t">
-                    <thead>
-                      <tr>
-                        <th>Window</th>
-                        <th className="r">Appliance kWh</th>
-                        <th className="r">Hours running</th>
-                        <th className="r">Readings present</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {WINDOWS.map((w) => (
-                        <tr key={w.id}>
-                          <td>{w.label}</td>
-                          <td className="r">{selStats.windows[w.id].applianceKwh.toFixed(2)}</td>
-                          <td className="r">{selStats.windows[w.id].onHours.toFixed(2)}</td>
-                          <td className="r">{Math.round(selStats.windows[w.id].coverage * 100)}%</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section className="block">
           <h2>The agent</h2>
           <div className="steps">
             {/* 1. Identify */}
@@ -308,6 +268,9 @@ export default function Dashboard({ state }: { state: AppState }) {
                     </div>
                   )}
                   <p className="muted">Question for the owner: {exp.identify.output.questionForOwner}</p>
+                  {(exp.corrections ?? []).length > 0 && (
+                    <details className="math">
+                      <summary>The meter and its owner disagreed, and both were corrected ({(exp.corrections ?? []).length} times, on the record)</summary>
                   {(exp.corrections ?? []).map((c, i) =>
                     c.kind === "owner-corrects-agent" ? (
                       <div key={i} className="card" style={{ margin: "8px 0" }}>
@@ -332,6 +295,8 @@ export default function Dashboard({ state }: { state: AppState }) {
                         {c.followUp && <p className="muted" style={{ margin: "6px 0 0" }}>Later: {c.followUp}</p>}
                       </div>
                     ),
+                  )}
+                    </details>
                   )}
                   <Source r={exp.identify} />
                 </>
@@ -517,6 +482,15 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                     </div>
                   </div>
                   <p className="muted">Assumption: {plan.output.estimate.assumption}</p>
+                  {plan.output.firstIdea && (
+                    <div className="conflict">
+                      <b>The agent changed its mind after code checked its first idea</b>
+                      <p style={{ margin: "4px 0" }}>
+                        First idea: “{plan.output.firstIdea.action}” (about {plan.output.firstIdea.reductionPct}% less).
+                      </p>
+                      <p style={{ margin: 0 }}>Code: {plan.output.firstIdea.codeSaid}</p>
+                    </div>
+                  )}
                   <p>How it will be checked: {plan.output.howToVerify}</p>
                   {state.planCheck?.power && (
                     <div className="conflict" style={{ borderColor: "var(--line)" }}>
@@ -534,7 +508,7 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                         const agrees = can ? pc.daysClaimed >= pw.daysNeeded! : pc.daysClaimed === 0;
                         return can
                           ? `Gemini expects a ${pc.cutPct}% cut and ${says}. In weeks rebuilt from ${pw.realDays} real days of this meter, ${size} in this window is caught ${rates}, so the checker needs about ${pw.daysNeeded} days of normal use. ${agrees ? "The plan agrees." : "The plan does not agree."}`
-                          : `Gemini expects a ${pc.cutPct}% cut and ${says}. ${agrees ? "The checker agrees" : "The checker disagrees"}: in weeks rebuilt from ${pw.realDays} real days of this meter, ${size} in this window is caught only ${rates} (80% needed), because its uses vary from one to the next. ${pc.weekCutPct !== null ? `A week of data can show a cut of about ${pc.weekCutPct}% or more` : "A week of data is not enough for any cut up to 40%"}${pc.twoWeekCutPct !== null && pc.twoWeekCutPct !== pc.weekCutPct ? `; two weeks, about ${pc.twoWeekCutPct}% or more.` : "."} So if this change is made, expect "Not proven" unless it saves much more than Gemini predicts — and the page will say so.`;
+                          : `Gemini expects a ${pc.cutPct}% cut and ${says}. ${agrees ? "The checker agrees" : "The checker disagrees"}: in weeks rebuilt from ${pw.realDays} real days of this meter, ${size} in this window is caught only ${rates} (80% needed). ${pc.basedOnCutPct <= 10 ? "JimatProof calls nothing under 10% a saving, and a true 10% cut lands on either side of that line. " : ""}${pc.weekCutPct !== null ? `A week of data can show a cut of about ${pc.weekCutPct}% or more` : "A week of data is not enough for any cut up to 40%"}${pc.twoWeekCutPct !== null && pc.twoWeekCutPct !== pc.weekCutPct ? `; two weeks, about ${pc.twoWeekCutPct}% or more.` : "."} So if this change is made, expect "Not proven" unless it saves much more than Gemini predicts — and the page will say so.`;
                       })()}
                     </div>
                   )}
@@ -711,7 +685,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
                   <p>
                     {exp.monitorOnly ? <b>No change has been made, so nothing is claimed. </b> : null}
                     After a change, every use of the air conditioner is compared with normal uses at the same outdoor temperature (Sibu, hourly). A
-                    luck check (a permutation test) says how often chance alone would look this good. It is called verified only when uses are clearly lower on at least two
+                    luck check (a permutation test that shuffles whole days) says how often chance alone would look this good. It is called verified only when uses are clearly lower on at least two
                     days.
                   </p>
                   <ValidationPanel v={state.validation} earlier={state.earlier} />
@@ -748,6 +722,106 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
               </ul>
             </div>
           </div>
+          <div className="card" style={{ marginTop: 12 }}>
+            <b>Built before vs during the hackathon</b>
+            <table className="t">
+              <tbody>
+                <tr>
+                  <td>Before (existing, reused as a data source)</td>
+                  <td>GridGuard ESP32 meter hardware, firmware and its Google Drive logging (the author&apos;s final-year project).</td>
+                </tr>
+                <tr>
+                  <td>During (new, from 21 Dec 2026)</td>
+                  <td>This app: appliance detection, tariff engine, before/after verification and its cheating tests, the Gemini agent and tools, the number guard, this dashboard. The day-by-day charts show readings from 19 Dec 2026 on; the 29-day results also use this meter's earlier readings from 24 Nov, kept private (only aggregates are published).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <details className="audit">
+          <summary>
+            For auditors: every day, every rejected AI answer, the full log
+            <small>Raw evidence behind this page. Nothing here is needed to use it.</small>
+          </summary>
+        <section className="block">
+          <h2>What the meter saw, day by day (08:00 → 08:00)</h2>
+          <div className="card">
+            <div className="axis">
+              <span />
+              <span className="ticks">
+                {STRIP_TICKS.map((t, i) => (
+                  <span key={i}>{t}</span>
+                ))}
+              </span>
+              <span style={{ textAlign: "right" }}>Whole day</span>
+            </div>
+            <div className="strips">
+              {series.map((s) => {
+                const st = dayStats.find((d) => d.day === s.day)!;
+                const w = st.windows[win?.id ?? "all"];
+                const ph = phaseOf(s.day);
+                return (
+                  <button key={s.day} className={`strip ${sel === s.day ? "sel" : ""}`} onClick={() => setSel(s.day)}>
+                    <span className="d">
+                      {fmtDay(s.day)}
+                      <small>{ph === "after" ? "after the change" : ph === "transition" ? "change made today" : "normal day"}</small>
+                    </span>
+                    <DayStrip s={s} phase={ph} window={windowMinutes} />
+                    <span className="n">
+                      {st.windows.all.applianceKwh.toFixed(2)} kWh · {st.windows.all.onHours.toFixed(1)} h
+                      <small>
+                        {win && win.id !== "all" ? `${win.label.split(" (")[0].toLowerCase()} ${w.applianceKwh.toFixed(2)} kWh · ` : ""}
+                        {s.until < 1440 ? "part of the day recorded" : `${Math.round(st.windows.all.coverage * 100)}% of readings`}
+                      </small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="legend">
+              <span><i style={{ background: "var(--before)" }} />air conditioner running, normal days</span>
+              <span><i style={{ background: "var(--after)" }} />running, after the change</span>
+              {win && <span><i style={{ background: "var(--accent-soft)" }} />measured window</span>}
+              <span><i style={{ background: "var(--line)" }} />no readings (meter offline)</span>
+            </div>
+            {selSeries && (
+              <div style={{ marginTop: 14 }}>
+                <div className="muted" style={{ fontSize: 13, marginBottom: 4 }}>
+                  {fmtDay(sel)} — {state.hourlyOnly ? "average power each hour" : "power every 2 minutes"} ·{" "}
+                  <a href={`/data/${sel}`}>{state.hourlyOnly ? "download the hourly totals (CSV)" : "download the raw readings (CSV)"}</a>
+                  {!state.files.find((f) => f.day === sel)?.published && " (private local file)"}
+                </div>
+                <DayChart s={selSeries} />
+                {selStats && (
+                  <table className="t">
+                    <thead>
+                      <tr>
+                        <th>Window</th>
+                        <th className="r">Appliance kWh</th>
+                        <th className="r">Hours running</th>
+                        <th className="r">Readings present</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {WINDOWS.map((w) => (
+                        <tr key={w.id}>
+                          <td>{w.label}</td>
+                          <td className="r">{selStats.windows[w.id].applianceKwh.toFixed(2)}</td>
+                          <td className="r">{selStats.windows[w.id].onHours.toFixed(2)}</td>
+                          <td className="r">{Math.round(selStats.windows[w.id].coverage * 100)}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+          <section className="block">
+            <h2>Answers code rejected</h2>
           {(exp.guardLog ?? []).length > 0 && (
             <div className="card" style={{ marginTop: 12 }}>
               <b>The number guard at work</b>
@@ -765,21 +839,6 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
             </div>
           )}
           <div className="card" style={{ marginTop: 12 }}>
-            <b>Built before vs during the hackathon</b>
-            <table className="t">
-              <tbody>
-                <tr>
-                  <td>Before (existing, reused as a data source)</td>
-                  <td>GridGuard ESP32 meter hardware, firmware and its Google Drive logging (the author&apos;s final-year project).</td>
-                </tr>
-                <tr>
-                  <td>During (new, from 21 Dec 2026)</td>
-                  <td>This app: appliance detection, tariff engine, before/after verification and its cheating tests, the Gemini agent and tools, the number guard, this dashboard. The day-by-day charts show readings from 19 Dec 2026 on; the 29-day results also use this meter's earlier readings from 24 Nov, kept private (only aggregates are published).</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div className="card" style={{ marginTop: 12 }}>
             <b>Data</b>
             <p className="muted" style={{ margin: "6px 0" }}>
               {state.hourlyOnly
@@ -795,8 +854,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
                 ))}
             </p>
           </div>
-        </section>
-
+          </section>
         {exp.log.length > 0 && (
           <section className="block">
             <h2>Experiment log</h2>
@@ -814,6 +872,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
             </details>
           </section>
         )}
+        </details>
       </main>
       <footer>
         <div className="wrap">

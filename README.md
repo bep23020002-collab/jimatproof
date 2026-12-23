@@ -1,12 +1,17 @@
-# JimatProof
+# JimatProof: real saving, or luck?
 
-**An energy agent that only claims savings it can prove — with a real meter.**
+**For 29 days nobody changed anything on this air conditioner. A plain before/after comparison still "found" a saving of 10% or more in 298 of 999 tests (30%). JimatProof did in 31 (3%).**
 
-*Jimat* means "save" in Malay. Energy apps and AI assistants are quick to say "you saved RM X"; almost nobody checks. JimatProof is built around **proof**: proof that a change saved energy, and proof that the checker itself does not cheat.
+*Jimat* means "save" in Malay. JimatProof is an AI agent on a real ESP32 power meter that tells a real energy saving from luck. Type what someone told you ("this plug cut its power by 30%"), Gemini picks the right test, code runs it on the meter's readings, and the meter decides.
 
-It runs on a real ESP32 power meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) on the **shared living-room air conditioner of a student rental house in Sibu, Sarawak** — the biggest shared load in the house, used by tenants who don't pay for it and paid for by a landlord who never sees how it is used.
+The meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) is on the shared living-room air conditioner of a student rental house in Sibu, Sarawak.
 
-**The meter was right twice.** Its owner told the agent the unit runs "only at night"; across 29 days the meter showed only 36% of its energy late at night (37% in the daytime, 28% in the evening). Then he said it was his own room's inverter unit; the agent's reading of the signature said fixed-speed. Both times the meter was right: unit 001 is on the living-room air conditioner.
+| On the same real readings | Plain before/after | JimatProof |
+|---|---|---|
+| False savings when nothing was changed (999 pretend changes) | 298 (30%) | 31 (3%) |
+| Real 20% cuts in power caught (16 week-against-week comparisons, cut put in by code) | 13 | 16 |
+
+Where JimatProof was still fooled: 1 time in 333 on power, 12 on running time, 18 on energy per use. Tests that share days are not independent, so these are shares seen on one meter, not a general error rate. The code is [`src/lib/audit.ts`](src/lib/audit.ts); the definitions are in its header.
 
 ![How JimatProof works: GridGuard meter → Google Drive → code and Gemini → verdict](public/architecture.svg)
 
@@ -20,14 +25,15 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 2. **Price** — deterministic code prices it on the real tariff: SEB Tariff D (Sarawak) charges the *whole month* at one band rate; TNB's July 2025 tariff and a flat landlord sub-meter rate are supported too. Here the landlord pays, so the cost is shown as a range on the landlord's SEB bill (the house total is not published), next to what it would cost on the tenants' 35 sen/kWh sub-meter rate. The monthly pace averages each part of the day over the days whose readings cover it.
 3. **Propose** — Gemini calls deterministic tools (every use with its outdoor temperature, saving estimates on the real bill) and proposes **one** change, how the meter will check it, and how many days that needs. It can draft a message for the people who use the appliance; it never sends anything.
 4. **Approve and change** — only people act on the appliance. The agent never switches it.
-5. **Verify** — every use after a change is compared with normal uses **at the same outdoor temperature** (hourly weather for Sibu), and a permutation test says how often chance alone would look this good. "Verified" needs a clearly lower median on at least two days.
-6. **Does the checker cheat?** — on the real readings, the verifier is run at pretend change times (08:00, 13:00 and 18:00 of every day) when **nothing changed** — it must not claim a saving — and on real uses with **injected cuts**, to see how small a change it can catch with this much data. One worked example, a 25% cut injected into real uses, is shown end to end as a red-framed **SIMULATION**. None of this is presented as a saving.
+5. **Verify** — every use after a change is compared with normal uses **at the same outdoor temperature** (hourly weather for Sibu), and a permutation test that shuffles whole days says how often chance alone would look this good. "Verified" needs a median at least 10% lower on at least two days.
+6. **Does the checker cheat?** — the whole method is run where **nothing changed** (it must not claim a saving) and with **cuts put in by code** (it must see them), next to what a plain before/after comparison says about the same readings. None of this is presented as a saving.
 
-### Results so far (real readings, ⟦19⟧–⟦25⟧ Dec 2026)
+### The house (29 days, 24 Nov to 22 Dec 2026)
 
-- The living-room air conditioner runs about ⟦3.57⟧ kWh a day across all 29 days (⟦107⟧ kWh a month at that pace) — 37% in the daytime, 28% in the evening, 36% late at night — at about ⟦895⟧ W while running.
-- On the landlord's SEB bill that is about ⟦RM14.46–27.31⟧ a month; on the tenants' 35 sen/kWh sub-meter rate it would be ⟦RM37.49⟧.
-- Does the checker cheat? On all 29 days of meter 001 (24 Nov to 22 Dec; readings before 19 Dec stay private and only the aggregates in `data/earlier-readings-summary.json` are published, made by `scripts/earlier-readings.ts`): 34 pretend changes, 0 false savings. Weeks rebuilt from those days: a 20% cut in daytime use is caught 65% of the time with 7 days and 100% with 14; a 10% cut 30% and 55%, and still only 52% with 28 days; a week can show about 30%. Across the 29 days, 36% of its energy is used late at night (23:00–08:00), 37% in the daytime and 28% in the evening, with the same power band every day. Simulated 25% cut on real uses: ⟦Verified⟧.
+- About 3.57 kWh a day (107 kWh a month at that pace): 37% in the daytime, 28% in the evening, 36% late at night, at about 895 W while running.
+- About RM14.46–27.31 a month on the landlord's SEB bill; RM37.49 on the tenants' 35 sen/kWh sub-meter rate.
+- Weeks rebuilt from the real days: a 20% cut in power over the whole day is caught 85% of the time with 7 days (before and after together) and every time with 14. For the daytime alone it needs 14 days.
+- Readings finer than the hour, and all readings before 19 Dec, stay private; only aggregates in `data/earlier-readings-summary.json` are published, made by `scripts/earlier-readings.ts`.
 - **No change was made during the hackathon** (the owner chose not to ask his housemates to change the shared air conditioner), **so no saving is claimed.**
 
 ## What is real
@@ -41,7 +47,7 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 
 - **Code does the numbers.** Appliance runs, energy, data coverage, bills, the per-use test and the validation are plain TypeScript with unit tests (`npm test`).
 - **Gemini does the judgement**: naming the appliance, spotting where people and the meter disagree, choosing a change that fits the household, explaining results.
-- **Number guard.** Every figure Gemini writes is checked against the numbers code computed (exactly or rounded); if one is missing, the answer is rejected and kept in a guard log, and it never replaces an accepted answer. It caught a real mistake: Gemini priced a saving at "RM 2.52" using the owner's room rate, although the landlord pays for this unit. It checks where a number comes from, not whether it is used well; recommended settings such as 25 °C are choices, not measurements. A second code check compares a plan with a table built on all 29 days (how often weeks rebuilt from the real days catch each size of cut with 7, 14, 21 and 28 days of normal use): a plan may not claim fewer days than the table needs, and must say so when no length up to 28 days is enough. It caught the same mistake in 7 runs of the plan step: Gemini claimed 7 or 14 days would prove a 10% daytime cut (rebuilt weeks catch it 30% of the time with 7 days and about half with 14; the first run was set aside as soon as the check was added, the six re-runs were rejected as they happened); since then `estimate_saving` returns the days a proof needs (`proofFor` in `src/lib/earlier.ts`). The current plan, 25 °C instead of 24 °C in the daytime with an assumed 10% cut, says this meter cannot prove it within four weeks.
+- **Number guard.** Every figure Gemini writes is checked against the numbers code computed (exactly or rounded); if one is missing, the answer is rejected and kept in a guard log, and it never replaces an accepted answer. It caught a real mistake: Gemini priced a saving at "RM 2.52" using the owner's room rate, although the landlord pays for this unit. It checks where a number comes from, not whether it is used well; recommended settings such as 25 °C are choices, not measurements. A small number with a unit needs a source too, since Gemini once wrote "12 days of normal use" that no check had returned. A second check compares a plan with the proof table: a plan may not claim fewer days than the table needs. It caught the same mistake in 7 runs of the plan step (a 10% cut "proven" in 7 or 14 days), so `estimate_saving` now returns the days itself (`proofFor` in `src/lib/earlier.ts`), and when code says a plan can never be proven, the agent gets one chance to change its idea.
 - **People stay in the loop — and the meter checks them.** The meter corrected the owner twice ("only at night"; "it's my room's inverter unit"). When the agent took the second claim on trust, that was fixed with a deterministic signature check. All of it is on the record.
 - **No invented savings.** Projections are labelled as projections. Only meter data counts as proof, and the verifier is shown failing to claim savings on days when nothing changed.
 - **Privacy.** Gemini receives summaries only — never raw readings. The house's address, the landlord and the house's total bill are not published. The published build has no readings finer than the hour: the page, `/try`'s sample house, the experiment record and the recorded Gemini answers all round use times to the hour (a use's start is rounded down and its end up, to whole hours). Before the repository was made public, every commit was cleaned to the same standard (the 10-second readings and minute-level use times taken out); the code and the commit dates were kept, so the log still shows what was built when, from the first commit on 21 Dec 2026.
@@ -49,15 +55,19 @@ Air conditioners are now in 68.8% of Malaysian homes and 60.6% of homes in Saraw
 
 ## Try it on your own data
 
-`/try` checks claims about any appliance from a CSV with a `timestamp` column and a watts column (GridGuard, Shelly, Tuya and most smart-plug exports), in the browser: "it only runs at night", "it is an inverter", "each use runs longer when it is hotter" (needs weather), and "a change I made cut its use" (pick the time). It also shows how many days of data it would take to prove a 20% cut. "Load the sample house" uses the real readings.
+`/try` checks claims about any appliance from a CSV with a `timestamp` column and a watts column (GridGuard, Shelly, Tuya and most smart-plug exports), in the browser: "it only runs at night", "it is an inverter", "each use runs longer when it is hotter" (needs weather), and "a change I made cut its use" (pick the time). It also shows how many days of data it would take to prove a 20% cut. "Load the sample house" uses the real readings, and `/try?claim=...` opens it with a claim already asked.
 
 **Ask Gemini** (`/api/try`): type any claim. Gemini turns it into one of six fixed checks (`check_time_share`, `check_night_only`, `check_inverter`, `check_hotter`, `check_change`, `days_to_prove`) and fills in the hours, time or cut size; code runs the check and decides the verdict; Gemini explains it. Its words must pass the number guard, and a code rule checks that the kind of test matches the claim's wording ("nobody / never / off" must be tested as "never"). Only a summary and the list of uses are sent to the server, never the raw readings. The key stays on the server; live runs are capped (`TRY_AI_DAILY_LIMIT`, default 12 a day, and 4 per visitor per hour), repeated questions are cached, and the sample house has recorded runs in `data/try-ai-recorded.json`. Without a key, or when the cap is reached, the page shows the code-only result and says why.
 
 Small appliances work too: "on" means 50 W above standby, or 30% of the way to the appliance's high readings for small loads (never under 5 W), so a 45 W fan is detected and an air conditioner keeps the 50 W rule.
 
-## How the luck check works
+## How the luck check works, and how it was wrong
 
-Each use after a change is compared with normal uses (adjusted for outdoor temperature when the normal uses show a clear link with it). The luck check is a one-sided permutation rank test (Mann–Whitney style, 20,000 shuffles, fixed seed): if the change did nothing, how often would shuffling the before/after labels give a gap at least this large? "Verified" needs a median at least 10% lower, p < 0.05 and uses on at least two days. An earlier version compared medians directly; with few, repeated values that was too coarse to catch even a 30% cut, so it was replaced.
+Each use after a change is compared with normal uses (adjusted for outdoor temperature when the normal uses show a clear link with it). The luck check is a one-sided rank test: if the change did nothing, how often would relabelling the days as "before" and "after" give a gap at least this large? Every relabelling is tried when there are at most 20,000, otherwise a seeded sample.
+
+Until 23 Dec 2026 it shuffled single uses. An audit of the checker itself found 65 false savings in 999 pretend changes: uses on one day share the weather and the people at home, so they are not separate evidence. Shuffling whole days cut that to 31. It also means a short test cannot be called proven: with four days before and two after, luck alone looks at least that good 7% of the time.
+
+A drop under 10% is never called a saving. 5% was tried and dropped, because it "found" 5 false savings in 34 pretend daytime changes instead of 0. The price is that a true 10% cut lands on either side of the line about half the time.
 
 ## Built before vs during the hackathon
 
@@ -91,7 +101,7 @@ Any CSV with a `timestamp` column and an `active_power` (watts) column works.
 
 ## Limitations
 
-- One meter, one appliance, ⟦N⟧ days. The checker's detection power grows with more days; the page shows how much it can see today. Pretend changes share days, so they are a sanity check, not a formal error rate.
+- One meter, one appliance, 29 days. The checker's detection power grows with more days; the page shows how much it can see today. Pretend changes share days, so they are a sanity check, not a formal error rate.
 - The number guard checks provenance, not meaning.
 - No change was made in the hackathon window, so the full loop (approve → change → verified saving) has not been completed on real data yet.
 - The meter goes offline for some hours at night; days with less than 80% of readings are left out of comparisons and the page says so.

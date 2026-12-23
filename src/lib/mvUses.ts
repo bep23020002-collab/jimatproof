@@ -5,10 +5,17 @@
 import { type Window, meterDay, windowById } from "./days";
 import { mean, round } from "./readings";
 import type { Session } from "./sessions";
-import { linearFit, median, permutationTest } from "./stats";
+import { blockPermutationTest, linearFit, median } from "./stats";
 import { type WeatherData, meanTemp, rainBetween } from "./weather";
 
 export type UseMetric = "avgW" | "minutes" | "kwh";
+
+/**
+ * Smallest median drop that may be called a saving. A true cut of exactly this size falls on either side of the line
+ * about half the time, however long the test runs. 5% was tried on 23 Dec 2026 and dropped: it can prove smaller cuts,
+ * but it "found" a saving in 5 of 34 pretend daytime changes on the real record, against 0 of 34 with 10%.
+ */
+export const MIN_DROP_PCT = 10;
 
 export const USE_METRIC: Record<UseMetric, { label: string; unit: string; how: string }> = {
   avgW: {
@@ -69,7 +76,7 @@ export interface UsePlan {
   /** Predicted change, percent less (e.g. 15). */
   predictedPct?: number | null;
   minUses?: number;
-  /** Permutation-test shuffles (default 20,000; fewer for large simulations). */
+  /** Most day shuffles to try in the luck check (default 20,000; every shuffle is tried when there are fewer). */
   iterations?: number;
 }
 
@@ -92,7 +99,8 @@ export interface UseResult {
   medianAfter: number | null;
   /** Change of the compared value, percent (negative = less). */
   changePct: number | null;
-  test: { observed: number; p: number; iterations: number } | null;
+  /** Luck check, shuffling whole days. minP = the smallest p this many days could ever give. */
+  test: { observed: number; p: number; iterations: number; daysBefore: number; daysAfter: number; minP: number } | null;
   overall: UseOverall;
   rule: string;
   notes: string[];
@@ -149,11 +157,20 @@ export function verifyUses(uses: Use[], plan: UsePlan): UseResult {
     overall = "waiting";
     notes.push(`${after.length} of ${minUses} uses after the change so far.`);
   } else {
-    test = permutationTest(bVals, aVals, plan.iterations ?? 20_000);
+    const t = blockPermutationTest(
+      before.map((u, i) => ({ value: bVals[i], block: u.day })),
+      after.map((u, i) => ({ value: aVals[i], block: u.day })),
+      plan.iterations ?? 20_000,
+    );
+    test = { observed: t.observed, p: t.p, iterations: t.iterations, daysBefore: t.blocksBefore, daysAfter: t.blocksAfter, minP: t.exact ? 1 / t.iterations : 0 };
+    if (test.minP >= 0.05)
+      notes.push(
+        `Too few days to prove anything yet: with ${t.blocksBefore} day${t.blocksBefore === 1 ? "" : "s"} before and ${t.blocksAfter} after, luck alone could look this good at least ${Math.round(test.minP * 100)}% of the time.`,
+      );
     changePct = medB ? round(((medA! - medB) / medB) * 100, 1) : null;
     const afterDays = new Set(after.map((u) => u.day)).size;
-    if (test.p < 0.05 && changePct !== null && changePct <= -10 && afterDays >= 2) overall = "verified";
-    else if (test.p < 0.2 && changePct !== null && changePct <= -10) {
+    if (test.p < 0.05 && changePct !== null && changePct <= -MIN_DROP_PCT && afterDays >= 2) overall = "verified";
+    else if (test.p <= 0.2 && changePct !== null && changePct <= -MIN_DROP_PCT) {
       overall = "likely";
       if (afterDays < 2) notes.push("All uses after the change are from one day; a second day is needed to call it verified.");
     } else overall = "not_verified";
@@ -166,9 +183,9 @@ export function verifyUses(uses: Use[], plan: UsePlan): UseResult {
     medianBefore: medB === null ? null : round(medB, 3),
     medianAfter: medA === null ? null : round(medA, 3),
     changePct,
-    test: test ? { observed: round(test.observed, 3), p: round(test.p, 4), iterations: test.iterations } : null,
+    test: test ? { ...test, observed: round(test.observed, 3), p: round(test.p, 4), minP: round(test.minP, 4) } : null,
     overall,
-    rule: "Verified = uses after the change are at least 10% lower (median), a permutation test gives p < 0.05, and they come from at least 2 days. Likely = at least 10% lower with p < 0.2.",
+    rule: `Verified = uses after the change are at least ${MIN_DROP_PCT}% lower (median), a permutation test that shuffles whole days gives p < 0.05, and they come from at least 2 days. Likely = at least ${MIN_DROP_PCT}% lower with p of 0.2 or less.`,
     notes,
   };
 }
