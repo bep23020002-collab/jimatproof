@@ -1,5 +1,88 @@
 [
   {
+    "key": "312c183316357589fb73cb19",
+    "question": "It's mostly used in the evening.",
+    "result": {
+      "source": "gemini",
+      "question": "It's mostly used in the evening.",
+      "answer": {
+        "appliance": "",
+        "claimTested": "It's mostly used in the evening (18:00 to 23:00).",
+        "basedOn": "check_time_share",
+        "explanation": "The meter check tested whether more than 55% of the appliance's energy is used between 18:00 and 23:00. The check found that only 12% of its energy falls in this window, which is well below the threshold. Therefore, the claim is false.",
+        "nextStep": "Keep logging. To see how long a fair test takes on this meter, ask \"How many days would I need to prove a 20% cut?\""
+      },
+      "nextStepWas": "Continue logging power data for another 4 days to check if evening usage patterns change.",
+      "verdict": "false",
+      "check": {
+        "id": "share-mostly-18-23",
+        "claim": "It mostly runs between 18:00 and 23:00.",
+        "verdict": "false",
+        "evidence": "In these 4 days of readings, 12% of its energy falls between 18:00 and 23:00: about 0.46 of its 3.84 kWh a day.",
+        "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_time_share",
+          "args": {
+            "kind": "mostly",
+            "toHour": 23,
+            "fromHour": 18
+          },
+          "result": {
+            "id": "share-mostly-18-23",
+            "claim": "It mostly runs between 18:00 and 23:00.",
+            "verdict": "false",
+            "evidence": "In these 4 days of readings, 12% of its energy falls between 18:00 and 23:00: about 0.46 of its 3.84 kWh a day.",
+            "rule": "True if more than 55% of the energy falls in the window; false if under 45%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+          }
+        }
+      ],
+      "at": "2026-12-23T06:18:20.795Z"
+    }
+  },
+  {
+    "key": "6d79938fcd2b70a1610679e7",
+    "question": "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
+    "result": {
+      "source": "gemini",
+      "question": "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
+      "answer": {
+        "appliance": "",
+        "claimTested": "The plug-in energy saver fitted on 21 Dec at 08:00 cut the appliance's power by 30%.",
+        "basedOn": "check_change",
+        "explanation": "Comparing the 6 uses before the plug-in was fitted to the 5 uses after it, the average power actually increased by 8.1% instead of going down. Therefore, the power meter shows that the energy saver did not cut the power.",
+        "nextStep": "Wait and log more days of normal use before checking again."
+      },
+      "verdict": "false",
+      "check": {
+        "id": "change",
+        "claim": "The change made at 2026-12-21 08:00 cut its average power while in use.",
+        "verdict": "false",
+        "evidence": "5 uses after vs 6 before: +8.1%, so it did not go down.",
+        "rule": "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_change",
+          "args": {
+            "at": "2026-12-21 08:00"
+          },
+          "result": {
+            "id": "change",
+            "claim": "The change made at 2026-12-21 08:00 cut its average power while in use.",
+            "verdict": "false",
+            "evidence": "5 uses after vs 6 before: +8.1%, so it did not go down.",
+            "rule": "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days."
+          }
+        }
+      ],
+      "at": "2026-12-23T06:17:59.245Z"
+    }
+  },
+  {
     "key": "2e1efe4a6518ab5da28a0061",
     "question": null,
     "result": {

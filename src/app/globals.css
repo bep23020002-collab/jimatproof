@@ -240,3 +240,8 @@ details.audit > summary small { display: block; font-weight: 400; color: var(--i
 @media (prefers-reduced-motion: reduce) {
   .bar { transition: none; }
 }
+
+.ai-answer .asked { font-size: 17px; margin: 0 0 4px; color: var(--ink-2); }
+.ai-answer .bigverdict { font-size: 44px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 8px; }
+.ai-answer .explain { font-size: 17px; margin: 0 0 8px; }
+.ai-answer .srcline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; margin-top: 12px; }

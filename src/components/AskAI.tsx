@@ -11,7 +11,7 @@ export const EXAMPLES = [
   "It's mostly used in the evening.",
   "Nobody runs it during office hours, 9 to 5.",
   "It's an inverter, so it never fully switches off.",
-  "How many days would I need to prove a 10% cut?",
+  "How many days would I need to prove a 20% cut?",
 ];
 
 const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Kuching", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
@@ -106,16 +106,8 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
 
       {r && (
         <div className="card ai-answer">
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <SourceLine r={r} />
-            {r.question && <span className="muted">“{r.question}”</span>}
-            {r.source === "recorded" && (
-              <button type="button" className="btn" disabled={busy} onClick={() => ask(r.question, true)}>
-                {busy ? "Asking…" : "Run it live"}
-              </button>
-            )}
-          </div>
-          {r.reason && <p className="muted" style={{ margin: "8px 0" }}>{r.reason}</p>}
+          {r.question && <p className="asked">“{r.question}”</p>}
+          {r.verdict && <p className={`bigverdict ${VERDICT_CLASS[r.verdict]}`}>{VERDICT_LABEL[r.verdict]}</p>}
           {r.answer ? (
             <>
               {r.answer.appliance && (
@@ -123,13 +115,11 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
                   <b>Probably:</b> {r.answer.appliance}
                 </p>
               )}
-              <p style={{ margin: "4px 0" }}>
-                <b>Tested as:</b> {r.check ? r.check.claim : r.answer.claimTested}{" "}
-                {r.verdict ? <span className={`pill-v ${VERDICT_CLASS[r.verdict]}`}>{VERDICT_LABEL[r.verdict]}</span> : r.answer.basedOn === "none" ? <span className="pill-v muted">A meter can&apos;t test this</span> : null}
-              </p>
-              <p style={{ margin: "8px 0" }}>{r.answer.explanation}</p>
+              <p className="explain">{r.answer.explanation}</p>
+              {!r.verdict && r.answer.basedOn === "none" && <p className="muted">A meter can&apos;t test this.</p>}
               <p className="muted" style={{ margin: "4px 0" }}>
                 Next: {r.answer.nextStep}
+                {r.nextStepWas && <span className="muted"> (Written by code: Gemini named a number of days that no check had returned.)</span>}
               </p>
             </>
           ) : (
@@ -139,11 +129,20 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
           )}
           {r.check && (
             <div className="codecheck">
-              <b>The check code ran</b> <span className={`pill-v ${VERDICT_CLASS[r.check.verdict]}`}>{VERDICT_LABEL[r.check.verdict]}</span>
+              <b>The test code ran:</b> {r.check.claim}
               <p style={{ margin: "4px 0" }}>{r.check.evidence}</p>
               <p className="muted" style={{ margin: 0 }}>Rule: {r.check.rule}</p>
             </div>
           )}
+          <div className="srcline">
+            <SourceLine r={r} />
+            {r.reason && <span className="muted">{r.reason}</span>}
+            {r.source === "recorded" && (
+              <button type="button" className="btn" disabled={busy} onClick={() => ask(r.question, true)}>
+                {busy ? "Asking…" : "Run it live"}
+              </button>
+            )}
+          </div>
           {r.trace && r.trace.length > 0 && (
             <details>
               <summary>Tool calls Gemini made ({r.trace.length})</summary>

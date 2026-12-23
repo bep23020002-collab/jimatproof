@@ -33,6 +33,8 @@ export interface TryResult {
   trace?: ToolCallTrace[];
   /** Why there are no AI words, or why the AI words were replaced. */
   reason?: string;
+  /** Set when code replaced the AI's next step, with what the AI had written. */
+  nextStepWas?: string;
   /** The draft the number guard rejected, shown for transparency. */
   rejected?: unknown;
   at: string;
@@ -106,7 +108,7 @@ function tools(a: ClaimInput): { decl: FunctionDeclaration; run: (args: Record<s
       },
       run: (x) => {
         const cut = Math.min(50, Math.max(5, Math.round(Number(x.cutPct) || 20)));
-        const p = powerCurve(a.uses, "all", "avgW", cut, [4, 7, 10], 40);
+        const p = powerCurve(a.uses, "all", "avgW", cut, [7, 14, 21], 40);
         if (!p) return { error: "Too few uses to rebuild weeks." };
         return {
           cutPct: p.cutPct,
@@ -162,6 +164,26 @@ function codeResultFor(trace: ToolCallTrace[], basedOn: TryAnswer["basedOn"]): C
   return hit ? (hit.result as ClaimResult) : null;
 }
 
+/** Says how to find out the length of a fair test, when the AI made one up. */
+export const ASK_DAYS = 'Keep logging. To see how long a fair test takes on this meter, ask "How many days would I need to prove a 20% cut?"';
+
+/**
+ * A number of days in the next step must come from days_to_prove. The number guard cannot see this: "you would need
+ * 5 days" passes it when the check happened to count 5 uses. Gemini wrote exactly that, twice, with 12 and with 5.
+ */
+export function unbackedDays(nextStep: string, trace: ToolCallTrace[]): boolean {
+  const said = [...nextStep.matchAll(/(\d+)\s*(?:more |full |normal |extra |-)?\s*days?\b/gi)].map((m) => Number(m[1]));
+  if (said.length === 0) return false;
+  const known = new Set<number>();
+  for (const t of trace)
+    if (t.name === "days_to_prove") {
+      const r = t.result as { daysNeeded?: number | null; points?: { days: number }[] } | null;
+      if (r?.daysNeeded) known.add(r.daysNeeded);
+      for (const p of r?.points ?? []) known.add(p.days);
+    }
+  return said.some((d) => !known.has(d));
+}
+
 export async function runTryAgent(a: ClaimInput, question: string | null): Promise<TryResult> {
   const at = new Date().toISOString();
   const q = question?.trim() || null;
@@ -188,6 +210,8 @@ No claim was typed. Read this meter for a non-engineer:
     if (mismatch) return { source: "code-only", question: q, answer: null, verdict: null, check: null, model, trace, rejected: answer, reason: mismatch, at };
     if (answer.basedOn !== "none" && answer.basedOn !== "days_to_prove" && !check)
       return { source: "code-only", question: q, answer: null, verdict: null, check: null, model, trace, rejected: answer, reason: `Gemini cited ${answer.basedOn} without running it, so its answer was not used.`, at };
+    if (unbackedDays(answer.nextStep, trace))
+      return { source: "gemini", question: q, answer: { ...answer, nextStep: ASK_DAYS }, nextStepWas: answer.nextStep, verdict: check?.verdict ?? null, check, model, trace, at };
     return { source: "gemini", question: q, answer, verdict: check?.verdict ?? null, check, model, trace, at };
   } catch (e) {
     return { source: "code-only", question: q, answer: null, verdict: null, check: null, reason: `Gemini call failed: ${e instanceof Error ? e.message : String(e)}`, at };

@@ -184,3 +184,20 @@ describe("claim-to-test guard", () => {
     expect(kindMismatch("It's mostly used in the evening.", call("mostly"), "check_time_share")).toBeNull();
   });
 });
+
+import { unbackedDays } from "@/lib/agent/tryAgent";
+
+describe("a number of days needs a check behind it", () => {
+  const trace = [
+    { name: "check_change", args: {}, result: { evidence: "5 uses after vs 6 before" } },
+    { name: "days_to_prove", args: { cutPct: 20 }, result: { daysNeeded: 14, points: [{ days: 7 }, { days: 14 }, { days: 21 }] } },
+  ];
+  it("rejects days that only look like another number in the results", () => {
+    expect(unbackedDays("To test a cut of this size, you would need 5 days of normal use.", trace)).toBe(true);
+    expect(unbackedDays("Log for another 4 more days.", trace.slice(0, 1))).toBe(true);
+  });
+  it("accepts days a check returned, and steps with no days in them", () => {
+    expect(unbackedDays("Keep it for 14 days, then compare.", trace)).toBe(false);
+    expect(unbackedDays("Try a warmer setting next.", trace)).toBe(false);
+  });
+});
