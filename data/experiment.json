@@ -320,6 +320,10 @@
     {
       "at": "2026-12-23T10:01:30.000Z",
       "text": "The rules, unchanged, on a public dataset (CU-BEMS: six air-conditioning units that ran on one floor of an office building in Bangkok, July to December 2018; the protocol was committed before the file was downloaded). Week against week, 1,032 comparisons: the total called a saving in 315, JimatProof in 58. All 58 were on the five units whose power swings with the load; on the one unit with a steady power, 0 of 172. A steady-power rule was added afterwards: no verdict when the uses on either side of the change did not draw a steady power. With it, 6 false savings are left in the 222 comparisons still judged. The rule comes from these units, so that is not a test of it. On the author's own meter it refuses nothing, in both periods (September was run a fourth time for this)."
+    },
+    {
+      "at": "2026-12-23T12:27:38.000Z",
+      "text": "Two AI reviewers found that a public unit loaded after the sample house kept the sample's numbers (fixed), that \"refuses such appliances\" said too much (it gives no verdict on a comparison when the power around it is not steady; 6 of the 222 comparisons it still judges on the public units are false savings), and that the simulated cuts were called real. The wording is corrected; no rule and no result changed."
     }
   ],
   "identify": {

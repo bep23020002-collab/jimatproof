@@ -18,12 +18,12 @@ const luck = (p: number | null) => (p === null ? "" : p < 0.001 ? "less than onc
 function why(r: Round): { title: string; text: string; checker: string } {
   if (r.truth === "cut")
     return {
-      title: `Real. Its power was ${r.cutPct}% lower.`,
+      title: `A cut. Our code took ${r.cutPct}% off its power.`,
       text:
         r.plainPct < 10
-          ? `Our code took ${r.cutPct}% off the power of every use in the later ${span(r.days)}. People also ran it longer, so the total hid the saving.`
-          : `Our code took ${r.cutPct}% off the power of every use in the later ${span(r.days)}. People also ran it less, so the total made the saving look twice as big.`,
-      checker: `Proven: ${Math.abs(Math.round(r.usePct ?? 0))}% less power in each use. Luck alone does that ${luck(r.p)}.`,
+          ? "It is simulated: real readings, with a cut put into every later use. People also ran it longer, so the total hid the cut."
+          : "It is simulated: real readings, with a cut put into every later use. People also ran it less, so the total made the cut look twice as big.",
+      checker: `Power fell: ${Math.abs(Math.round(r.usePct ?? 0))}% less in each use. Luck alone does that ${luck(r.p)}.`,
     };
   return {
     title: "Luck. Nothing was changed.",
@@ -39,6 +39,12 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<("real" | "luck")[]>([]);
   const next = useRef<HTMLButtonElement>(null);
+  /** The "next" button appears where the answer button was, so a double click would skip the answer. */
+  const shownAt = useRef(0);
+  const vote = (a: "real" | "luck") => {
+    shownAt.current = Date.now();
+    setAnswers([...answers, a]);
+  };
   const done = i >= rounds.length;
   const r = rounds[Math.min(i, rounds.length - 1)];
   const answered = answers.length > i;
@@ -49,7 +55,8 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
   }, [answered]);
 
   const plainScore = rounds.filter((x) => plainSays(x) === (x.truth === "cut")).length;
-  const checkerScore = rounds.filter((x) => provedIt(x) === (x.truth === "cut")).length;
+  const tooEarly = rounds.filter((x) => x.days < 7).length;
+  const checkerScore = rounds.filter((x) => x.days >= 7 && provedIt(x) === (x.truth === "cut")).length;
 
   return (
     <section className="game card" aria-label="Real saving or luck? A five-round game with real meter readings">
@@ -80,12 +87,12 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
             </p>
             {!answered ? (
               <>
-                <p className="muted">Real readings from one air conditioner. In some rounds our code then lowered its power by 20%. Real saving here, or just luck?</p>
+                <p className="muted">Real readings from one air conditioner. In some rounds our code then took 20% off its power (a simulated saving). Which is this?</p>
                 <div className="btns">
-                  <button className="btn big" onClick={() => setAnswers([...answers, "real"])}>
+                  <button className="btn big" onClick={() => vote("real")}>
                     Real saving
                   </button>
-                  <button className="btn big" onClick={() => setAnswers([...answers, "luck"])}>
+                  <button className="btn big" onClick={() => vote("luck")}>
                     Just luck
                   </button>
                 </div>
@@ -100,9 +107,9 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
                 <p className="says">
                   <b>The total says:</b> {plainSays(r) ? `“You saved ${r.plainPct}%!”` : "“Hardly any saving.”"} {plainSays(r) === (r.truth === "cut") ? "✓" : "✗"}
                   <br />
-                  <b>JimatProof:</b> {why(r).checker} {provedIt(r) === (r.truth === "cut") ? "✓" : "✗"}
+                  <b>JimatProof:</b> {why(r).checker} {r.days < 7 ? "" : provedIt(r) === (r.truth === "cut") ? "✓" : "✗"}
                 </p>
-                <button ref={next} className="btn primary big" onClick={() => setI(i + 1)}>
+                <button ref={next} className="btn primary big" onClick={() => Date.now() - shownAt.current > 450 && setI(i + 1)}>
                   {i + 1 < rounds.length ? "Next one →" : "See the score →"}
                 </button>
               </>
@@ -122,11 +129,11 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
             </div>
             <div className="best">
               <b>{checkerScore}/{rounds.length}</b>
-              <span>JimatProof</span>
+              <span>JimatProof{tooEarly ? `, and “too early” on ${tooEarly}` : ""}</span>
             </div>
           </div>
           <p>
-            These five are the ones that fool the total most, and on two of them JimatProof only says “too early”. Over {totalDays} days in which I changed nothing, week against week, the total
+            These five were picked because they fool the total most. Over {totalDays} days in which I changed nothing, week against week, the total
             showed a false saving in {weekOf(audit).plainFalse} of {weekOf(audit).comparisons} comparisons.
           </p>
           <div className="btns">
@@ -193,10 +200,10 @@ function OthersCard({ o }: { o: OtherUnits }) {
       <p>
         With my rules unchanged, week against week over six months: the total “saved” in <b>{t.totalFalse} of {t.comparisons.toLocaleString("en")}</b>, JimatProof in{" "}
         <b className="bad-t">{t.jimatproofFalse}</b>. All {t.jimatproofFalse} came from the {ran.length - steady.length} units whose power swings with the load. On the {steady.length === 1 ? "one unit" : `${steady.length} units`} that
-        {steady.length === 1 ? " draws" : " draw"} a steady power, like mine: <b className="ok-t">{sum(steady, (u) => u.weekAgainstWeek.jimatproofFalse)} of {sum(steady, (u) => u.weekAgainstWeek.comparisons)}</b>.
+        {steady.length === 1 ? " draws" : " draw"} a steady power: <b className="ok-t">{sum(steady, (u) => u.weekAgainstWeek.jimatproofFalse)} of {sum(steady, (u) => u.weekAgainstWeek.comparisons)}</b>.
       </p>
       <p style={{ marginBottom: 0 }}>
-        So JimatProof now refuses to judge an appliance whose power is not steady. On these units it then judges {t.comparisons - t.tooEarly - t.notSteady} of the comparisons, and {t.jimatproofFalseSteady} of them{" "}
+        So JimatProof now gives no verdict when the power around a change is not steady. On these units it then still judges {t.comparisons - t.tooEarly - t.notSteady} of the comparisons, and {t.jimatproofFalseSteady} of them{" "}
         {t.jimatproofFalseSteady === 1 ? "is" : "are"} still false savings.{" "}
         <span className="muted">
           The rule was made from these same units, so this is not a test of it. Nobody recorded changes in that building, so a “false” saving there may be a real change. Data: CU-BEMS
@@ -244,23 +251,38 @@ export function MethodBars({ audit, everyTime, pauses, totalDays, heldOut, other
           <Bar name="Total electricity" n={week.plainFalse} of={week.comparisons} cls="bad" />
           <Bar name="JimatProof" n={week.checkerFalse} of={week.comparisons} cls="good" />
           <p className="muted">
-            {totalDays} days of real readings, each week against the week before, moved along one day at a time, so the {week.comparisons} overlap. A saving means at least 10% less. I changed nothing; if a housemate moved the thermostat, I would not know.
+            {totalDays} days of real readings, each week against the week before, moved along one day at a time, so the {week.comparisons} overlap: about two separate pairs of weeks. A saving means at least 10% less. I changed nothing; if a housemate moved the thermostat, I would not know.
           </p>
         </div>
         <div className="card">
-          <b>{audit.totals.cutPct}% less power, put in by our code. Who sees it?</b>
-          <Bar name="Total electricity" n={week.plainSeen} of={week.comparisons} cls="mid" />
-          <Bar name="JimatProof" n={week.checkerSeen} of={week.comparisons} cls="good" />
-          <p className="muted">
-            The same weeks. Made as extra thermostat pauses instead, it is seen in {pauses.seenAsPauses} of {pauses.comparisons} too. Nobody has cut this unit&apos;s power for real yet. With 1 or 3 days on each side the total “saved” {add("plainFalse")} times in {add("comparisons")}; JimatProof
-            answers “too early”.
-          </p>
+          <b>And it says what it cannot judge</b>
+          <ul className="refuse">
+            <li>
+              <b>Too early.</b> Less than a week on either side.
+            </li>
+            <li>
+              <b>Hours or the bill.</b> A timer changes how long it runs, not how much power it draws.
+            </li>
+            <li>
+              <b>Power that is not steady</b> before or after the change, as on many inverter units.
+            </li>
+          </ul>
+          <p className="muted">So its “True” or “False” is only ever about the power drawn in each use, on a machine that draws a steady power.</p>
         </div>
       </div>
       <p className="trick">
         <b>Two habits do most of the work, and you can copy them.</b> Look at the power in each use, not the total: people change how long they run things, a better machine changes how much
-        power it draws. And wait a week on each side.
+        power it draws. And wait a week on each side. <a href="/teach">Teach it in 10 minutes: a class sheet to print →</a>
       </p>
+      <details className="math card">
+        <summary>Does it hold elsewhere? Simulated cuts, older days, and air conditioners that are not mine</summary>
+        <div className="card exam">
+          <b>{audit.totals.cutPct}% less power, simulated by our code: who sees it?</b>
+          <p>
+            In the same weeks the total saw it in <b>{week.plainSeen} of {week.comparisons}</b>, JimatProof in <b className="ok-t">{week.checkerSeen}</b>. Made as extra thermostat pauses instead: {pauses.seenAsPauses} of{" "}
+            {pauses.comparisons}. Nobody has cut this unit&apos;s power for real yet. With 1 or 3 days on each side the total “saved” {add("plainFalse")} times in {add("comparisons")}; JimatProof answers “too early”.
+          </p>
+        </div>
       {heldOut && exam && (
         <div className="card exam">
           <b>Does it hold on other days? {heldOut.days} older days, from {monthOf(heldOut.first)}</b>
@@ -273,6 +295,7 @@ export function MethodBars({ audit, everyTime, pauses, totalDays, heldOut, other
         </div>
       )}
       {others && <OthersCard o={others} />}
+      </details>
       <details className="math card">
         <summary>How the one-week rule came about, what the luck check adds, and what it cannot do</summary>
         <p>

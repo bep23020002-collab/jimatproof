@@ -255,3 +255,29 @@ details.audit > summary small { display: block; font-weight: 400; color: var(--i
 
 .guard .struck { margin: 0 0 8px; font-size: 17px; line-height: 1.4; color: var(--bad, #b3261e); }
 .guard .struck s { text-decoration-thickness: 2px; }
+
+.refuse { margin: 8px 0 0; padding-left: 18px; }
+.refuse li { margin: 5px 0; }
+.refused { border-color: var(--bad); margin: 0 0 12px; }
+@media (max-width: 760px) {
+  /* On a phone the two answer buttons should be on the first screen. */
+  .hero.lead { padding: 16px 0 10px; }
+  .hero.lead p { font-size: 15px; margin-top: 8px; }
+  .hero.lead h1 { font-size: 27px; }
+  header.top span.badge { display: none; }
+  .game .bars { height: 96px; }
+  .game .round { margin-top: 8px; min-height: 0; }
+}
+
+.teach { max-width: 820px; padding-top: 24px; padding-bottom: 40px; }
+.teach h1 { font-size: 34px; letter-spacing: -0.02em; margin: 6px 0; }
+.teach .lead { font-size: 18px; }
+.teach h2 { font-size: 19px; margin: 22px 0 6px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.teach li { margin: 6px 0; }
+.teach .box { width: 90px; border-left: 1px solid var(--line); }
+@media print {
+  .noprint { display: none; }
+  .teach .answers { break-before: page; }
+}
+
+.ai-answer { scroll-margin-top: 90px; }

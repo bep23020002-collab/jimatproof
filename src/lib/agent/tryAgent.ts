@@ -195,6 +195,7 @@ function codeResultFor(trace: ToolCallTrace[], basedOn: TryAnswer["basedOn"]): C
 export const ASK_PROOF = "Ask for proof: a week of meter readings before and a week after, on the same appliance.";
 export const ASK_POWER = "Ask the same thing about its power, which this meter can judge. For hours or the bill, no short test settles it, because habits change from week to week.";
 export const PLAN_TEST = "Log one full week as normal, make the change, then log one full week after it. More weeks on each side make the answer firmer.";
+export const ASK_CHANGE = "This only says when it runs. To test a change, say what was done, on which date, and how much power it should have cut.";
 export const ASK_DAYS = 'Keep logging. To see how long a fair test takes on this meter, ask "How many days would I need to prove a 20% cut?"';
 
 /**
@@ -258,6 +259,9 @@ No claim was typed. Read this meter for a non-engineer:
     }
     // Gemini answered this one with "14 days" and nothing else.
     if (answer.basedOn === "days_to_prove") return { source: "gemini", question: q, answer: { ...answer, nextStep: PLAN_TEST }, nextStepWas: answer.nextStep, verdict: null, check: null, model, trace, at };
+    // Shifting use to another hour or to solar power is generic advice, and no check here says it would save anything.
+    if ((answer.basedOn === "check_time_share" || answer.basedOn === "check_night_only") && /\b(solar|off-?peak|peak|tariffs?|shift(ing)?|rates?)\b/i.test(answer.nextStep))
+      return { source: "gemini", question: q, answer: { ...answer, nextStep: ASK_CHANGE }, nextStepWas: answer.nextStep, verdict: check?.verdict ?? null, check, model, trace, at };
     // Sending people back to the bill is the very habit this page argues against.
     if (unbackedDays(answer.nextStep, trace) || (answer.basedOn === "check_change" && (check?.id === "change-other" || /\bbills?\b/i.test(answer.nextStep))))
       return { source: "gemini", question: q, answer: { ...answer, nextStep: safeStep }, nextStepWas: answer.nextStep, verdict: check?.verdict ?? null, check, model, trace, at };

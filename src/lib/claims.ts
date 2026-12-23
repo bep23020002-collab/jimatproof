@@ -134,6 +134,9 @@ export function slopeTest(x: number[], y: number[], iterations = 5_000, seed = 5
   return { slope: fit.b, r2: fit.r2, p: (atLeast + 1) / (iterations + 1), n: fit.n };
 }
 
+/** How often luck alone would do this, in words. */
+const often = (p: number) => (p < 0.01 ? "less than 1% of the time" : `${Math.round(p * 100)}% of the time`);
+
 /** "It runs longer on hotter days" (minutes per use vs outdoor temperature). */
 export function claimHotter(a: ClaimInput): ClaimResult {
   const u = a.uses.filter((x) => x.tempC !== null);
@@ -144,7 +147,7 @@ export function claimHotter(a: ClaimInput): ClaimResult {
     claim: "Each use runs longer when it is hotter outside.",
     verdict,
     evidence: t
-      ? `Over ${t.n} uses, each °C warmer outside goes with ${round(t.slope, 1)} min more per use (R² ${round(t.r2, 2)}; a ${Math.round(t.p * 100)}% chance that luck alone gives a slope this large).`
+      ? `Over ${t.n} uses, each °C warmer outside goes with ${round(t.slope, 1)} min more per use (R² ${round(t.r2, 2)}; luck alone gives a slope this large ${often(t.p)}).`
       : `Needs at least 6 uses with outdoor temperature; has ${u.length}.`,
     rule: "Likely true if the slope is positive and luck alone gives it less than 5% of the time.",
   };
@@ -202,7 +205,6 @@ function ruledOut(f: ChangeFacts): string {
   return i < 0 ? "" : `Cuts of ${CLAIM_SIZES[i] + CLAIM_MARGIN}% or more are ruled out; a smaller one is not.`;
 }
 
-const often = (p: number) => (p < 0.01 ? "less than 1% of the time" : `${Math.round(p * 100)}% of the time`);
 
 /**
  * Verdict on "a change at <time> cut its power", and, when the claim names a size, on that size.
@@ -239,7 +241,8 @@ export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedP
     f.changePct === null
       ? f.notes.join(" ")
       : `${f.daysAfter} days after against ${f.daysBefore} before: ${f.changePct > 0 ? "+" : ""}${f.changePct}%${f.weatherAdjusted ? ", with outdoor temperature counted" : ""}${
-          f.changePct < 0 && f.p !== null ? `; luck alone looks this good ${often(f.p)}` : ""
+          // Beside "a cut that big is ruled out" this figure only confuses: it is about a different question.
+          f.changePct < 0 && f.p !== null && !refuted ? `; luck alone looks this good ${often(f.p)}` : ""
         }.`;
   const sizeText =
     size === null || pSize === null
@@ -310,7 +313,7 @@ export function fromTable(table: ChangeFacts[] | undefined, actionAt: number, re
 /** The sample house has one published result a day (08:00). Say so when another hour was asked for. */
 export function noteHour(r: ClaimResult, ready: ChangeFacts | null, actionAt: number): ClaimResult {
   const asked = localText(actionAt).slice(11);
-  return ready && !ready.at.endsWith(asked) ? { ...r, evidence: `${r.evidence} (You said ${asked}; the sample house is judged from ${ready.at.slice(11)} that day.)` } : r;
+  return ready && !ready.at.endsWith(asked) ? { ...r, evidence: `${r.evidence} (The sample house has one result a day, for a change at ${ready.at.slice(11)}.)` } : r;
 }
 
 /** "A change made at <time> cut its energy use" — the same check as the main page. */

@@ -38,6 +38,11 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
   const [busy, setBusy] = useState(false);
   const [r, setR] = useState<(TryResult & { cached?: boolean }) | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const answer = useRef<HTMLDivElement>(null);
+  // The verdict must be on screen when it arrives: on a phone, or after a tap on the front page, it is below the fold.
+  useEffect(() => {
+    if (r) answer.current?.scrollIntoView({ block: "start" });
+  }, [r]);
 
   useEffect(() => {
     if (!first || asked.current) return;
@@ -106,7 +111,7 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
       </div>
 
       {r && (
-        <div className="card ai-answer">
+        <div className="card ai-answer" ref={answer}>
           {r.question && <p className="asked">“{r.question}”</p>}
           {r.verdict && <p className={`bigverdict ${VERDICT_CLASS[r.verdict]}`}>{VERDICT_LABEL[r.verdict]}</p>}
           {r.answer ? (

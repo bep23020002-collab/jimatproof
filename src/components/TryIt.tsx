@@ -9,6 +9,7 @@ import { detectRuns } from "@/lib/sessions";
 import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import { powerCurve } from "@/lib/validate";
 import { type EarlierSummary, onAllDays } from "@/lib/sample";
+import { STEADY_SPREAD_PCT, powerBand } from "@/lib/mvUses";
 import type { WeatherData } from "@/lib/weather";
 import AskAI from "./AskAI";
 import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
@@ -23,6 +24,8 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [source, setSource] = useState("");
   const [isSample, setIsSample] = useState(false);
+  /** A unit from the public dataset: an office in Bangkok, so Malaysian prices do not apply. */
+  const [isPublic, setIsPublic] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tariff, setTariff] = useState<TariffId>("flat");
@@ -56,9 +59,10 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
         setReadings(null);
         setWeather(w0);
         setIsSample(true);
+      setIsPublic(false);
         setPowerWin("all");
         setSource(
-          `Sample house: GridGuard 001 on the shared living-room air conditioner, Sibu (${sample.days[0]} to ${sample.days.at(-1)}), with Sibu weather. Precomputed from the private 10-second readings; use times are rounded to the hour.`,
+          `Sample house: GridGuard 001 on the shared living-room air conditioner, Sibu, with Sibu weather. Judged on all of its days; the day chart shows ${sample.days[0]} to ${sample.days.at(-1)}. Computed from the private 10-second readings; use times are rounded to the hour.`,
         );
         return;
       }
@@ -68,6 +72,7 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
       setReadings(all);
       setWeather(w);
       setIsSample(true);
+      setIsPublic(false);
       setPowerWin("all");
       setSource(`Sample house: GridGuard 001 on the shared living-room air conditioner, Sibu (${sampleDays[0]} to ${sampleDays.at(-1)}), with Sibu weather`);
     } catch (e) {
@@ -87,9 +92,11 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
         fetch("/samples/cu-bems-weather.json").then((r) => (r.ok ? r.json() : null)),
       ]);
       const rs = parseReadingsCsv(csv);
+      setPre(null);
       setReadings(rs);
       setWeather(w as WeatherData | null);
       setIsSample(false);
+      setIsPublic(true);
       setPowerWin("all");
       setChangeAt("");
       setSource(
@@ -113,6 +120,7 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
       setReadings(rs);
       setWeather(null);
       setIsSample(false);
+      setIsPublic(false);
       setPowerWin("all");
       setSource(`${f.name}: ${rs.length.toLocaleString()} readings (no weather; the "hotter" check needs it)`);
     } catch (e) {
@@ -152,6 +160,9 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
     const ready = isSample && earlier ? fromTable(earlier.changes, t, earlier.days) : null;
     return ready ? noteHour(judgeChange(ready), ready, t) : claimChange(a, t);
   }, [a, changeAt, isSample, earlier]);
+  // Only for the public unit that never draws a steady power. In your own file a real cut also widens the band, so there
+  // the check is made on each side of the change instead (steadyEachSide).
+  const band = useMemo(() => (a && isPublic ? powerBand(a.uses) : null), [a, isPublic]);
   const selSeries = strips.find((s) => s.day === sel) ?? strips.at(-1);
 
   return (
@@ -213,15 +224,22 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
                   {pace!.sharePct.night}%{useAll ? ` (all ${earlier!.days.total} days of this meter)` : ""}.
                 </span>
               </div>
-              <div>
+              {!isPublic && <div>
                 <b>What it costs</b>
                 <span>
                   {isSample && landlordRm && tariff === "flat" ? `${rm(landlordRm[0])}–${rm(landlordRm[1])} a month on the bill of the landlord, who pays for it; ` : ""}
                   {cost ? `${rm(cost.savedRm)} a month` : "—"} on {TARIFF_LABEL[tariff]}
                   {tariff === "flat" ? ` at ${flatSen} sen/kWh${isSample && landlordRm ? ", the tenants' room rate" : ""}` : `, in a ${Math.round(Math.max(monthKwh, Number(houseKwh) || 300))} kWh/month household`}.
                 </span>
-              </div>
+              </div>}
             </div>
+
+            {isPublic && band && band.spreadPct >= STEADY_SPREAD_PCT && (
+              <div className="card refused">
+                <b>JimatProof will not judge a change on this appliance.</b> It does not draw a steady power: most uses ran at {band.fromW.toLocaleString("en")} to {band.toW.toLocaleString("en")} W, a{" "}
+                {band.spreadPct}% spread. On machines like that, a drop in power says little, so the answer to “did it save?” is “Not proven”.
+              </div>
+            )}
 
             {isSample && earlier && (
               <p className="muted" style={{ marginTop: -6 }}>
@@ -349,7 +367,7 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
               </div>
             </section>
 
-            <section className="block">
+            {!isPublic && <section className="block">
               <h2>Price it</h2>
               <form className="card house" onSubmit={(e) => e.preventDefault()}>
                 <div className="grid2">
@@ -381,7 +399,7 @@ Bill with it: ${rm(cost.billBefore.totalRm)}   Bill without it: ${rm(cost.billAf
                   </pre>
                 )}
               </form>
-            </section>
+            </section>}
           </>
         )}
       </main>

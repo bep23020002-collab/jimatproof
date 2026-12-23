@@ -103,6 +103,9 @@ export default function Dashboard({ state }: { state: AppState }) {
     return { baseKwhPerDay, kwhPerDay, month, value: savingValue(exp.household.tariff, exp.household.monthKwh, month, { flatSen: exp.household.flatSenPerKwh }) };
   }, [mvUse, facts.averages, exp.household]);
 
+  /** One set of figures on the page: all of the meter's days when they are known, else the published ones. */
+  const sig = state.earlier?.record.signature ?? facts.signature;
+
   const verdict = (() => {
     if (exp.monitorOnly && !plan?.doneAt)
       return {
@@ -146,7 +149,7 @@ export default function Dashboard({ state }: { state: AppState }) {
               <span className="dot" /> Real readings · {facts.meterName} · Sarawak
             </span>
             <span className="badge">
-              {state.writable ? (state.gemini.configured ? "AI: Gemini (live)" : "AI offline: templates") : "AI: Gemini (recorded runs)"}
+              {state.writable ? (state.gemini.configured ? "AI: Gemini (live)" : "AI offline: templates") : state.gemini.configured ? "AI: Gemini, live or recorded" : "AI: Gemini (recorded runs)"}
             </span>
             <a className="badge" href="/try" style={{ textDecoration: "none" }}>
               Check your own meter →
@@ -163,8 +166,8 @@ export default function Dashboard({ state }: { state: AppState }) {
                 “It used {state.earlier.rounds[0]?.plainPct}% less electricity.” <em>Real saving, or luck?</em>
               </h1>
               <p>
-                Guess first. These are real readings from one air conditioner, and most of us would judge them by the total. Then see how often the total fools us. JimatProof is an AI agent on a real power meter that tells a real
-                saving from luck.
+                Guess first. These are real readings from one air conditioner, and most of us would judge them by the total. Then see how often the total fools us. JimatProof is an AI agent on a real power meter that
+                does not call luck a saving, and says so when it cannot judge.
               </p>
             </div>
             <SpotTheSaving rounds={state.earlier.rounds} audit={state.earlier.audit} totalDays={state.earlier.days.total} />
@@ -181,8 +184,8 @@ export default function Dashboard({ state }: { state: AppState }) {
                   ))}
                 </div>
                 <p className="muted" style={{ marginBottom: 0 }}>
-                  Uses a real sample house, or your own smart-plug CSV. Malaysia&apos;s Energy Commission says it has{" "}
-                  <a href="https://www.st.gov.my/has-any-energy-saving-device-esd-been-approved-energy-commission">never approved any “energy-saving device”</a>.
+                  Uses a real sample house, or your own smart-plug CSV. Plug-in “savers” are still sold in Malaysia. Researchers at UTeM tested one that was advertised to save 15% to 40%: the air
+                  conditioner drew 743.8 W before and 743 W after (<a href="https://www.thestar.com.my/news/true-or-not/2026/11/11/quickcheck-can-plug-in-energy-saving-devices-cut-your-electricity-bill">The Star, Nov 2026</a>).
                 </p>
               </div>
             </section>
@@ -304,19 +307,19 @@ export default function Dashboard({ state }: { state: AppState }) {
                 <p>The agent looks at the step size, run lengths, thermostat pauses and time of day — not the raw readings.</p>
               )}
               <details className="math">
-                <summary>Show the signature the agent sees</summary>
+                <summary>Show the pattern the meter found{state.earlier ? ` (all ${state.earlier.days.total} days)` : ""}</summary>
                 <table className="t">
                   <tbody>
-                    <tr><td>Power while running</td><td className="r">{state.earlier?.signature.whileRunningW ?? facts.signature.stepW} W (most runs {state.earlier?.signature.mostRunsW[0] ?? facts.signature.stepP10W}–{state.earlier?.signature.mostRunsW[1] ?? facts.signature.stepP90W} W)</td></tr>
-                    <tr><td>Standby</td><td className="r">{facts.signature.standbyW} W</td></tr>
-                    <tr><td>Typical run / longest run</td><td className="r">{facts.signature.medianRunMin} / {facts.signature.longestRunMin} min</td></tr>
-                    <tr><td>Typical pause between runs (thermostat)</td><td className="r">{facts.signature.medianPauseMin} min</td></tr>
-                    <tr><td>Runs / uses</td><td className="r">{facts.signature.runCount} / {facts.signature.sessionCount}</td></tr>
-                    <tr><td>Hours running / energy in all the readings so far</td><td className="r">{facts.signature.totalOnHours} h / {facts.signature.totalKwh} kWh (some night hours are missing; the daily pace in step 2 uses only covered hours)</td></tr>
+                    <tr><td>Power while running</td><td className="r">{sig.stepW} W (most runs {sig.stepP10W}–{sig.stepP90W} W)</td></tr>
+                    <tr><td>Standby</td><td className="r">{sig.standbyW} W</td></tr>
+                    <tr><td>Typical run / longest run</td><td className="r">{sig.medianRunMin} / {sig.longestRunMin} min</td></tr>
+                    <tr><td>Typical pause between runs (thermostat)</td><td className="r">{sig.medianPauseMin} min</td></tr>
+                    <tr><td>Runs / uses</td><td className="r">{sig.runCount} / {sig.sessionCount}</td></tr>
+                    <tr><td>Hours running / energy in all the readings so far</td><td className="r">{sig.totalOnHours} h / {sig.totalKwh} kWh (some night hours are missing; the daily pace in step 2 uses only covered hours)</td></tr>
                     <tr>
                       <td>Share of running time by time of day</td>
                       <td className="r">
-                        {["00–03", "03–06", "06–09", "09–12", "12–15", "15–18", "18–21", "21–24"].map((b, i) => `${b} ${Math.round(facts.signature.hourShare[i] * 100)}%`).join(" · ")}
+                        {["00–03", "03–06", "06–09", "09–12", "12–15", "15–18", "18–21", "21–24"].map((b, i) => `${b} ${Math.round(sig.hourShare[i] * 100)}%`).join(" · ")}
                       </td>
                     </tr>
                   </tbody>
@@ -1045,7 +1048,9 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
           </p>
         </div>
       )}
-      <details className="card" style={{ marginTop: 10 }} open={!earlier}>
+      {/* On the few published days alone no test can reach a verdict, so this is only for a meter without a long record. */}
+      {!earlier && (
+      <details className="card" style={{ marginTop: 10 }} open>
         <summary style={{ cursor: earlier ? "pointer" : "default" }}><b>{earlier ? `Same tests on the ${v.days} published days only (fewer days, a rougher estimate)` : "Does the checker cheat?"}</b> <span className="muted">(method check on the real readings — not a saving)</span></summary>
         {v.power && (
           <>
@@ -1143,6 +1148,7 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
           </>
         )}
       </details>
+      )}
       {sim && (
         <div className="card sim" style={{ marginTop: 10 }}>
           <span className="simtag">SIMULATION — not a saving</span>

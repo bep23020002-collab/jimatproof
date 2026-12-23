@@ -145,7 +145,7 @@ describe("noteHour", () => {
   it("says when the sample house was judged from another hour than the one asked for", () => {
     const ready = { ...changeFacts([], localTime("2026-12-05", 8)), at: "2026-12-05 08:00" };
     const r = { id: "change", claim: "c", verdict: "not_proven" as const, evidence: "e.", rule: "r" };
-    expect(noteHour(r, ready, Date.parse("2026-12-05T18:00:00+08:00")).evidence).toBe("e. (You said 18:00; the sample house is judged from 08:00 that day.)");
+    expect(noteHour(r, ready, Date.parse("2026-12-05T18:00:00+08:00")).evidence).toBe("e. (The sample house has one result a day, for a change at 08:00.)");
     expect(noteHour(r, ready, localTime("2026-12-05", 8))).toBe(r);
     expect(noteHour(r, null, Date.parse("2026-12-05T18:00:00+08:00"))).toBe(r);
   });
