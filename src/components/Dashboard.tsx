@@ -495,7 +495,7 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                     </div>
                   )}
                   <p>How it will be checked: {plan.output.howToVerify}</p>
-                  <p className="muted">The {plan.output.reductionPct}% is Gemini&apos;s assumption, not a measurement and not an official figure. The power in each use includes the thermostat&apos;s pauses, so a warmer setting shows up if the compressor pauses more while people use it.{state.earlier ? ` In ${state.earlier.pauses.usesWithoutPause} of ${state.earlier.pauses.uses} uses it never paused at all, so nobody knows yet what 25 °C would save here. That is what the test would find out.` : ""}</p>
+                  <p className="muted">The {plan.output.reductionPct}% is Gemini&apos;s assumption, not a measurement and not an official figure. The power in each use includes the thermostat&apos;s pauses, so a warmer setting shows up if the compressor pauses more while people use it.{state.earlier ? ` But ${state.earlier.pauses.stays.over20Min} of this unit's ${state.earlier.pauses.stays.pauses} pauses were longer than 20 minutes, and those count as the end of a use, so this test may miss part of the saving. Nobody knows yet what 25 °C would save here.` : ""}</p>
                   {state.planCheck?.power && (
                     <div className="conflict" style={{ borderColor: "var(--line)" }}>
                       <b>Code checks the plan:</b>{" "}

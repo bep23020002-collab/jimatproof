@@ -281,3 +281,9 @@ details.audit > summary small { display: block; font-weight: 400; color: var(--i
 }
 
 .ai-answer { scroll-margin-top: 90px; }
+
+.switch { display: flex; gap: 6px; align-items: flex-end; height: 170px; margin: 10px 0; }
+.switch > div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-size: 12px; color: var(--ink-3); }
+.switch i { display: block; min-height: 2px; border-radius: 5px 5px 0 0; background: var(--before); }
+.switch .high i { background: var(--after); }
+@media (max-width: 760px) { .switch { gap: 3px; } .switch > div { font-size: 10px; } }

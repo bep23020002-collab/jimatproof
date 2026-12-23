@@ -340,8 +340,8 @@ export function MethodBars({ audit, everyTime, pauses, totalDays, heldOut, other
         </p>
         <p>
           <b>What a thermostat does.</b> A warmer setting does not lower the watts, it makes the compressor run less. So the 20% cut was also made that way. As extra pauses inside a use, JimatProof saw it in{" "}
-          {pauses.seenAsPauses} of {pauses.comparisons} comparisons. When the compressor just stopped early and stayed off, in {pauses.seenAsEarlyStop}: the use looks shorter, not weaker. In {pauses.usesWithoutPause} of{" "}
-          {pauses.uses} real uses the compressor never paused at all.
+          {pauses.seenAsPauses} of {pauses.comparisons} comparisons. When the compressor just stopped early and stayed off, in {pauses.seenAsEarlyStop}: the use looks shorter, not weaker. There is a second blind spot: a pause of over 20 minutes
+          starts a new use, and {pauses.stays.over20Min} of the {pauses.stays.pauses} pauses of up to 45 minutes on this unit were that long. So power per use can miss part of what a warmer setting does.
         </p>
         <p className="muted">
           One meter, one appliance; weeks that overlap are not independent.

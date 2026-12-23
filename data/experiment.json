@@ -324,6 +324,10 @@
     {
       "at": "2026-12-23T12:27:38.000Z",
       "text": "Two AI reviewers found that a public unit loaded after the sample house kept the sample's numbers (fixed), that \"refuses such appliances\" said too much (it gives no verdict on a comparison when the power around it is not steady; 6 of the 222 comparisons it still judges on the public units are false savings), and that the simulated cuts were called real. The wording is corrected; no rule and no result changed."
+    },
+    {
+      "at": "2026-12-23T12:50:31.000Z",
+      "text": "Correction: \"in 93 of 110 uses the compressor never paused\" ignored pauses of over 20 minutes, because those start a new use. With pauses of up to 45 minutes counted as one stay, it never paused in 20 of 42 stays of an hour or more, and 27 of the 45 pauses were longer than 20 minutes, so power per use can miss part of what a warmer setting does. A plan for one real change, a six-hour back-and-forth test by remote control, was written before any reading; whether to run it is up to the owner."
     }
   ],
   "identify": {

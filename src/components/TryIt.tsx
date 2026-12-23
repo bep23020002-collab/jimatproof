@@ -11,13 +11,15 @@ import { powerCurve } from "@/lib/validate";
 import { type EarlierSummary, onAllDays } from "@/lib/sample";
 import { STEADY_SPREAD_PCT, powerBand } from "@/lib/mvUses";
 import type { WeatherData } from "@/lib/weather";
+import type { SwitchReport } from "@/lib/switchback";
 import AskAI from "./AskAI";
+import SwitchCard from "./SwitchCard";
 import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
 
 const rm = (v: number) => `RM${v.toFixed(2)}`;
 const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted", too_early: "muted" };
 
-export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays: string[]; earlier: EarlierSummary | null; landlordRm: [number, number] | null }) {
+export default function TryIt({ sampleDays, earlier, switchTest, landlordRm }: { sampleDays: string[]; earlier: EarlierSummary | null; switchTest: SwitchReport | null; landlordRm: [number, number] | null }) {
   const [readings, setReadings] = useState<Reading[] | null>(null);
   /** The published sample house: precomputed, use times rounded to the hour (no raw readings). */
   const [pre, setPre] = useState<{ analysis: Analysis; strips: DaySeries[] } | null>(null);
@@ -249,6 +251,8 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
             )}
 
             <AskAI key={source} input={a} sample={isSample} first={isSample ? askFirst : null} />
+
+            {isSample && switchTest && <SwitchCard r={switchTest} />}
 
             <section className="block">
               <h2>Common claims, checked by code</h2>

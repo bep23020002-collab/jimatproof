@@ -19,7 +19,7 @@ The meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) is on the shared living-room a
 
 **Two habits do most of the work, and they need no AI.** Compare the power in each use, not the total: people change how long they run things, a better machine changes how much power it draws. And wait a week on each side. [`/teach`](src/app/teach/page.tsx) is a printable 10-minute class sheet about them. With both, a plain average of power does as well as JimatProof (0 false savings in 168 tests for each, 16 of 16 cuts seen by each). The luck check matters for running time and energy per use, where plain averages gave 77 and 84 false savings in 168 tests and JimatProof 9 and 15. It has a price there: it sees only 2 and 3 of 16 cuts, so JimatProof cannot prove a timer yet. Code and definitions: [`src/lib/audit.ts`](src/lib/audit.ts).
 
-**A cut the way a thermostat makes it.** A warmer setting does not lower the watts; it makes the compressor run less. So the 20% cut was also made on the real run times: as extra pauses inside each use it is seen in 16 of 16 week-against-week comparisons, and when the compressor stops early and stays off, in 0 of 16, because the use then only looks shorter. In 93 of the 110 uses the compressor never paused at all, so what a warmer setting would save here is unknown. Code: `pauseTest` in [`src/lib/audit.ts`](src/lib/audit.ts).
+**A cut the way a thermostat makes it.** A warmer setting does not lower the watts; it makes the compressor run less. So the 20% cut was also made on the real run times: as extra pauses inside each use it is seen in 16 of 16 week-against-week comparisons, and when the compressor stops early and stays off, in 0 of 16, because the use then only looks shorter. There is a second blind spot: a pause of over 20 minutes starts a new use, and 27 of the 45 pauses of up to 45 minutes on this unit were that long, so power per use can miss part of what a warmer setting does. (An earlier version of this page said the compressor "never paused" in 93 of 110 uses; that count ignored those long pauses.) Code: `pauseTest` in [`src/lib/audit.ts`](src/lib/audit.ts).
 
 **September is not a blind exam.** Those readings were run three times ([`scripts/held-out.ts`](scripts/held-out.ts)): once with the first rules, once after the one-week rule had been committed, and once after a fix that this second run itself showed was needed (see "How it was wrong"). The week-against-week rows are the same in all three. The times are in the experiment log. No change to the appliance is on record for that month, but nobody was watching for one either, and if a housemate moved the thermostat in either period the owner would not know.
 
@@ -153,6 +153,10 @@ npx vite-node scripts/public-dataset.ts data/external/2018Floor7.csv
 ```
 
 Two six-week excerpts are in [`public/samples`](public/samples) and can be loaded on `/try`: one unit with a steady power, and one that never has it, so it gets no verdict.
+
+## Planned: one real change
+
+Every cut above is simulated. [`docs/switchback-plan.md`](docs/switchback-plan.md) fixes, before any reading, a six-hour test in which the set temperature goes back and forth between 23 °C and 26 °C by remote control, in an order drawn at random. It asks whether the meter can tell the two apart, not how much is saved, and it is outside the one-week rule. Whether to run it is up to the owner. If `data/switchback.json` exists, it has been run, and `/try` shows the result, whatever it is.
 
 ## Limitations
 

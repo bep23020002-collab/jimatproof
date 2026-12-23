@@ -259,8 +259,13 @@ export interface PauseTest {
   /** The compressor stops early at the end of each run and stays off: the use just looks shorter. */
   seenAsEarlyStop: number;
   uses: number;
-  /** Uses in which the compressor never paused at all: the thermostat was hardly ever reached. */
+  /** Uses with a single run. A pause of over 20 minutes starts a new use, so this does NOT mean the thermostat never cut in; see `stays`. */
   usesWithoutPause: number;
+  /**
+   * With pauses of up to 45 minutes counted as part of one stay: how many stays of an hour or more there were, in how many
+   * the compressor never paused, how many pauses there were, and how many of them are too long for "power per use" to include.
+   */
+  stays: { hourOrMore: number; withoutPause: number; pauses: number; over20Min: number };
 }
 
 const piece = (r: Run, start: number, end: number): Run => ({ ...r, start, end, minutes: (end - start) / 60_000, kwh: (r.kwh * (end - start)) / (r.end - r.start) });
@@ -278,7 +283,17 @@ export function pauseTest(a: Pick<Analysis, "days" | "uses">, runs: Run[], weath
   const all = a.days.map((d) => d.day);
   const share = cutPct / 100;
   const sessions = groupSessions(runs);
-  const out: PauseTest = { cutPct, comparisons: 0, seenAsPauses: 0, seenAsEarlyStop: 0, uses: sessions.length, usesWithoutPause: sessions.filter((s) => s.runs === 1).length };
+  const long = groupSessions(runs, { sessionGapMin: 45 }).filter((s) => s.minutes >= 60);
+  const gaps = runs.slice(1).map((r, i) => (r.start - runs[i].end) / 60_000).filter((g) => g <= 45);
+  const out: PauseTest = {
+    cutPct,
+    comparisons: 0,
+    seenAsPauses: 0,
+    seenAsEarlyStop: 0,
+    uses: sessions.length,
+    usesWithoutPause: sessions.filter((s) => s.runs === 1).length,
+    stays: { hourOrMore: long.length, withoutPause: long.filter((s) => s.runs === 1).length, pauses: gaps.length, over20Min: gaps.filter((g) => g > 20).length },
+  };
   for (let i = 7; i + 7 <= all.length; i++) {
     const at = localTime(all[i], 8);
     const days = new Set(all.slice(i - 7, i + 7));
