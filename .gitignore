@@ -12,3 +12,5 @@ data/private/
 .DS_Store
 .claude/
 firmware/verdict_display/secrets.h
+# Public datasets are downloaded by hand (scripts/public-dataset.ts); only results are kept.
+data/external/

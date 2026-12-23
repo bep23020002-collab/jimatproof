@@ -15,7 +15,8 @@ OLED VCC goes to 3V3 and GND to GND. Libraries: Adafruit GFX, Adafruit SH110X, A
 
 - **Short press BOOT:** show the answer, then the next round.
 - **Hold BOOT for 3 seconds:** switch between the SH1106 and SSD1306 drivers. The choice is saved. Do this if the
-  picture is shifted, noisy or blank: the two chips look the same from outside.
+  picture is shifted, noisy or dark: the two chips look the same from outside. (The firmware first guesses the chip
+  from its status byte, so most panels need no switching.)
 - The screen is found at 0x3C or 0x3D. If none answers, the serial port (115200) says so and it keeps looking, so the
   wiring can be fixed without a reset.
 

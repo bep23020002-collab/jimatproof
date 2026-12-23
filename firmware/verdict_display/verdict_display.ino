@@ -5,6 +5,7 @@
 //   Short press BOOT     show the answer, then the next round
 //   Hold BOOT 3 seconds  switch the screen driver (SH1106 <-> SSD1306). The choice is remembered.
 //                        Do this if the picture is shifted, noisy or blank.
+// The driver is first guessed from the screen's status byte, so most panels work straight away.
 //
 // The rounds are built in (rounds.h), so it works with no network. Wi-Fi is optional: copy
 // secrets.example.h to secrets.h and the rounds then come from the JimatProof site (/data/rounds).
@@ -50,6 +51,7 @@ Adafruit_SH1106G sh(128, 64, &Wire, -1);
 Adafruit_SSD1306 ssd(128, 64, &Wire, -1);
 Preferences prefs;
 bool isSh1106 = DEFAULT_SH1106;
+enum : uint8_t { DRIVER_AUTO = 0, DRIVER_SH1106 = 1, DRIVER_SSD1306 = 2 };  // what is saved after a long hold
 uint8_t oledAddr = 0;  // 0x3C or 0x3D, found at start; 0 = no screen answered
 
 struct Round {
@@ -82,6 +84,17 @@ uint8_t findScreen() {
     if (Wire.endTransmission() == 0) return addr;
   }
   return 0;
+}
+
+// Which chip drives the panel? Most SH1106 panels answer a status read with xxxx1000 and most SSD1306 panels
+// with xxxx0011 or xxxx0110 (the same test the ss_oled library uses). 1: SH1106, 0: SSD1306, -1: cannot tell.
+int guessDriver() {
+  Wire.beginTransmission(oledAddr);
+  Wire.write(0x00);
+  if (Wire.endTransmission(false) != 0) return -1;
+  if (Wire.requestFrom(oledAddr, static_cast<size_t>(1)) != 1) return -1;
+  const uint8_t status = Wire.read() & 0x0F;
+  return status == 0x08 ? 1 : (status == 0x03 || status == 0x06) ? 0 : -1;
 }
 
 // Start the chosen driver. Wire is already running on our pins, so neither library may restart it.
@@ -131,7 +144,7 @@ void drawCurrent() { answered ? drawAnswer(rounds[current]) : drawQuestion(round
 
 void switchDriver() {
   isSh1106 = !isSh1106;
-  prefs.putBool("sh1106", isSh1106);
+  prefs.putUChar("driver", isSh1106 ? DRIVER_SH1106 : DRIVER_SSD1306);
   Serial.printf("Screen driver is now %s (saved).\n", isSh1106 ? "SH1106" : "SSD1306");
   if (!oledAddr || !startScreen()) return;
   drawSplash();
@@ -174,7 +187,6 @@ void setup() {
   Serial.begin(115200);
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   prefs.begin("jimatproof", false);
-  isSh1106 = prefs.getBool("sh1106", DEFAULT_SH1106);
   for (const Round& r : BUILT_IN) rounds[roundCount++] = r;
 
   Wire.begin(PIN_SDA, PIN_SCL);
@@ -184,7 +196,11 @@ void setup() {
     if (tries % 4 == 0) Serial.printf("No OLED answers on SDA=GPIO%d SCL=GPIO%d. Check VCC, GND and whether SDA and SCL are swapped.\n", PIN_SDA, PIN_SCL);
     delay(500);
   }
-  Serial.printf("OLED found at 0x%02X. Driver: %s. If the picture looks wrong, hold BOOT for 3 seconds.\n", oledAddr, isSh1106 ? "SH1106" : "SSD1306");
+  const uint8_t saved = prefs.getUChar("driver", DRIVER_AUTO);
+  const int guess = guessDriver();
+  const char* why = saved != DRIVER_AUTO ? "saved" : guess >= 0 ? "guessed from the screen's status byte" : "the usual one for this board";
+  isSh1106 = saved != DRIVER_AUTO ? saved == DRIVER_SH1106 : guess >= 0 ? guess == 1 : DEFAULT_SH1106;
+  Serial.printf("OLED found at 0x%02X. Driver: %s (%s). If the picture looks wrong or stays dark, hold BOOT for 3 seconds.\n", oledAddr, isSh1106 ? "SH1106" : "SSD1306", why);
   if (!startScreen()) Serial.println("The screen driver could not start (out of memory?).");
   drawSplash();
   delay(1800);
