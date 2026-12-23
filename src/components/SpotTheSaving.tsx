@@ -97,7 +97,7 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
                 </p>
                 <p>{why(r).text}</p>
                 <p className="says">
-                  <b>Plain before/after:</b> {plainSays(r) ? `“You saved ${r.plainPct}%!”` : "“Hardly any saving.”"} {plainSays(r) === (r.truth === "cut") ? "✓" : "✗"}
+                  <b>The total says:</b> {plainSays(r) ? `“You saved ${r.plainPct}%!”` : "“Hardly any saving.”"} {plainSays(r) === (r.truth === "cut") ? "✓" : "✗"}
                   <br />
                   <b>JimatProof:</b> {why(r).checker} {provedIt(r) === (r.truth === "cut") ? "✓" : "✗"}
                 </p>
@@ -117,7 +117,7 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
             </div>
             <div>
               <b>{plainScore}/{rounds.length}</b>
-              <span>Plain before/after</span>
+              <span>The total</span>
             </div>
             <div className="best">
               <b>{checkerScore}/{rounds.length}</b>
