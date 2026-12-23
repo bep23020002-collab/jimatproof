@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { type TryResult, parseTryInput, runTryAgent } from "@/lib/agent/tryAgent";
 import { geminiConfigured } from "@/lib/agent/gemini";
+import { loadEarlier } from "@/lib/earlier";
 import { canWrite } from "@/lib/experiment";
 import { cached, findRecorded, remember, saveRecorded, takeLiveRun, tryKey } from "@/lib/tryStore";
 
@@ -23,6 +24,8 @@ export async function POST(req: Request) {
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Bad request." }, { status: 400 });
   }
+  const earlier = sample ? loadEarlier() : null;
+  const long = earlier ? { changes: earlier.changes, provable: earlier.provable, record: earlier.record, days: earlier.days } : undefined;
   const key = tryKey(input, question);
   const hit = cached(key);
   if (hit) return NextResponse.json({ ...hit, cached: true });
@@ -45,7 +48,7 @@ export async function POST(req: Request) {
     const r: TryResult = { source: "code-only", question, answer: null, verdict: null, check: null, reason: blocked, at: new Date().toISOString() };
     return NextResponse.json(r);
   }
-  const r = await runTryAgent(input, question);
+  const r = await runTryAgent(input, question, long);
   if (r.source === "gemini") {
     remember(key, r);
     if (sample && canWrite()) saveRecorded({ key, question, result: r });

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { type Analysis, VERDICT_LABEL, type Verdict, analyse, checkAll, claimChange } from "@/lib/claims";
+import { type Analysis, VERDICT_LABEL, type Verdict, analyse, checkAll, claimChange, claimInverter, claimNightOnly, fromTable, judgeChange } from "@/lib/claims";
 import { type Reading, parseReadingsCsv } from "@/lib/readings";
 import { type DaySeries, series } from "@/lib/series";
 import { detectRuns } from "@/lib/sessions";
 import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import { powerCurve } from "@/lib/validate";
-import type { EarlierSummary } from "@/lib/earlier";
+import { type EarlierSummary, onAllDays } from "@/lib/sample";
 import type { WeatherData } from "@/lib/weather";
 import AskAI from "./AskAI";
 import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
@@ -16,7 +16,7 @@ import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
 const rm = (v: number) => `RM${v.toFixed(2)}`;
 const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted" };
 
-export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; earlier: EarlierSummary | null }) {
+export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays: string[]; earlier: EarlierSummary | null; landlordRm: [number, number] | null }) {
   const [readings, setReadings] = useState<Reading[] | null>(null);
   /** The published sample house: precomputed, use times rounded to the hour (no raw readings). */
   const [pre, setPre] = useState<{ analysis: Analysis; strips: DaySeries[] } | null>(null);
@@ -56,7 +56,7 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
         setReadings(null);
         setWeather(w0);
         setIsSample(true);
-        setPowerWin("day");
+        setPowerWin("all");
         setSource(
           `Sample house: GridGuard 001 on the shared living-room air conditioner, Sibu (${sample.days[0]} to ${sample.days.at(-1)}), with Sibu weather. Precomputed from the private 10-second readings; use times are rounded to the hour.`,
         );
@@ -68,7 +68,7 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
       setReadings(all);
       setWeather(w);
       setIsSample(true);
-      setPowerWin("day");
+      setPowerWin("all");
       setSource(`Sample house: GridGuard 001 on the shared living-room air conditioner, Sibu (${sampleDays[0]} to ${sampleDays.at(-1)}), with Sibu weather`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -97,21 +97,21 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
     }
   }
 
-  const a: Analysis | null = useMemo(() => pre?.analysis ?? (readings ? analyse(readings, weather) : null), [pre, readings, weather]);
-  const claims = useMemo(() => (a ? checkAll(a) : []), [a]);
-  const power = useMemo(() => (a ? powerCurve(a.uses, powerWin, "avgW") : null), [a, powerWin]);
+  const own: Analysis | null = useMemo(() => pre?.analysis ?? (readings ? analyse(readings, weather) : null), [pre, readings, weather]);
+  // The sample house is judged on all of its days, so every figure here matches the main page; your own file on the days in it.
+  const useAll = isSample && !!earlier && !!own;
+  const a = useMemo(() => (own && useAll ? onAllDays(own, earlier) : own), [own, useAll, earlier]);
+  const claims = useMemo(() => (!a ? [] : useAll ? [claimNightOnly(a), claimInverter(a), earlier!.record.hotter] : checkAll(a)), [a, useAll, earlier]);
+  const power = useMemo(() => {
+    if (!a) return null;
+    if (!useAll) return powerCurve(a.uses, powerWin, "avgW");
+    const row = earlier!.provable.find((x) => x.windowId === powerWin && x.metric === "avgW" && x.cutPct === 20);
+    if (!row) return null;
+    const points = ([7, 14, 21, 28] as const).map((days) => ({ days, rate: (row[`catches${days}Pct`] ?? 0) / 100, falseRate: null }));
+    return { cutPct: 20, reps: 60, realDays: earlier!.days.total, points, daysNeeded: points.find((p) => p.rate >= 0.8)?.days ?? null };
+  }, [a, powerWin, useAll, earlier]);
   const strips = useMemo(() => pre?.strips ?? (readings && a ? series(readings, detectRuns(readings), a.days.map((d) => d.day)) : []), [pre, readings, a]);
-  // For the sample house, pace and cost use all of the meter's days (the main page's basis).
-  const useAll = isSample && !!earlier && !!a;
-  const pace = a
-    ? useAll
-      ? {
-          perDay: earlier!.pace.kwhPerDay,
-          sharePct: earlier!.pace.sharePct,
-          parts: a.pace.parts.map((p) => ({ ...p, kwhPerDay: earlier!.averages[p.id]?.applianceKwh ?? p.kwhPerDay, days: earlier!.averages[p.id]?.days ?? p.days })),
-        }
-      : a.pace
-    : null;
+  const pace = a?.pace ?? null;
   const monthKwh = pace ? pace.perDay * 30 : 0;
   const cost = useMemo(() => {
     if (!a) return null;
@@ -122,8 +122,11 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
   const change = useMemo(() => {
     if (!a || !changeAt) return null;
     const t = Date.parse(`${changeAt}:00+08:00`);
-    return Number.isFinite(t) ? claimChange(a, t) : null;
-  }, [a, changeAt]);
+    if (!Number.isFinite(t)) return null;
+    // The sample house is judged on all of its days, from a ready-made table; your own file on the days in it.
+    const ready = isSample ? fromTable(earlier?.changes, t) : null;
+    return ready ? judgeChange(ready) : claimChange(a, t);
+  }, [a, changeAt, isSample, earlier]);
   const selSeries = strips.find((s) => s.day === sel) ?? strips.at(-1);
 
   return (
@@ -183,15 +186,15 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
                 <b>What it costs</b>
                 <span>
                   {cost ? `${rm(cost.savedRm)} a month` : "—"} on {TARIFF_LABEL[tariff]}
-                  {tariff === "flat" ? ` at ${flatSen} sen/kWh` : `, in a ${Math.round(Math.max(monthKwh, Number(houseKwh) || 300))} kWh/month household`}.
+                  {tariff === "flat" ? ` at ${flatSen} sen/kWh${isSample && landlordRm ? `, the tenants' room rate; ${rm(landlordRm[0])}–${rm(landlordRm[1])} on the landlord's bill, who pays for it` : ""}` : `, in a ${Math.round(Math.max(monthKwh, Number(houseKwh) || 300))} kWh/month household`}.
                 </span>
               </div>
             </div>
 
             {isSample && earlier && (
               <p className="muted" style={{ marginTop: -6 }}>
-                Pace and cost use all {earlier.days.total} days of this meter ({earlier.days.first} to {earlier.days.last}; earlier readings are private, only these totals
-                are published), the same as the main page. The power band and the checks below use the {a.days.length} published days in the sample file.
+                Judged on all {earlier.days.total} days of this meter ({earlier.days.first} to {earlier.days.last}), like the main page. Readings before 19 Dec are private, so the day-by-day
+                chart below shows only the {a.days.length} published days.
               </p>
             )}
 
@@ -199,13 +202,6 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
 
             <section className="block">
               <h2>Common claims, checked by code</h2>
-              {isSample && earlier && (
-                <p className="muted" style={{ marginTop: 0 }}>
-                  These use the {a.days.length} published days. Across all {earlier.days.total} days of this meter: daytime {earlier.pace.sharePct.day}%, evening{" "}
-                  {earlier.pace.sharePct.evening}%, late night {earlier.pace.sharePct.night}% of its energy —{" "}
-                  {earlier.claims.map((c) => `“${c.claim}” ${VERDICT_LABEL[c.verdict]}`).join("; ")}.
-                </p>
-              )}
               <div className="steps">
                 {claims.map((c) => (
                   <div key={c.id} className="card">
@@ -229,8 +225,9 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
                     </>
                   ) : (
                     <p className="muted" style={{ margin: 0 }}>
-                      Pick a time to compare every use after it with the uses before it{weather ? " at the same outdoor temperature" : ""}. On the sample house no
-                      change was made, so this should not say “True” — try it.
+                      Pick a time to compare every use after it with the uses before it{weather ? " at the same outdoor temperature" : ""}. {isSample
+                        ? "On the sample house nothing was changed, so a “True” here would be a false alarm. Try to catch one."
+                        : ""}
                     </p>
                   )}
                 </div>
@@ -241,15 +238,6 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
               <section className="block">
                 <h2>How much data would it take to prove a saving?</h2>
                 <div className="card">
-                  {isSample && earlier?.checker.power20 && powerWin === "day" && (
-                    <p style={{ marginTop: 0 }}>
-                      <b>
-                        On all {earlier.days.total} days of this meter, a 20% cut in daytime use needs about{" "}
-                        {earlier.checker.power20.points.find((x) => x.catchesPct >= 80)?.days ?? "more than 21"} days of normal use to be caught reliably.
-                      </b>{" "}
-                      <span className="muted">The table below uses only the {power.realDays} days in this file, so it is a rougher estimate.</span>
-                    </p>
-                  )}
                   <p style={{ marginTop: 0 }}>
                     {power.daysNeeded !== null ? (
                       <b>
@@ -257,9 +245,9 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
                         {Math.round((power.points.find((p) => p.days === power.daysNeeded)?.rate ?? 0) * 100)}% of the time.
                       </b>
                     ) : (
-                      <b>Even 10 days would not reliably show a {power.cutPct}% cut on this appliance.</b>
+                      <b>Even {power.points.at(-1)!.days} days would not reliably show a {power.cutPct}% cut on this appliance.</b>
                     )}{" "}
-                    <span className="muted">Weeks rebuilt {power.reps} times from the {power.realDays} real days in this file.</span>
+                    <span className="muted">Weeks rebuilt {power.reps} times from the {power.realDays} real days{isSample ? " of this meter" : " in this file"}; days are counted before and after the change together.</span>
                   </p>
                   <p style={{ margin: "0 0 8px" }}>
                     Uses in:{" "}
@@ -269,14 +257,13 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
                       <option value="evening">evening 18:00–23:00</option>
                       <option value="night">late night 23:00–08:00</option>
                     </select>{" "}
-                    {isSample && powerWin === "day" && <span className="muted">(the window of the change planned on the main page, so the numbers match it)</span>}
                   </p>
                   <table className="t">
                     <thead>
                       <tr>
                         <th>Days of data (rebuilt from {power.realDays} real days)</th>
                         <th className="r">Catches a {power.cutPct}% cut</th>
-                        <th className="r">False saving when nothing changed</th>
+                        {power.points[0].falseRate !== null && <th className="r">False saving when nothing changed</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -284,19 +271,11 @@ export default function TryIt({ sampleDays, earlier }: { sampleDays: string[]; e
                         <tr key={p.days}>
                           <td>{p.days}</td>
                           <td className="r">{Math.round(p.rate * 100)}%</td>
-                          <td className="r">{Math.round(p.falseRate * 100)}%</td>
+                          {p.falseRate !== null && <td className="r">{Math.round(p.falseRate * 100)}%</td>}
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  {isSample && earlier?.checker.power20 && (
-                    <p className="muted" style={{ marginBottom: 0 }}>
-                      On all {earlier.days.total} days of this meter ({earlier.days.first} to {earlier.days.last}; earlier readings are kept private, only results
-                      are published), daytime uses: a 20% cut is caught{" "}
-                      {earlier.checker.power20.points.map((x) => `${x.catchesPct}% of the time with ${x.days} days`).join(", ")}; no false saving in{" "}
-                      {earlier.checker.pretendChanges} pretend changes. The sample file has only {power.realDays} days, so its table is a rougher estimate.
-                    </p>
-                  )}
                 </div>
               </section>
             )}

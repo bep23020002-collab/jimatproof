@@ -1,10 +1,16 @@
-// How often does each method "find" a saving when nothing was changed?
-//   Plain comparison: the average after a date is at least 10% lower than the average before it.
-//     This is what "you used 28% less than last week" does.
-//   JimatProof: the same readings through verifyUses (weather, whole-day luck check, at least 2 days).
-// Every date in the record is tried as a pretend change, for every part of the day, every measure and
-// several lengths of record. Tests that share days are not independent, so these are observed shares, not
-// a formal error rate. The definitions were fixed before the results were seen; every combination is counted.
+// How often does a comparison "find" a saving when nothing was changed, and does it see a real one?
+//
+// 1. The way a bill or an app compares (compareTotals): total kWh per day after a date against before it.
+//    "Saved" = at least 10% lower. JimatProof looks at the same days, but at the power drawn in each use
+//    (weather, whole-day luck check, at least 2 days). Most of the gain comes from that choice: people change
+//    how long they run things, a better machine changes how much it draws.
+// 2. The same measure on both sides (auditMethods): averages before and after against JimatProof, for power,
+//    running time and energy per use, every part of the day and five lengths of record. This shows what the
+//    luck check itself adds, and what it costs in missed savings.
+//
+// Every date is tried as a pretend change. Combinations with fewer than 3 uses on a side cannot be judged by
+// JimatProof; they are left out for both and counted in `skipped`. Tests that share days are not independent,
+// so these are shares seen on one meter, not a formal error rate. "Real" cuts are put in by code.
 
 import type { Analysis } from "./claims";
 import { WINDOWS } from "./days";
@@ -23,14 +29,41 @@ export interface Tally {
   checker: number;
 }
 
+export interface TotalsRow {
+  /** Days on each side of the date. */
+  days: number;
+  comparisons: number;
+  /** Nothing changed: total kWh fell by at least 10% / JimatProof called the power in each use lower. */
+  plainFalse: number;
+  checkerFalse: number;
+  biggestPct: number;
+  /** A cut in power put into the later days by code: who sees it? */
+  plainSeen: number;
+  checkerSeen: number;
+}
+
 export interface Audit {
-  /** Every pretend change tried. */
+  /** Total kWh against power in each use, on the same days. */
+  totals: { cutPct: number; rows: TotalsRow[]; all: TotalsRow };
+  /** Same measure on both sides: every pretend change tried. */
   total: Tally;
   byMetric: Record<UseMetric, Tally>;
-  /** Whole-day kWh, the way a bill or an app compares: N days against the N days before them. */
-  daily: { days: number; comparisons: number; plain: number; checker: number; biggestPct: number }[];
-  /** The other way round: a real cut in power put into the later week of each week-against-week comparison. Who sees it? */
-  realCut: { cutPct: number; comparisons: number; plain: number; checker: number };
+  /** Combinations left out because a side had fewer than 3 uses. */
+  skipped: number;
+  /** Week against week with a real cut in that measure put in by code: how many are seen. */
+  seenByMetric: Record<UseMetric, { comparisons: number; plain: number; checker: number }>;
+}
+
+/** The same tests on readings that were never used to set the rules (scripts/held-out.ts). Aggregates only. */
+export interface HeldOut {
+  first: string;
+  last: string;
+  days: number;
+  uses: number;
+  stepW: number;
+  /** Commit that fixed the rules, before the held-out readings were run. */
+  rulesCommit: string;
+  audit: Audit;
 }
 
 /** One round of "real saving or luck?" on the front page. Percentages only: no dates, no readings. */
@@ -55,6 +88,7 @@ export function auditMethods(a: Pick<Analysis, "days" | "uses">): Audit {
   const zero = (): Tally => ({ tests: 0, plain: 0, checker: 0 });
   const total = zero();
   const byMetric = { avgW: zero(), minutes: zero(), kwh: zero() };
+  let skipped = 0;
   const around = (i: number, n: number | null): Use[] => {
     const days = new Set(n === null ? all : all.slice(i - n, i + n));
     return a.uses.filter((u) => days.has(u.day));
@@ -65,7 +99,10 @@ export function auditMethods(a: Pick<Analysis, "days" | "uses">): Audit {
       for (const w of WINDOWS)
         for (const metric of METRICS) {
           const r = verifyUses(uses, { actionAt: localTime(all[i], 8), windowId: w.id, metric, iterations: 4_000 });
-          if (r.overall === "waiting" || r.overall === "inconclusive") continue;
+          if (r.overall === "waiting" || r.overall === "inconclusive") {
+            skipped++;
+            continue;
+          }
           const side = (s: "before" | "after") => r.rows.filter((x) => x.side === s).map((x) => x.value);
           const plain = pctLess(side("before"), side("after")) >= PLAIN_CUT;
           for (const t of [total, byMetric[metric]]) {
@@ -76,43 +113,59 @@ export function auditMethods(a: Pick<Analysis, "days" | "uses">): Audit {
         }
     }
 
-  // Days with at least 80% of their readings only; a side needs most of its days.
   const kwh = new Map(a.days.filter((d) => d.windows.all.coverage >= 0.8).map((d) => [d.day, d.windows.all.applianceKwh]));
-  const daily = [
+  const cutPct = 20;
+  const f = 1 - cutPct / 100;
+  const cut = (u: Use, metric: UseMetric): Use =>
+    metric === "minutes" ? { ...u, minutes: u.minutes * f, kwh: u.kwh * f } : metric === "kwh" ? { ...u, kwh: u.kwh * f } : { ...u, avgW: u.avgW * f, kwh: u.kwh * f };
+  const says = (uses: Use[], at: number, metric: UseMetric) => verifyUses(uses, { actionAt: at, windowId: "all", metric, iterations: 4_000 }).overall === "verified";
+  const seenByMetric = { avgW: { comparisons: 0, plain: 0, checker: 0 }, minutes: { comparisons: 0, plain: 0, checker: 0 }, kwh: { comparisons: 0, plain: 0, checker: 0 } };
+
+  // Days with at least 80% of their readings only; a side needs most of its days.
+  const rows = [
     { days: 1, need: 1 },
     { days: 3, need: 2 },
     { days: 7, need: 5 },
-  ].map(({ days, need }) => {
-    const pcts: number[] = [];
-    let checker = 0;
+  ].map(({ days, need }): TotalsRow => {
+    const row: TotalsRow = { days, comparisons: 0, plainFalse: 0, checkerFalse: 0, biggestPct: 0, plainSeen: 0, checkerSeen: 0 };
     for (let i = days; i + days <= all.length; i++) {
       const pick = (from: number) => all.slice(from, from + days).filter((d) => kwh.has(d)).map((d) => kwh.get(d)!);
       const before = pick(i - days);
       const after = pick(i);
       if (before.length < need || after.length < need) continue;
-      pcts.push(pctLess(before, after));
+      const at = localTime(all[i], 8);
       const uses = around(i, days);
-      // One claim per comparison: energy per use is the closest per-use measure to a daily total.
-      if (verifyUses(uses, { actionAt: localTime(all[i], 8), windowId: "all", metric: "kwh", iterations: 4_000 }).overall === "verified") checker++;
+      const lowered = (metric: UseMetric) => uses.map((u) => (u.start >= at ? cut(u, metric) : u));
+      const pct = pctLess(before, after);
+      row.comparisons++;
+      row.biggestPct = Math.max(row.biggestPct, Math.round(pct));
+      if (pct >= PLAIN_CUT) row.plainFalse++;
+      if (says(uses, at, "avgW")) row.checkerFalse++;
+      if (pctLess(before, after.map((x) => x * f)) >= PLAIN_CUT) row.plainSeen++;
+      if (says(lowered("avgW"), at, "avgW")) row.checkerSeen++;
+      if (days === 7)
+        for (const metric of METRICS) {
+          const own = lowered(metric);
+          const val = (u: Use) => (metric === "avgW" ? u.avgW : metric === "minutes" ? u.minutes : u.kwh);
+          const t = seenByMetric[metric];
+          t.comparisons++;
+          if (pctLess(own.filter((u) => u.end <= at).map(val), own.filter((u) => u.start >= at).map(val)) >= PLAIN_CUT) t.plain++;
+          if (says(own, at, metric)) t.checker++;
+        }
     }
-    return { days, comparisons: pcts.length, plain: pcts.filter((p) => p >= PLAIN_CUT).length, checker, biggestPct: pcts.length ? Math.round(Math.max(...pcts)) : 0 };
+    return row;
   });
-
-  const cutPct = 20;
-  const f = 1 - cutPct / 100;
-  const realCut = { cutPct, comparisons: 0, plain: 0, checker: 0 };
-  for (let i = 7; i + 7 <= all.length; i++) {
-    const pick = (from: number) => all.slice(from, from + 7).filter((d) => kwh.has(d)).map((d) => kwh.get(d)!);
-    const before = pick(i - 7);
-    const after = pick(i).map((x) => x * f);
-    if (before.length < 5 || after.length < 5) continue;
-    const at = localTime(all[i], 8);
-    const uses = around(i, 7).map((u) => (u.start >= at ? { ...u, avgW: u.avgW * f, kwh: u.kwh * f } : u));
-    realCut.comparisons++;
-    if (pctLess(before, after) >= PLAIN_CUT) realCut.plain++;
-    if (verifyUses(uses, { actionAt: at, windowId: "all", metric: "avgW", iterations: 4_000 }).overall === "verified") realCut.checker++;
-  }
-  return { total, byMetric, daily, realCut };
+  const sum = (k: Exclude<keyof TotalsRow, "biggestPct" | "days">) => rows.reduce((s, r) => s + r[k], 0);
+  const allRows: TotalsRow = {
+    days: 0,
+    comparisons: sum("comparisons"),
+    plainFalse: sum("plainFalse"),
+    checkerFalse: sum("checkerFalse"),
+    biggestPct: Math.max(...rows.map((r) => r.biggestPct)),
+    plainSeen: sum("plainSeen"),
+    checkerSeen: sum("checkerSeen"),
+  };
+  return { totals: { cutPct, rows, all: allRows }, total, byMetric, skipped, seenByMetric };
 }
 
 /**

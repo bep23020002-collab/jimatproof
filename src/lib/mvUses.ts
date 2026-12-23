@@ -190,6 +190,19 @@ export function verifyUses(uses: Use[], plan: UsePlan): UseResult {
   };
 }
 
+/**
+ * Could a claimed cut be true? If it were, undoing it (dividing the later uses by 1 − cut) would make them look like
+ * normal uses again. The answer is how often luck alone would leave them this far above normal: a small number means
+ * the real cut, if there is one, is smaller than claimed. Whole days are shuffled, as in the luck check.
+ */
+export function claimP(r: UseResult, claimedPct: number, iterations = 20_000): number | null {
+  const val = (x: UseRow) => (r.weatherAdjusted ? (x.adjusted as number) : x.value);
+  const before = r.rows.filter((x) => x.side === "before").map((x) => ({ value: val(x), block: x.day }));
+  const after = r.rows.filter((x) => x.side === "after").map((x) => ({ value: val(x) / (1 - claimedPct / 100), block: x.day }));
+  if (before.length < 3 || after.length < 3) return null;
+  return round(blockPermutationTest(after, before, iterations).p, 4);
+}
+
 /** Average of a list, rounded; NaN-safe helper for the UI. */
 export function avg(v: number[]): number | null {
   return v.length ? round(mean(v), 2) : null;

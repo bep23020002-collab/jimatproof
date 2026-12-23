@@ -73,7 +73,6 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
         <p style={{ marginTop: 0 }}>
           Type what someone says about it. Gemini turns it into one of the checks below, code runs the check and decides the verdict, and Gemini explains it.
           Every number Gemini writes must come from the code&apos;s results, or its words are not shown.
-          {sample && " For the sample house, Gemini and these checks read the 4 published days in the file, so their daily totals differ from the 29-day pace above."}
         </p>
         <form
           className="ask"
@@ -119,12 +118,16 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
               {!r.verdict && r.answer.basedOn === "none" && <p className="muted">A meter can&apos;t test this.</p>}
               <p className="muted" style={{ margin: "4px 0" }}>
                 Next: {r.answer.nextStep}
-                {r.nextStepWas && <span className="muted"> (Written by code: Gemini named a number of days that no check had returned.)</span>}
+                {r.nextStepWas && <span className="muted"> (This tip is from code: Gemini's own used a number no test had returned.)</span>}
               </p>
             </>
           ) : (
             <p style={{ margin: "8px 0" }}>
-              {r.question ? "Without Gemini, typed claims can't be turned into a check, but the fixed checks on this page are code-only and still work." : "The fixed checks on this page are code-only and still work."}
+              {r.check
+                ? "Gemini picked the test, but its explanation used a number no test had returned, so it is not shown. The result below comes from code."
+                : r.question
+                  ? "This claim could not be turned into a test just now. The fixed checks on this page need no AI and still work."
+                  : "The fixed checks on this page need no AI and still work."}
             </p>
           )}
           {r.check && (

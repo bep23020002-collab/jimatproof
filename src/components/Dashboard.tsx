@@ -108,11 +108,7 @@ export default function Dashboard({ state }: { state: AppState }) {
       return {
         cls: "wait",
         tag: "Monitoring",
-        // Kinds of AI mistake code caught, not the number of guard-log entries (re-running a step adds entries).
-        big: `It caught its owner's mix-up${(() => {
-          const kinds = new Set((exp.guardLog ?? []).map((g) => (/provab/i.test(g.unknown) ? "proof" : "figure")));
-          return kinds.size === 0 ? "" : kinds.size === 1 ? " and an AI mistake" : ` and ${kinds.size === 2 ? "two" : kinds.size} kinds of AI mistake`;
-        })()} — and claims no saving it can't prove`,
+        big: "It contradicted its owner about when this runs, and the meter was right. Nothing was changed here, so it claims no saving.",
         sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
           state.earlier
             ? ` In ${state.earlier.checker.pretendChanges} pretend changes to its daytime power over ${state.earlier.days.total} days, the checker never claimed a saving.`
@@ -164,15 +160,15 @@ export default function Dashboard({ state }: { state: AppState }) {
           <>
             <div className="hero lead">
               <h1>
-                “You used {state.earlier.audit.daily.find((d) => d.days === 7)?.biggestPct}% less.” <em>But nothing had changed.</em>
+                “You used {state.earlier.audit.totals.rows.find((d) => d.days === 7)?.biggestPct}% less.” <em>But nothing had changed.</em>
               </h1>
               <p>
-                Most of us judge a saving by comparing before and after. The meter shows how often that fools us. JimatProof is an AI agent on a real power meter that tells a real
+                Most of us judge a saving by the total: this month against last. A real meter shows how often that fools us. JimatProof is an AI agent on a real power meter that tells a real
                 saving from luck.
               </p>
             </div>
             <SpotTheSaving rounds={state.earlier.rounds} audit={state.earlier.audit} totalDays={state.earlier.days.total} />
-            <MethodBars audit={state.earlier.audit} totalDays={state.earlier.days.total} />
+            <MethodBars audit={state.earlier.audit} totalDays={state.earlier.days.total} heldOut={state.heldOut} />
             <section className="block">
               <h2>Now check a claim someone made to you</h2>
               <div className="card">
@@ -193,8 +189,8 @@ export default function Dashboard({ state }: { state: AppState }) {
             <section className="block" style={{ marginBottom: 0 }}>
               <h2>The real house behind it</h2>
               <p style={{ margin: "0 0 4px", maxWidth: 760 }}>
-                A GridGuard meter (ESP32) logs the shared living-room air conditioner of a student rental house in Sibu, Sarawak, about every 10 seconds. The agent identified it, caught
-                its owner&apos;s mix-up, priced it, and proposes one change.
+                A GridGuard meter (ESP32) logs the shared living-room air conditioner of a student rental house in Sibu, Sarawak, about every 10 seconds. The agent worked out
+                what it is, contradicted what its owner said about it, priced it, and proposes one change.
               </p>
             </section>
           </>
@@ -236,9 +232,12 @@ export default function Dashboard({ state }: { state: AppState }) {
         </div>
         {error && <p className="err">{error}</p>}
 
-        <section className="block">
-          <h2>The agent</h2>
-          <div className="steps">
+        <details className="audit">
+          <summary>
+            See the agent at work on this house: identify, price, propose, check
+            <small>Six steps, with every Gemini answer, tool call and correction.</small>
+          </summary>
+          <div className="steps" style={{ marginTop: 12 }}>
             {/* 1. Identify */}
             <Step n={1} done={Boolean(exp.identify)} title="Identify the appliance from its power signature">
               {exp.identify ? (
@@ -693,7 +692,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
               )}
             </Step>
           </div>
-        </section>
+        </details>
 
         {state.writable && <Household state={state} busy={busy} onSave={(b) => post("/api/experiment", { op: "household", ...b }, "household")} />}
 

@@ -3,8 +3,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import type { Audit, Round } from "./audit";
-import type { Verdict } from "./claims";
+import type { Audit, HeldOut, Round } from "./audit";
+import type { ChangeFacts, ClaimInput, ClaimResult, Verdict } from "./claims";
 import { MIN_DROP_PCT } from "./mvUses";
 
 export interface PowerPoint {
@@ -34,6 +34,10 @@ export interface EarlierSummary {
     catches28Pct?: number | null;
   }[];
   claims: { id: string; claim: string; verdict: Verdict; evidence: string }[];
+  /** Summary of all of the meter's days, for judging the sample house on them. No uses, no days, no readings. */
+  record: { signature: ClaimInput["signature"]; pace: ClaimInput["pace"]; hourly: ClaimInput["hourly"]; hotter: ClaimResult; uses: number; days: number };
+  /** "A change at this hour" judged on all of the meter's days, for each hour of the published days. */
+  changes: ChangeFacts[];
   /** Plain before/after comparison against JimatProof on the same readings, with nothing changed. */
   audit: Audit;
   /** Rounds of the front-page game (undated percentages). */
@@ -48,6 +52,12 @@ export interface EarlierSummary {
     weekCutPct: number | null;
     simulation: { cutPct: number; verdict: string; changePct: number | null; p: number | null } | null;
   };
+}
+
+/** The finished rules on readings never used to set them (scripts/held-out.ts). */
+export function loadHeldOut(): HeldOut | null {
+  const file = path.join(process.cwd(), "data", "held-out-summary.json");
+  return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as HeldOut) : null;
 }
 
 export function loadEarlier(): EarlierSummary | null {

@@ -3,7 +3,8 @@
 // come from code; Gemini only picks the check, fills in its parameters and writes the words, and
 // its words must pass the number guard.
 
-import { type ClaimInput, type ClaimResult, type ShareKind, type Verdict, claimChange, claimHotter, claimInverter, claimNightOnly, claimTimeShare } from "../claims";
+import { type ChangeFacts, type ClaimInput, type ClaimResult, type ShareKind, type Verdict, claimChange, fromTable, judgeChange, claimHotter, claimInverter, claimNightOnly, claimTimeShare } from "../claims";
+import { type EarlierSummary, proofFor } from "../earlier";
 import { powerCurve } from "../validate";
 import { type FunctionDeclaration, type ToolCallTrace, geminiConfigured, runAgent } from "./gemini";
 import { allowedNumbers, checkObject } from "./guard";
@@ -65,7 +66,15 @@ Rules:
 
 const hourArg = { type: "integer", description: "Local hour 0–23 (UTC+8)" };
 
-function tools(a: ClaimInput): { decl: FunctionDeclaration; run: (args: Record<string, unknown>) => unknown }[] {
+/** What the sample house is judged on beyond its published days: results from all of them, never the readings. */
+export interface LongRecord {
+  changes: ChangeFacts[];
+  provable: EarlierSummary["provable"];
+  record: EarlierSummary["record"];
+  days: EarlierSummary["days"];
+}
+
+function tools(a: ClaimInput, long?: LongRecord): { decl: FunctionDeclaration; run: (args: Record<string, unknown>) => unknown }[] {
   const hour = (v: unknown) => {
     const h = Math.round(Number(v));
     if (!Number.isFinite(h) || h < 0 || h > 24) throw new Error("hour must be 0–24");
@@ -87,17 +96,20 @@ function tools(a: ClaimInput): { decl: FunctionDeclaration; run: (args: Record<s
     },
     { decl: { name: "check_night_only", description: "The fixed check for 'it only runs at night' (23:00–08:00)." }, run: () => claimNightOnly(a) },
     { decl: { name: "check_inverter", description: "Whether the power pattern looks like an inverter (varying power) or a fixed-speed unit (narrow band, full stops)." }, run: () => claimInverter(a) },
-    { decl: { name: "check_hotter", description: "Whether each use runs longer when it is hotter outside (needs outdoor temperature)." }, run: () => claimHotter(a) },
+    { decl: { name: "check_hotter", description: "Whether each use runs longer when it is hotter outside (needs outdoor temperature)." }, run: () => long?.record.hotter ?? claimHotter(a) },
     {
       decl: {
         name: "check_change",
-        description: "Whether a change made at a given local time cut the appliance's average power per use, comparing uses after it with uses before it.",
-        parameters: { type: "object", properties: { at: { type: "string", description: "Local time of the change, YYYY-MM-DD HH:MM (UTC+8)" } }, required: ["at"] },
+        description: "Whether a change made at a given local time cut the appliance's average power per use, comparing uses after it with uses before it. If the claim names a size (\"cut its power by 30%\"), pass it as claimedPct: the check then also tests whether a cut that big could be true.",
+        parameters: { type: "object", properties: { at: { type: "string", description: "Local time of the change, YYYY-MM-DD HH:MM (UTC+8)" }, claimedPct: { type: "integer", description: "The size the claim names, percent, 10–90. Leave out if it names none." } }, required: ["at"] },
       },
       run: (x) => {
         const t = Date.parse(`${String(x.at).trim().replace(" ", "T")}:00+08:00`);
         if (!Number.isFinite(t)) throw new Error("at must be YYYY-MM-DD HH:MM");
-        return claimChange(a, t);
+        const claimed = Math.round(Number(x.claimedPct));
+        const size = Number.isFinite(claimed) && claimed >= 10 && claimed <= 90 ? claimed : null;
+        const ready = fromTable(long?.changes, t);
+        return ready ? judgeChange(ready, "avgW", size) : claimChange(a, t, "avgW", "all", size);
       },
     },
     {
@@ -108,6 +120,11 @@ function tools(a: ClaimInput): { decl: FunctionDeclaration; run: (args: Record<s
       },
       run: (x) => {
         const cut = Math.min(50, Math.max(5, Math.round(Number(x.cutPct) || 20)));
+        if (long) {
+          const p = proofFor(long.provable, "all", "avgW", cut);
+          if (!p) return { error: "Not tested for this size." };
+          return { cutPct: cut, realDays: long.days.total, daysNeeded: p.daysNeeded, points: p.caught.map((q) => ({ days: q.days, catchesPct: q.pct })), inWords: p.inWords };
+        }
         const p = powerCurve(a.uses, "all", "avgW", cut, [7, 14, 21], 40);
         if (!p) return { error: "Too few uses to rebuild weeks." };
         return {
@@ -122,12 +139,14 @@ function tools(a: ClaimInput): { decl: FunctionDeclaration; run: (args: Record<s
 }
 
 /** What Gemini sees besides the tools: small, and every number in it computed by code. */
-export function tryFacts(a: ClaimInput) {
+export function tryFacts(a: ClaimInput, long?: LongRecord) {
   const s = a.signature;
   const days = new Set(a.uses.map((u) => u.day));
   const temps = a.uses.filter((u) => u.tempC !== null).length;
   return {
-    readingsSummary: {
+    readingsSummary: long
+      ? { uses: long.record.uses, days: long.days.total, firstDay: long.days.first, lastDay: long.days.last, usesWithOutdoorTemperature: long.record.uses }
+      : {
       uses: a.uses.length,
       days: days.size,
       firstDay: [...days].sort()[0] ?? null,
@@ -165,6 +184,7 @@ function codeResultFor(trace: ToolCallTrace[], basedOn: TryAnswer["basedOn"]): C
 }
 
 /** Says how to find out the length of a fair test, when the AI made one up. */
+export const ASK_PROOF = "Ask for proof: a week of meter readings before and a week after, on the same appliance.";
 export const ASK_DAYS = 'Keep logging. To see how long a fair test takes on this meter, ask "How many days would I need to prove a 20% cut?"';
 
 /**
@@ -184,34 +204,39 @@ export function unbackedDays(nextStep: string, trace: ToolCallTrace[]): boolean 
   return said.some((d) => !known.has(d));
 }
 
-export async function runTryAgent(a: ClaimInput, question: string | null): Promise<TryResult> {
+export async function runTryAgent(a: ClaimInput, question: string | null, long?: LongRecord): Promise<TryResult> {
   const at = new Date().toISOString();
   const q = question?.trim() || null;
   if (!geminiConfigured()) return { source: "code-only", question: q, answer: null, verdict: null, check: null, reason: "No Gemini API key on this server.", at };
-  const facts = tryFacts(a);
+  const facts = tryFacts(a, long);
   const prompt = q
     ? `Meter summary (computed by code): ${JSON.stringify(facts)}
 Someone says about this appliance: "${q.slice(0, 300)}"
 1. Leave "appliance" as an empty string: this answer is only about the claim.
 2. Restate the claim as something the meter can test, run the one check that tests it (fill in hours, kind, time or cut size from the claim), and set basedOn to that check.
-3. Explain the check's verdict in 2–3 plain sentences with its numbers. Then one next step: what data or test would settle it, or a practical tip.`
+3. Explain the check's verdict in 2–3 plain sentences with its numbers. Then one next step: if the verdict is not proven, what would settle it; if it is true or false, one practical tip that follows from it (never "log more days").`
     : `Meter summary (computed by code): ${JSON.stringify(facts)}
 No claim was typed. Read this meter for a non-engineer:
 1. Say in a few words what appliance this most likely is, from its power and pattern.
 2. Run check_inverter and check_time_share for the window with the most energy (kind "mostly"), and set basedOn to check_time_share; claimTested is that window claim.
 3. Explain what the meter shows in 2–3 plain sentences with the checks' numbers, and one next step.`;
   try {
-    const { answer, trace, model } = await runAgent<TryAnswer>({ system: SYSTEM, prompt, tools: tools(a), schema: SCHEMA, maxToolCalls: 4 });
+    const { answer, trace, model } = await runAgent<TryAnswer>({ system: SYSTEM, prompt, tools: tools(a, long), schema: SCHEMA, maxToolCalls: 4 });
     const g = checkObject(answer, allowedNumbers({ facts, trace, question: q }));
     const check = codeResultFor(trace, answer.basedOn);
-    if (!g.ok)
+    const { nextStep, ...rest } = answer;
+    const known = allowedNumbers({ facts, trace, question: q });
+    const safeStep = check?.id === "change" && check.verdict === "false" ? ASK_PROOF : ASK_DAYS;
+    if (!g.ok && checkObject(rest, known).ok && check) answer.nextStep = safeStep; // only the suggestion had a made-up number
+    else if (!g.ok)
       return { source: "code-only", question: q, answer: null, verdict: check?.verdict ?? null, check, model, trace, rejected: answer, reason: `Number guard rejected figures not in the code's results: ${g.unknown.join(", ")}`, at };
     const mismatch = kindMismatch(q, trace, answer.basedOn);
     if (mismatch) return { source: "code-only", question: q, answer: null, verdict: null, check: null, model, trace, rejected: answer, reason: mismatch, at };
     if (answer.basedOn !== "none" && answer.basedOn !== "days_to_prove" && !check)
       return { source: "code-only", question: q, answer: null, verdict: null, check: null, model, trace, rejected: answer, reason: `Gemini cited ${answer.basedOn} without running it, so its answer was not used.`, at };
+    if (answer.nextStep === safeStep && nextStep !== safeStep) return { source: "gemini", question: q, answer, nextStepWas: nextStep, verdict: check?.verdict ?? null, check, model, trace, at };
     if (unbackedDays(answer.nextStep, trace))
-      return { source: "gemini", question: q, answer: { ...answer, nextStep: ASK_DAYS }, nextStepWas: answer.nextStep, verdict: check?.verdict ?? null, check, model, trace, at };
+      return { source: "gemini", question: q, answer: { ...answer, nextStep: safeStep }, nextStepWas: answer.nextStep, verdict: check?.verdict ?? null, check, model, trace, at };
     return { source: "gemini", question: q, answer, verdict: check?.verdict ?? null, check, model, trace, at };
   } catch (e) {
     return { source: "code-only", question: q, answer: null, verdict: null, check: null, reason: `Gemini call failed: ${e instanceof Error ? e.message : String(e)}`, at };

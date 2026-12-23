@@ -1,17 +1,21 @@
 # JimatProof: real saving, or luck?
 
-**For 29 days nobody changed anything on this air conditioner. A plain before/after comparison still "found" a saving of 10% or more in 298 of 999 tests (30%). JimatProof did in 31 (3%).**
+**For 29 days the owner changed nothing on this air conditioner. Compare any date before and after, and the total still "saved" 10% or more in 23 of 61 comparisons. JimatProof: 0.**
 
 *Jimat* means "save" in Malay. JimatProof is an AI agent on a real ESP32 power meter that tells a real energy saving from luck. Type what someone told you ("this plug cut its power by 30%"), Gemini picks the right test, code runs it on the meter's readings, and the meter decides.
 
 The meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) is on the shared living-room air conditioner of a student rental house in Sibu, Sarawak.
 
-| On the same real readings | Plain before/after | JimatProof |
+| | Total electricity | JimatProof |
 |---|---|---|
-| False savings when nothing was changed (999 pretend changes) | 298 (30%) | 31 (3%) |
-| Real 20% cuts in power caught (16 week-against-week comparisons, cut put in by code) | 13 | 16 |
+| **29 days (24 Nov to 22 Dec), nothing changed:** false savings | 23 of 61 | **0 of 61** |
+| Real 20% cut in power put in by code, week against week: seen | 13 of 16 | **16 of 16** |
+| **Exam: 18 days in September the rules had never seen:** false savings | 11 of 33 | **0 of 33** |
+| Real 20% cut, week against week: seen | 4 of 5 | **5 of 5** |
 
-Where JimatProof was still fooled: 1 time in 333 on power, 12 on running time, 18 on energy per use. Tests that share days are not independent, so these are shares seen on one meter, not a general error rate. The code is [`src/lib/audit.ts`](src/lib/audit.ts); the definitions are in its header.
+The rules were tuned on the first record, so they were committed first and the September readings were run after that, once; the times are in the experiment log ([`scripts/held-out.ts`](scripts/held-out.ts)). No change to the appliance is on record for that month, but nobody was watching for one either.
+
+**Most of the gain is where it looks.** People change how long they run things; a better machine changes how much power it draws. JimatProof compares the power in each use, not the total. On the same measure, plain averages are already good for power (9 false savings in 333 tests, JimatProof 1) and poor for running time (140 and 12) and energy per use (149 and 18). There the luck check has a price: it sees only 2 and 3 of 16 real 20% cuts, so JimatProof cannot prove a timer yet. 177 combinations had fewer than 3 uses on a side and were left out for both. Comparisons that share days are not independent, so these are results from one meter, not a general error rate. Code and definitions: [`src/lib/audit.ts`](src/lib/audit.ts).
 
 ![How JimatProof works: GridGuard meter → Google Drive → code and Gemini → verdict](public/architecture.svg)
 

@@ -1,5 +1,140 @@
 [
   {
+    "key": "c406db97339d3f06f0f8970a",
+    "question": "How many days would I need to prove a 20% cut?",
+    "result": {
+      "source": "gemini",
+      "question": "How many days would I need to prove a 20% cut?",
+      "answer": {
+        "appliance": "",
+        "claimTested": "How many days would I need to prove a 20% cut?",
+        "basedOn": "days_to_prove",
+        "explanation": "A 20% cut needs 7 days of normal use, because this duration was able to catch the cut successfully in tests.",
+        "nextStep": "Log 7 days of data to test the 20% cut."
+      },
+      "verdict": null,
+      "check": null,
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "days_to_prove",
+          "args": {
+            "cutPct": 20
+          },
+          "result": {
+            "cutPct": 20,
+            "realDays": 29,
+            "daysNeeded": 7,
+            "points": [
+              {
+                "days": 7,
+                "catchesPct": 85
+              },
+              {
+                "days": 14,
+                "catchesPct": 100
+              },
+              {
+                "days": 21,
+                "catchesPct": 100
+              },
+              {
+                "days": 28,
+                "catchesPct": 100
+              }
+            ],
+            "inWords": "A 20% cut was caught 85%, 100%, 100%, 100% of the time with 7, 14, 21, 28 days of normal use (80% needed), so 7 days are needed."
+          }
+        }
+      ],
+      "at": "2026-12-23T06:41:57.394Z"
+    }
+  },
+  {
+    "key": "597180e5fed742bdedacca43",
+    "question": "Nobody runs it during office hours, 9 to 5.",
+    "result": {
+      "source": "gemini",
+      "question": "Nobody runs it during office hours, 9 to 5.",
+      "answer": {
+        "appliance": "",
+        "claimTested": "Nobody runs it during office hours, 9 to 5.",
+        "basedOn": "check_time_share",
+        "explanation": "The check tested whether the appliance never runs between 09:00 and 17:00. The verdict is false because 27% of its energy falls during those hours, which is about 0.98 of its 3.57 kWh a day over 29 days.",
+        "nextStep": "Check who uses the appliance during the day or inspect its timer settings if daytime use is unintentional."
+      },
+      "verdict": "false",
+      "check": {
+        "id": "share-never-9-17",
+        "claim": "It never runs between 09:00 and 17:00.",
+        "verdict": "false",
+        "evidence": "In these 29 days of readings, 27% of its energy falls between 09:00 and 17:00: about 0.98 of its 3.57 kWh a day.",
+        "rule": "True if at most 2% of the energy falls in the window; false if more than 10%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_time_share",
+          "args": {
+            "fromHour": 9,
+            "toHour": 17,
+            "kind": "never"
+          },
+          "result": {
+            "id": "share-never-9-17",
+            "claim": "It never runs between 09:00 and 17:00.",
+            "verdict": "false",
+            "evidence": "In these 29 days of readings, 27% of its energy falls between 09:00 and 17:00: about 0.98 of its 3.57 kWh a day.",
+            "rule": "True if at most 2% of the energy falls in the window; false if more than 10%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+          }
+        }
+      ],
+      "at": "2026-12-23T06:41:53.904Z"
+    }
+  },
+  {
+    "key": "eec0d81f3cb11d72eb037733",
+    "question": "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
+    "result": {
+      "source": "gemini",
+      "question": "The seller says the plug-in energy saver I fitted on 21 Dec at 8 am cut its power by 30%.",
+      "answer": {
+        "appliance": "",
+        "claimTested": "The plug-in energy saver fitted on 21 Dec at 8 am cut its power by 30%.",
+        "basedOn": "check_change",
+        "explanation": "The meter check found that the average power while running only dropped by 3.7% after the device was fitted, which is far short of the claimed 30% reduction. Furthermore, random chance alone could easily produce a shift this small 15% of the time, meaning the data shows no real effect from the plug-in device.",
+        "nextStep": "Keep logging. To see how long a fair test takes on this meter, ask \"How many days would I need to prove a 20% cut?\""
+      },
+      "nextStepWas": "To test whether a device can truly cut power by 30%, compare 49 days of energy use with the device plugged in against 49 days without it.",
+      "verdict": "false",
+      "check": {
+        "id": "change",
+        "claim": "The change made at 2026-12-21 08:00 cut its average power while in use by 30%.",
+        "verdict": "false",
+        "evidence": "5 uses after vs 105 before: -3.7%, with outdoor temperature counted; luck alone looks this good 15% of the time. If it had really cut 30%, luck would hide it less than 1% of the time.",
+        "rule": "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days. False if a cut of the claimed size would have shown, and luck would hide it less than 5% of the time."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_change",
+          "args": {
+            "at": "2026-12-21 08:00",
+            "claimedPct": 30
+          },
+          "result": {
+            "id": "change",
+            "claim": "The change made at 2026-12-21 08:00 cut its average power while in use by 30%.",
+            "verdict": "false",
+            "evidence": "5 uses after vs 105 before: -3.7%, with outdoor temperature counted; luck alone looks this good 15% of the time. If it had really cut 30%, luck would hide it less than 1% of the time.",
+            "rule": "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days. False if a cut of the claimed size would have shown, and luck would hide it less than 5% of the time."
+          }
+        }
+      ],
+      "at": "2026-12-23T06:41:04.261Z"
+    }
+  },
+  {
     "key": "312c183316357589fb73cb19",
     "question": "It's mostly used in the evening.",
     "result": {

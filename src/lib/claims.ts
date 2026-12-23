@@ -3,7 +3,7 @@
 // says true, false or "not proven". Pure functions — they run in the browser too.
 
 import { type DayStats, WINDOWS, dayStats, uniqueDays } from "./days";
-import { type Use, type UseMetric, toUses, verifyUses } from "./mvUses";
+import { MIN_DROP_PCT, USE_METRIC, type Use, type UseMetric, type UseOverall, claimP, toUses, verifyUses } from "./mvUses";
 import { type Reading, energy, localHour, localTime, mean, round } from "./readings";
 import { type Signature, detectRuns, groupSessions, signature, standbyW } from "./sessions";
 import { linearFit, rng } from "./stats";
@@ -149,26 +149,90 @@ export function claimHotter(a: ClaimInput): ClaimResult {
   };
 }
 
-/** "A change made at <time> cut its energy use" — the same check as the main page. */
-export function claimChange(a: ClaimInput, actionAt: number, metric: UseMetric = "avgW", windowId = "all"): ClaimResult {
-  const r = verifyUses(a.uses, { actionAt, windowId, metric });
-  const verdict: Verdict =
-    r.overall === "verified" ? "true" : r.overall === "likely" ? "likely" : r.overall === "not_verified" ? (r.changePct !== null && r.changePct >= 0 ? "false" : "not_proven") : "not_proven";
-  const when = new Date(actionAt + 8 * 3_600_000).toISOString().slice(0, 16).replace("T", " ");
+/** Claimed cuts a change is tested against, percent. */
+export const CLAIM_SIZES = [10, 15, 20, 25, 30, 35, 40, 45, 50];
+
+/** Everything needed to judge a claim about a change, with no uses or readings in it. */
+export interface ChangeFacts {
+  /** Local "YYYY-MM-DD HH:MM". */
+  at: string;
+  usesBefore: number;
+  usesAfter: number;
+  daysBefore: number;
+  daysAfter: number;
+  overall: UseOverall;
+  changePct: number | null;
+  /** Luck check for "it went down". */
+  p: number | null;
+  weatherAdjusted: boolean;
+  /** For each size in CLAIM_SIZES: how often luck alone would hide a cut that big. Small = the claim does not hold. */
+  claimP: (number | null)[];
+  notes: string[];
+}
+
+export function changeFacts(uses: Use[], actionAt: number, metric: UseMetric = "avgW", windowId = "all"): ChangeFacts {
+  const r = verifyUses(uses, { actionAt, windowId, metric });
+  const side = (s: "before" | "after") => r.rows.filter((x) => x.side === s);
+  return {
+    at: new Date(actionAt + 8 * 3_600_000).toISOString().slice(0, 16).replace("T", " "),
+    usesBefore: side("before").length,
+    usesAfter: side("after").length,
+    daysBefore: new Set(side("before").map((x) => x.day)).size,
+    daysAfter: new Set(side("after").map((x) => x.day)).size,
+    overall: r.overall,
+    changePct: r.changePct,
+    p: r.test?.p ?? null,
+    weatherAdjusted: r.weatherAdjusted,
+    claimP: CLAIM_SIZES.map((c) => (r.changePct === null ? null : claimP(r, c, 4_000))),
+    notes: r.changePct === null ? r.notes : [],
+  };
+}
+
+const often = (p: number) => (p < 0.01 ? "less than 1% of the time" : `${Math.round(p * 100)}% of the time`);
+
+/**
+ * Verdict on "a change at <time> cut its power", and, when the claim names a size, on that size.
+ * A claim of 32% is tested as 30%: if even the smaller cut does not hold, the larger one cannot.
+ */
+export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedPct: number | null = null): ClaimResult {
+  const label = USE_METRIC[metric].label;
+  const size = claimedPct === null ? null : ([...CLAIM_SIZES].reverse().find((c) => c <= claimedPct) ?? null);
+  const pSize = size === null ? null : f.claimP[CLAIM_SIZES.indexOf(size)];
+  const refuted = pSize !== null && pSize < 0.05;
+  const proven = f.overall === "verified";
+  const verdict: Verdict = refuted ? "false" : proven ? "true" : f.overall === "likely" ? "likely" : "not_proven";
+  const seen =
+    f.changePct === null
+      ? f.notes.join(" ")
+      : `${f.usesAfter} uses after vs ${f.usesBefore} before: ${f.changePct > 0 ? "+" : ""}${f.changePct}%${f.weatherAdjusted ? ", with outdoor temperature counted" : ""}${
+          f.changePct < 0 && f.p !== null ? `; luck alone looks this good ${often(f.p)}` : ""
+        }.`;
+  const sizeText =
+    size === null || pSize === null
+      ? ""
+      : refuted
+        ? ` If it had really cut ${claimedPct}%, luck would hide it ${often(pSize)}.`
+        : ` A ${claimedPct}% cut cannot be ruled out with this much data.`;
   return {
     id: "change",
-    claim: `The change made at ${when} cut its ${r.plan.metricLabel}.`,
+    claim: claimedPct === null ? `The change made at ${f.at} cut its ${label}.` : `The change made at ${f.at} cut its ${label} by ${claimedPct}%.`,
     verdict,
-    evidence:
-      r.changePct === null
-        ? r.notes.join(" ")
-        : `${r.rows.filter((x) => x.side === "after").length} uses after vs ${r.rows.filter((x) => x.side === "before").length} before: ${
-            r.changePct >= 0
-              ? `${r.changePct > 0 ? "+" : ""}${r.changePct}%, so it did not go down`
-              : `${r.changePct}%${r.test ? `; luck alone looks this good ${Math.round(r.test.p * 100)}% of the time` : ""}`
-          }${r.weatherAdjusted ? " (adjusted for outdoor temperature)" : ""}.`,
-    rule: "True only if uses after the change are at least 10% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days.",
+    evidence: seen + sizeText,
+    rule: `True only if uses after the change are at least ${MIN_DROP_PCT}% lower, luck alone (whole days shuffled) explains it less than 5% of the time, and they come from at least 2 days.${
+      size === null ? "" : " False if a cut of the claimed size would have shown, and luck would hide it less than 5% of the time."
+    }`,
   };
+}
+
+/** The judgement for the hour closest to `actionAt` in a ready-made table (the sample house: all 29 days), or null. */
+export function fromTable(table: ChangeFacts[] | undefined, actionAt: number): ChangeFacts | null {
+  const best = (table ?? []).map((f) => ({ f, gap: Math.abs(Date.parse(`${f.at.replace(" ", "T")}:00+08:00`) - actionAt) })).sort((x, y) => x.gap - y.gap)[0];
+  return best && best.gap <= 30 * 60_000 ? best.f : null;
+}
+
+/** "A change made at <time> cut its energy use" — the same check as the main page. */
+export function claimChange(a: ClaimInput, actionAt: number, metric: UseMetric = "avgW", windowId = "all", claimedPct: number | null = null): ClaimResult {
+  return judgeChange(changeFacts(a.uses, actionAt, metric, windowId), metric, claimedPct);
 }
 
 export type ShareKind = "only" | "mostly" | "never" | "some";

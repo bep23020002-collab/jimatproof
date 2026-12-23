@@ -40,19 +40,45 @@ export function addDays(date: string, n: number): string {
  * `timestamp,active_power` format). Rows without a valid time or power are skipped.
  * The result is sorted by time and de-duplicated.
  */
+/**
+ * Find the time and power columns by name, whatever a meter calls them: "timestamp", "Time", "Date time";
+ * "active_power", "Power (W)", "apower", "watts", "kW". A power-factor or price column is never taken for power.
+ */
+export function findColumns(header: string[]): { ti: number; wi: number; scale: number } {
+  const h = header.map((x) => x.replace(/^\uFEFF/, "").trim().toLowerCase());
+  const plain = h.map((x) => x.replace(/[^a-z0-9]/g, ""));
+  const pick = (tests: ((x: string) => boolean)[]) => {
+    for (const t of tests) {
+      const i = plain.findIndex(t);
+      if (i >= 0) return i;
+    }
+    return -1;
+  };
+  const ti = pick([(x) => x === "timestamp", (x) => x === "time" || x === "datetime" || x === "t", (x) => /^(local|start|unix|epoch)?(date)?time/.test(x), (x) => x.includes("timestamp") || x === "date"]);
+  const bad = (x: string) => /factor|reactive|apparent|price|cost|energy|kwh|wh$/.test(x);
+  const wi = pick([
+    (x) => x === "activepower" || x === "watts" || x === "w" || x === "powerw",
+    (x) => !bad(x) && /^(apower|power|watt|activepower|realpower|load|consumptionw|pw)/.test(x),
+    (x) => !bad(x) && /power|watt/.test(x),
+    (x) => x === "kw",
+  ]);
+  if (ti < 0 || wi < 0) throw new Error('The CSV needs a time column (such as "timestamp") and a power column in watts (such as "active_power" or "Power (W)").');
+  return { ti, wi, scale: /kw(?!h)/.test(plain[wi]) ? 1000 : 1 };
+}
+
 export function parseReadingsCsv(text: string): Reading[] {
   const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
   if (lines.length === 0) return [];
-  const header = splitCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
-  const ti = header.findIndex((h) => h === "timestamp" || h === "time" || h === "t");
-  const wi = header.findIndex((h) => h === "active_power" || h === "watts" || h === "w" || h === "power_w");
-  if (ti < 0 || wi < 0) throw new Error("CSV needs a timestamp column and an active_power (watts) column");
+  const sep = lines[0].includes(",") ? "," : lines[0].includes(";") ? ";" : ",";
+  const split = (l: string) => (sep === "," ? splitCsvLine(l) : l.split(";").map((c) => c.replace(/^"|"$/g, "")));
+  const { ti, wi, scale } = findColumns(split(lines[0]));
   const out: Reading[] = [];
   for (let i = 1; i < lines.length; i++) {
-    const cells = splitCsvLine(lines[i]);
+    const cells = split(lines[i]);
     const rawT = (cells[ti] ?? "").trim();
-    const t = /^\d{12,14}$/.test(rawT) ? Number(rawT) : Date.parse(rawT);
-    const w = Number((cells[wi] ?? "").trim());
+    const t = /^\d{12,14}$/.test(rawT) ? Number(rawT) : /^\d{10}(\.\d+)?$/.test(rawT) ? Number(rawT) * 1000 : Date.parse(rawT);
+    const rawW = (cells[wi] ?? "").trim().replace(/\s*k?w$/i, "");
+    const w = rawW === "" ? NaN : Number(sep === ";" ? rawW.replace(",", ".") : rawW) * scale;
     if (!Number.isFinite(t) || !Number.isFinite(w) || w < 0) continue;
     out.push({ t, w });
   }

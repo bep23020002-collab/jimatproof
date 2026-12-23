@@ -11,7 +11,8 @@ import { type Experiment, actionDays, canWrite, loadExperiment } from "./experim
 import { type MvResult, verify } from "./mv";
 import { detectRuns } from "./sessions";
 import { type SpecCheck, checkSpec } from "./spec";
-import { type EarlierSummary, loadEarlier, proofFor } from "./earlier";
+import type { HeldOut } from "./audit";
+import { type EarlierSummary, loadEarlier, loadHeldOut, proofFor } from "./earlier";
 import { type PowerCurve, type Validation, powerCurve, validate } from "./validate";
 
 import { type DaySeries, series } from "./series";
@@ -49,6 +50,8 @@ export interface AppState {
   } | null;
   /** Aggregate results on all of this meter's readings, earlier private days included (no readings). */
   earlier: EarlierSummary | null;
+  /** The finished rules on readings never used to set them. */
+  heldOut: HeldOut | null;
   actionDay: string | null;
   transitionDay: string | null;
   files: { day: string; readings: number; published: boolean }[];
@@ -112,6 +115,7 @@ export function getState(): AppState {
       experiment.plan?.output.metric ?? "avgW",
     ),
     earlier,
+    heldOut: loadHeldOut(),
     planCheck: (() => {
       const p = experiment.plan?.output;
       if (!p) return null;

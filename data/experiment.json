@@ -284,6 +284,18 @@
     {
       "at": "2026-12-23T06:12:00.317Z",
       "text": "Agent proposed: Set the living room air conditioner to 24 °C instead of 23 °C during daytime hours (08:00–18:00). (gemini)."
+    },
+    {
+      "at": "2026-12-23T06:36:03.000Z",
+      "text": "Rules fixed (working-copy commit 205ee56, 23 Dec 14:36:03 MYT), before any held-out reading was run. The headline now compares total electricity with the power in each use on the same days; the earlier 999-test figure pooled three measures and is shown measure by measure."
+    },
+    {
+      "at": "2026-12-23T06:36:03.000Z",
+      "text": "The example of a seller's 30% claim was answered wrongly for a few hours: \"False, power went up 8.1%\", from two days against two with no weather counted. On all 29 days with the weather counted it fell 3.7%, which luck alone does 15% of the time. The claim is still false, because a real 30% cut is now tested for directly and ruled out."
+    },
+    {
+      "at": "2026-12-23T06:36:45.000Z",
+      "text": "Held-out run, once: 18 September days from the same meter that had never been used to set a rule. With no change on record, the total \"saved\" 10% or more in 11 of 33 comparisons and JimatProof in 0. Real 20% cuts, week against week: 4 and 5 of 5. The readings stay private."
     }
   ],
   "identify": {

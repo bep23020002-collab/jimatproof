@@ -8,11 +8,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { auditMethods, gameRounds } from "../src/lib/audit";
-import { analyse, checkAll } from "../src/lib/claims";
+import { analyse, changeFacts, checkAll, claimHotter } from "../src/lib/claims";
 import { WINDOWS } from "../src/lib/days";
 import { inWindow } from "../src/lib/mvUses";
 import { loadMeterData, loadWeather } from "../src/lib/data";
-import { mean, round } from "../src/lib/readings";
+import { localTime, mean, round } from "../src/lib/readings";
 import { median } from "../src/lib/stats";
 import { powerCurve, validate } from "../src/lib/validate";
 import type { EarlierSummary } from "../src/lib/earlier";
@@ -73,6 +73,13 @@ const out = {
   useMedians,
   provable,
   claims,
+  record: { signature: a.signature, pace: a.pace, hourly: a.hourly, hotter: claimHotter(a), uses: a.uses.length, days: new Set(a.uses.map((u) => u.day)).size },
+  // Only for hours of the published days: the uses before a change on an earlier day would give that day away.
+  changes: files
+    .filter((f) => f.published)
+    .flatMap((f) => Array.from({ length: 24 }, (_, h) => localTime(f.day, 8 + h)))
+    .filter((t) => t < readings.at(-1)!.t)
+    .map((t) => changeFacts(a.uses, t)),
   audit: auditMethods(a),
   rounds: gameRounds(a),
   checker: {

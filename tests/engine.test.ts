@@ -166,3 +166,20 @@ describe("actionDays", () => {
     expect(actionDays("2026-12-23T20:00:00+08:00", "day")).toEqual({ actionDay: "2026-12-24", transitionDay: null });
   });
 });
+
+import { findColumns, parseReadingsCsv as parseAny } from "@/lib/readings";
+
+describe("CSV files from other meters", () => {
+  const rows = (head: string, sep = ",") => `${head}\n2026-12-20T08:00:00+08:00${sep}120${sep}0.9\n2026-12-20T08:01:00+08:00${sep}130${sep}0.9`;
+  it.each(["timestamp,active_power,pf", "Time,Power (W),PF", "time,power,factor", "timestamp,apower,pf", "Date Time,Watts,PF", "\uFEFFtimestamp,power_w,x"])("reads %s", (head) => {
+    expect(parseAny(rows(head)).map((r) => r.w)).toEqual([120, 130]);
+  });
+  it("reads kW, semicolons and unix seconds", () => {
+    expect(parseAny("time,Power (kW)\n1766188800,0.12\n1766188860,0.13").map((r) => Math.round(r.w))).toEqual([120, 130]);
+    expect(parseAny("time;power\n2026-12-20T08:00:00+08:00;120,5").map((r) => r.w)).toEqual([120.5]);
+  });
+  it("never takes a power factor, an energy or a price column for power", () => {
+    expect(findColumns(["time", "power factor", "energy kWh", "power"]).wi).toBe(3);
+    expect(() => findColumns(["time", "power_factor", "kwh"])).toThrow(/power column/);
+  });
+});

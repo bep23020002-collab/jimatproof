@@ -393,7 +393,2121 @@
       "evidence": "Over 110 uses, each °C warmer outside goes with 5.9 min more per use (R² 0.06; a 1% chance that luck alone gives a slope this large)."
     }
   ],
+  "record": {
+    "signature": {
+      "standbyW": 4,
+      "onThresholdW": 54,
+      "runCount": 128,
+      "sessionCount": 110,
+      "stepW": 879,
+      "stepP10W": 829,
+      "stepP90W": 954,
+      "medianRunMin": 32.3,
+      "longestRunMin": 205.9,
+      "medianSessionMin": 45.4,
+      "medianPauseMin": 13.3,
+      "hourShare": [
+        0.192,
+        0.013,
+        0.025,
+        0.038,
+        0.102,
+        0.204,
+        0.126,
+        0.3
+      ],
+      "totalOnHours": 105.7,
+      "totalKwh": 94.21,
+      "days": 28.4
+    },
+    "pace": {
+      "perDay": 3.57,
+      "parts": [
+        {
+          "id": "day",
+          "label": "Daytime (08:00–18:00)",
+          "kwhPerDay": 1.31,
+          "days": 27
+        },
+        {
+          "id": "evening",
+          "label": "Evening (18:00–23:00)",
+          "kwhPerDay": 0.99,
+          "days": 26
+        },
+        {
+          "id": "night",
+          "label": "Late night (23:00–08:00)",
+          "kwhPerDay": 1.27,
+          "days": 24
+        }
+      ],
+      "sharePct": {
+        "day": 37,
+        "evening": 28,
+        "night": 36
+      }
+    },
+    "hourly": {
+      "kwh": [
+        0.5205,
+        0.1184,
+        0.0499,
+        0.0129,
+        0.0158,
+        0.0209,
+        0.031,
+        0.0135,
+        0.0353,
+        0.0079,
+        0.0237,
+        0.1045,
+        0.0724,
+        0.0648,
+        0.2256,
+        0.3152,
+        0.1623,
+        0.264,
+        0.2198,
+        0.1028,
+        0.1401,
+        0.1611,
+        0.3667,
+        0.5233
+      ],
+      "days": [
+        25,
+        24,
+        24,
+        23,
+        23,
+        27,
+        28,
+        28,
+        29,
+        28,
+        28,
+        28,
+        28,
+        28,
+        28,
+        27,
+        27,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26
+      ]
+    },
+    "hotter": {
+      "id": "hotter",
+      "claim": "Each use runs longer when it is hotter outside.",
+      "verdict": "likely",
+      "evidence": "Over 110 uses, each °C warmer outside goes with 5.9 min more per use (R² 0.06; a 1% chance that luck alone gives a slope this large).",
+      "rule": "Likely true if the slope is positive and luck alone gives it less than 5% of the time."
+    },
+    "uses": 110,
+    "days": 29
+  },
+  "changes": [
+    {
+      "at": "2026-12-19 08:00",
+      "usesBefore": 99,
+      "usesAfter": 11,
+      "daysBefore": 25,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -7.7,
+      "p": 0.0412,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1592,
+        0.001,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 09:00",
+      "usesBefore": 99,
+      "usesAfter": 11,
+      "daysBefore": 25,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -7.7,
+      "p": 0.0412,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1592,
+        0.001,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 10:00",
+      "usesBefore": 99,
+      "usesAfter": 11,
+      "daysBefore": 25,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -7.7,
+      "p": 0.0412,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1592,
+        0.001,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 11:00",
+      "usesBefore": 99,
+      "usesAfter": 11,
+      "daysBefore": 25,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -7.7,
+      "p": 0.0412,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1592,
+        0.001,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 12:00",
+      "usesBefore": 99,
+      "usesAfter": 11,
+      "daysBefore": 25,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -7.7,
+      "p": 0.0412,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1592,
+        0.001,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 13:00",
+      "usesBefore": 99,
+      "usesAfter": 11,
+      "daysBefore": 25,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -7.7,
+      "p": 0.0412,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1592,
+        0.001,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 14:00",
+      "usesBefore": 99,
+      "usesAfter": 11,
+      "daysBefore": 25,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -7.7,
+      "p": 0.0412,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1592,
+        0.001,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 15:00",
+      "usesBefore": 99,
+      "usesAfter": 11,
+      "daysBefore": 25,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -7.7,
+      "p": 0.0412,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1592,
+        0.001,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 16:00",
+      "usesBefore": 99,
+      "usesAfter": 11,
+      "daysBefore": 25,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -7.7,
+      "p": 0.0412,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1592,
+        0.001,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 17:00",
+      "usesBefore": 99,
+      "usesAfter": 11,
+      "daysBefore": 25,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -7.7,
+      "p": 0.0412,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1592,
+        0.001,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 18:00",
+      "usesBefore": 99,
+      "usesAfter": 10,
+      "daysBefore": 25,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -6,
+      "p": 0.0666,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.0695,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 19:00",
+      "usesBefore": 100,
+      "usesAfter": 10,
+      "daysBefore": 26,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -6.3,
+      "p": 0.0752,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.072,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 20:00",
+      "usesBefore": 100,
+      "usesAfter": 10,
+      "daysBefore": 26,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -6.3,
+      "p": 0.0752,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.072,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 21:00",
+      "usesBefore": 100,
+      "usesAfter": 10,
+      "daysBefore": 26,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -6.3,
+      "p": 0.0752,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.072,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 22:00",
+      "usesBefore": 100,
+      "usesAfter": 10,
+      "daysBefore": 26,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -6.3,
+      "p": 0.0752,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.072,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-19 23:00",
+      "usesBefore": 100,
+      "usesAfter": 10,
+      "daysBefore": 26,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -6.3,
+      "p": 0.0752,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.072,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 00:00",
+      "usesBefore": 100,
+      "usesAfter": 10,
+      "daysBefore": 26,
+      "daysAfter": 4,
+      "overall": "not_verified",
+      "changePct": -6.3,
+      "p": 0.0752,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.072,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 01:00",
+      "usesBefore": 100,
+      "usesAfter": 9,
+      "daysBefore": 26,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -8,
+      "p": 0.0709,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1697,
+        0.0005,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 02:00",
+      "usesBefore": 101,
+      "usesAfter": 9,
+      "daysBefore": 26,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -7.8,
+      "p": 0.0635,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1672,
+        0.0005,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 03:00",
+      "usesBefore": 101,
+      "usesAfter": 9,
+      "daysBefore": 26,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -7.8,
+      "p": 0.0635,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1672,
+        0.0005,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 04:00",
+      "usesBefore": 101,
+      "usesAfter": 9,
+      "daysBefore": 26,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -7.8,
+      "p": 0.0635,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1672,
+        0.0005,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 05:00",
+      "usesBefore": 101,
+      "usesAfter": 9,
+      "daysBefore": 26,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -7.8,
+      "p": 0.0635,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1672,
+        0.0005,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 06:00",
+      "usesBefore": 101,
+      "usesAfter": 9,
+      "daysBefore": 26,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -7.8,
+      "p": 0.0635,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1672,
+        0.0005,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 07:00",
+      "usesBefore": 101,
+      "usesAfter": 9,
+      "daysBefore": 26,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -7.8,
+      "p": 0.0635,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1672,
+        0.0005,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 08:00",
+      "usesBefore": 101,
+      "usesAfter": 9,
+      "daysBefore": 26,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -7.8,
+      "p": 0.0635,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1672,
+        0.0005,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003,
+        0.0003
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 09:00",
+      "usesBefore": 102,
+      "usesAfter": 8,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "verified",
+      "changePct": -10.1,
+      "p": 0.0251,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2752,
+        0.001,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 10:00",
+      "usesBefore": 102,
+      "usesAfter": 8,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "verified",
+      "changePct": -10.1,
+      "p": 0.0251,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2752,
+        0.001,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 11:00",
+      "usesBefore": 102,
+      "usesAfter": 7,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "verified",
+      "changePct": -12.5,
+      "p": 0.0288,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.3712,
+        0.0057,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 12:00",
+      "usesBefore": 102,
+      "usesAfter": 7,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "verified",
+      "changePct": -12.5,
+      "p": 0.0288,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.3712,
+        0.0057,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 13:00",
+      "usesBefore": 102,
+      "usesAfter": 7,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "verified",
+      "changePct": -12.5,
+      "p": 0.0288,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.3712,
+        0.0057,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 14:00",
+      "usesBefore": 103,
+      "usesAfter": 7,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "verified",
+      "changePct": -12.3,
+      "p": 0.032,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.3592,
+        0.004,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 15:00",
+      "usesBefore": 103,
+      "usesAfter": 6,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -8.5,
+      "p": 0.047,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2587,
+        0.0105,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 16:00",
+      "usesBefore": 104,
+      "usesAfter": 6,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -8.3,
+      "p": 0.0502,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2399,
+        0.0095,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 17:00",
+      "usesBefore": 104,
+      "usesAfter": 6,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -8.3,
+      "p": 0.0502,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2399,
+        0.0095,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 18:00",
+      "usesBefore": 104,
+      "usesAfter": 6,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -8.3,
+      "p": 0.0502,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2399,
+        0.0095,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 19:00",
+      "usesBefore": 104,
+      "usesAfter": 6,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -8.3,
+      "p": 0.0502,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2399,
+        0.0095,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 20:00",
+      "usesBefore": 104,
+      "usesAfter": 6,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -8.3,
+      "p": 0.0502,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2399,
+        0.0095,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 21:00",
+      "usesBefore": 104,
+      "usesAfter": 6,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -8.3,
+      "p": 0.0502,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2399,
+        0.0095,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 22:00",
+      "usesBefore": 104,
+      "usesAfter": 6,
+      "daysBefore": 27,
+      "daysAfter": 3,
+      "overall": "not_verified",
+      "changePct": -8.3,
+      "p": 0.0502,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2399,
+        0.0095,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0002
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-20 23:00",
+      "usesBefore": 104,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1379,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.133,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 00:00",
+      "usesBefore": 104,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1379,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.133,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 01:00",
+      "usesBefore": 104,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1379,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.133,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 02:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 03:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 04:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 05:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 06:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 07:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 08:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 09:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 10:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 11:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 12:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 13:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 14:00",
+      "usesBefore": 105,
+      "usesAfter": 5,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -3.7,
+      "p": 0.1527,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.1429,
+        0.0049,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 15:00",
+      "usesBefore": 105,
+      "usesAfter": 4,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -7.5,
+      "p": 0.1724,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2734,
+        0.0222,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 16:00",
+      "usesBefore": 105,
+      "usesAfter": 4,
+      "daysBefore": 27,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -7.5,
+      "p": 0.1724,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2734,
+        0.0222,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025,
+        0.0025
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 17:00",
+      "usesBefore": 106,
+      "usesAfter": 4,
+      "daysBefore": 28,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -7.5,
+      "p": 0.1885,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.2736,
+        0.023,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 18:00",
+      "usesBefore": 106,
+      "usesAfter": 3,
+      "daysBefore": 28,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -2.1,
+      "p": 0.3379,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.0391,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 19:00",
+      "usesBefore": 107,
+      "usesAfter": 3,
+      "daysBefore": 28,
+      "daysAfter": 2,
+      "overall": "not_verified",
+      "changePct": -1.8,
+      "p": 0.3609,
+      "weatherAdjusted": true,
+      "claimP": [
+        0.0345,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023,
+        0.0023
+      ],
+      "notes": []
+    },
+    {
+      "at": "2026-12-21 20:00",
+      "usesBefore": 108,
+      "usesAfter": 2,
+      "daysBefore": 28,
+      "daysAfter": 2,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.6 W per °C outside (R² 0.27, 108 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "2 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-21 21:00",
+      "usesBefore": 108,
+      "usesAfter": 2,
+      "daysBefore": 28,
+      "daysAfter": 2,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.6 W per °C outside (R² 0.27, 108 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "2 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-21 22:00",
+      "usesBefore": 108,
+      "usesAfter": 2,
+      "daysBefore": 28,
+      "daysAfter": 2,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.6 W per °C outside (R² 0.27, 108 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "2 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-21 23:00",
+      "usesBefore": 108,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.6 W per °C outside (R² 0.27, 108 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 00:00",
+      "usesBefore": 108,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.6 W per °C outside (R² 0.27, 108 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 01:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 02:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 03:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 04:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 05:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 06:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 07:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 08:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 09:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 10:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 11:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 12:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 13:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 14:00",
+      "usesBefore": 109,
+      "usesAfter": 1,
+      "daysBefore": 28,
+      "daysAfter": 1,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "1 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 15:00",
+      "usesBefore": 109,
+      "usesAfter": 0,
+      "daysBefore": 28,
+      "daysAfter": 0,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "0 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 16:00",
+      "usesBefore": 109,
+      "usesAfter": 0,
+      "daysBefore": 28,
+      "daysAfter": 0,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "0 of 3 uses after the change so far."
+      ]
+    },
+    {
+      "at": "2026-12-22 17:00",
+      "usesBefore": 109,
+      "usesAfter": 0,
+      "daysBefore": 28,
+      "daysAfter": 0,
+      "overall": "waiting",
+      "changePct": null,
+      "p": null,
+      "weatherAdjusted": true,
+      "claimP": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "notes": [
+        "Weather-adjusted: on normal days average power while in use rose about 20.9 W per °C outside (R² 0.27, 109 uses), so each use is compared with what a normal use would need at its own temperature.",
+        "0 of 3 uses after the change so far."
+      ]
+    }
+  ],
   "audit": {
+    "totals": {
+      "cutPct": 20,
+      "rows": [
+        {
+          "days": 1,
+          "comparisons": 22,
+          "plainFalse": 9,
+          "checkerFalse": 0,
+          "biggestPct": 83,
+          "plainSeen": 15,
+          "checkerSeen": 0
+        },
+        {
+          "days": 3,
+          "comparisons": 23,
+          "plainFalse": 8,
+          "checkerFalse": 0,
+          "biggestPct": 46,
+          "plainSeen": 16,
+          "checkerSeen": 0
+        },
+        {
+          "days": 7,
+          "comparisons": 16,
+          "plainFalse": 6,
+          "checkerFalse": 0,
+          "biggestPct": 28,
+          "plainSeen": 13,
+          "checkerSeen": 16
+        }
+      ],
+      "all": {
+        "days": 0,
+        "comparisons": 61,
+        "plainFalse": 23,
+        "checkerFalse": 0,
+        "biggestPct": 83,
+        "plainSeen": 44,
+        "checkerSeen": 16
+      }
+    },
     "total": {
       "tests": 999,
       "plain": 298,
@@ -416,34 +2530,23 @@
         "checker": 18
       }
     },
-    "daily": [
-      {
-        "days": 1,
-        "comparisons": 22,
-        "plain": 9,
-        "checker": 0,
-        "biggestPct": 83
-      },
-      {
-        "days": 3,
-        "comparisons": 23,
-        "plain": 8,
-        "checker": 0,
-        "biggestPct": 46
-      },
-      {
-        "days": 7,
+    "skipped": 177,
+    "seenByMetric": {
+      "avgW": {
         "comparisons": 16,
-        "plain": 6,
-        "checker": 1,
-        "biggestPct": 28
+        "plain": 16,
+        "checker": 16
+      },
+      "minutes": {
+        "comparisons": 16,
+        "plain": 14,
+        "checker": 2
+      },
+      "kwh": {
+        "comparisons": 16,
+        "plain": 14,
+        "checker": 3
       }
-    ],
-    "realCut": {
-      "cutPct": 20,
-      "comparisons": 16,
-      "plain": 13,
-      "checker": 16
     }
   },
   "rounds": [

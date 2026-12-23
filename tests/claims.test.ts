@@ -74,3 +74,38 @@ describe("number guard: small numbers", () => {
     expect(checkNumbers("We would need 14 days of normal use, 8% less.", [14, 8.1]).ok).toBe(true);
   });
 });
+
+import { claimP, verifyUses as verify } from "@/lib/mvUses";
+
+describe("a claim that names a size", () => {
+  const uses = (days: number, from: number, watts: number) =>
+    Array.from({ length: days }, (_, d) => d).flatMap((d) =>
+      [10, 15].map((h) => {
+        const day = new Date(Date.UTC(2026, 10, from + d)).toISOString().slice(0, 10);
+        const start = localTime(day, h);
+        const avgW = watts + ((d * 7 + h) % 5) * 6;
+        return { id: `${day}-${h}`, start, end: start + 3_600_000, day, minutes: 60, onMinutes: 60, kwh: avgW / 1000, avgW, tempC: null, rainMm: 0 };
+      }),
+    );
+  const input = (after: number) => ({ uses: [...uses(12, 1, 900), ...uses(4, 13, after)] }) as never;
+  const at = localTime("2026-11-13", 8);
+  it("nothing changed: a claimed 30% is false, not just unproven", () => {
+    const r = claimChange(input(895), at, "avgW", "all", 30);
+    expect(r.verdict).toBe("false");
+    expect(r.evidence).toContain("If it had really cut 30%");
+    expect(claimChange(input(895), at).verdict).toBe("not_proven");
+  });
+  it("a real 30% cut: the claim holds", () => {
+    expect(claimChange(input(630), at, "avgW", "all", 30).verdict).toBe("true");
+  });
+  it("a real 15% cut sold as 40%: false, and the real drop is still reported", () => {
+    const r = claimChange(input(765), at, "avgW", "all", 40);
+    expect(r.verdict).toBe("false");
+    expect(r.evidence).toMatch(/-1[45]/);
+  });
+  it("two days against two cannot settle it either way", () => {
+    const few = { uses: [...uses(2, 11, 900), ...uses(2, 13, 900)] } as never;
+    expect(claimChange(few, at, "avgW", "all", 30).verdict).toBe("not_proven");
+    expect(claimP(verify((few as { uses: never }).uses, { actionAt: at, windowId: "all", metric: "avgW" }), 30)).toBeGreaterThanOrEqual(0.05);
+  });
+});

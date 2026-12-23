@@ -32,13 +32,17 @@ describe("audit: who finds savings when nothing changed?", () => {
     expect(r.total.tests).toBeGreaterThan(200);
     expect(r.total.plain / r.total.tests).toBeGreaterThan(0.05);
     expect(r.total.checker).toBeLessThan(r.total.plain / 3);
-    expect(r.daily.find((d) => d.days === 7)!.comparisons).toBe(7);
+    expect(r.totals.rows.find((d) => d.days === 7)!.comparisons).toBe(7);
   });
-  it("the checker still sees a real cut in power that daily habits hide from a plain comparison", () => {
-    const r = auditMethods(record(1.8));
-    expect(r.realCut.comparisons).toBe(7);
-    expect(r.realCut.checker).toBe(7);
-    expect(r.realCut.plain).toBeLessThanOrEqual(7);
+  it("power in each use sees a real cut that daily habits hide from the total, and stays quiet when nothing changed", () => {
+    const week = auditMethods(record(1.8)).totals.rows.find((d) => d.days === 7)!;
+    expect(week.checkerSeen).toBe(week.comparisons);
+    expect(week.checkerFalse).toBe(0);
+  });
+  it("one day against one day is never called proven", () => {
+    const day = auditMethods(record(1.8)).totals.rows.find((d) => d.days === 1)!;
+    expect(day.comparisons).toBeGreaterThan(10);
+    expect(day.checkerSeen).toBe(0);
   });
   it("game rounds carry percentages only, never a date or a reading", () => {
     const rounds = gameRounds(record(1.8));

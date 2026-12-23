@@ -1,0 +1,92 @@
+{
+  "note": "Aggregates only. These readings were not used to set any rule; they stay private.",
+  "first": "2026-09-14",
+  "last": "2026-10-01",
+  "days": 18,
+  "uses": 75,
+  "stepW": 859,
+  "rulesCommit": "205ee56",
+  "audit": {
+    "totals": {
+      "cutPct": 20,
+      "rows": [
+        {
+          "days": 1,
+          "comparisons": 15,
+          "plainFalse": 6,
+          "checkerFalse": 0,
+          "biggestPct": 83,
+          "plainSeen": 6,
+          "checkerSeen": 0
+        },
+        {
+          "days": 3,
+          "comparisons": 13,
+          "plainFalse": 3,
+          "checkerFalse": 0,
+          "biggestPct": 60,
+          "plainSeen": 8,
+          "checkerSeen": 0
+        },
+        {
+          "days": 7,
+          "comparisons": 5,
+          "plainFalse": 2,
+          "checkerFalse": 0,
+          "biggestPct": 16,
+          "plainSeen": 4,
+          "checkerSeen": 5
+        }
+      ],
+      "all": {
+        "days": 0,
+        "comparisons": 33,
+        "plainFalse": 11,
+        "checkerFalse": 0,
+        "biggestPct": 83,
+        "plainSeen": 18,
+        "checkerSeen": 5
+      }
+    },
+    "total": {
+      "tests": 450,
+      "plain": 79,
+      "checker": 3
+    },
+    "byMetric": {
+      "avgW": {
+        "tests": 150,
+        "plain": 3,
+        "checker": 0
+      },
+      "minutes": {
+        "tests": 150,
+        "plain": 38,
+        "checker": 2
+      },
+      "kwh": {
+        "tests": 150,
+        "plain": 38,
+        "checker": 1
+      }
+    },
+    "skipped": 78,
+    "seenByMetric": {
+      "avgW": {
+        "comparisons": 5,
+        "plain": 5,
+        "checker": 5
+      },
+      "minutes": {
+        "comparisons": 5,
+        "plain": 2,
+        "checker": 0
+      },
+      "kwh": {
+        "comparisons": 5,
+        "plain": 2,
+        "checker": 0
+      }
+    }
+  }
+}
