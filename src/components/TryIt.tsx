@@ -77,6 +77,31 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
     }
   }
 
+  /** A unit from a public dataset, for visitors with no meter of their own. Judged like any file: on the days in it. */
+  async function loadPublic(steady: boolean) {
+    setBusy(true);
+    setError(null);
+    try {
+      const [csv, w] = await Promise.all([
+        fetch(`/samples/cu-bems-office-ac${steady ? "-steady" : ""}.csv`).then((r) => (r.ok ? r.text() : Promise.reject(new Error("The public sample is missing.")))),
+        fetch("/samples/cu-bems-weather.json").then((r) => (r.ok ? r.json() : null)),
+      ]);
+      const rs = parseReadingsCsv(csv);
+      setReadings(rs);
+      setWeather(w as WeatherData | null);
+      setIsSample(false);
+      setPowerWin("all");
+      setChangeAt("");
+      setSource(
+        `Public sample: an air-conditioning unit in an office building in Bangkok that ${steady ? "draws a steady power" : "does not draw a steady power, so JimatProof will not judge a change on it"}. ${rs.length.toLocaleString()} readings over six weeks of 2018, with Bangkok weather. From the CU-BEMS dataset (Pipattanasomporn et al., 2020), CC BY 4.0. No change to it is on record.`,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function loadFile(f: File) {
     setBusy(true);
     setError(null);
@@ -155,6 +180,12 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
           <div className="btns" style={{ marginTop: 0 }}>
             <button className="btn primary" disabled={busy} onClick={loadSample}>
               {busy ? "Loading…" : "Load the sample house (real readings)"}
+            </button>
+            <button className="btn" disabled={busy} onClick={() => loadPublic(true)}>
+              No meter? A public air conditioner
+            </button>
+            <button className="btn" disabled={busy} onClick={() => loadPublic(false)}>
+              …and one it refuses to judge
             </button>
             <label className="btn">
               Use my own CSV

@@ -5,7 +5,7 @@
   "days": 18,
   "uses": 75,
   "stepW": 859,
-  "rulesCommit": "cf921ba",
+  "rulesCommit": "701550b",
   "audit": {
     "totals": {
       "cutPct": 20,
@@ -18,7 +18,10 @@
           "tooEarly": 15,
           "biggestPct": 83,
           "plainSeen": 6,
-          "checkerSeen": 0
+          "checkerSeen": 0,
+          "notSteady": 0,
+          "steadyFalse": 0,
+          "steadySeen": 0
         },
         {
           "days": 3,
@@ -28,7 +31,10 @@
           "tooEarly": 13,
           "biggestPct": 60,
           "plainSeen": 8,
-          "checkerSeen": 0
+          "checkerSeen": 0,
+          "notSteady": 0,
+          "steadyFalse": 0,
+          "steadySeen": 0
         },
         {
           "days": 7,
@@ -38,7 +44,10 @@
           "tooEarly": 0,
           "biggestPct": 16,
           "plainSeen": 4,
-          "checkerSeen": 5
+          "checkerSeen": 5,
+          "notSteady": 0,
+          "steadyFalse": 0,
+          "steadySeen": 5
         }
       ],
       "all": {
@@ -49,7 +58,10 @@
         "tooEarly": 28,
         "biggestPct": 83,
         "plainSeen": 18,
-        "checkerSeen": 5
+        "checkerSeen": 5,
+        "notSteady": 0,
+        "steadyFalse": 0,
+        "steadySeen": 5
       }
     },
     "total": {
@@ -102,6 +114,12 @@
     },
     "week": {
       "tests": 172,
+      "falseSavings": 0,
+      "seen": 172,
+      "wrongNo": 0
+    },
+    "steady": {
+      "refused": 0,
       "falseSavings": 0,
       "seen": 172,
       "wrongNo": 0

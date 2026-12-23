@@ -518,6 +518,7 @@
       "daysBefore": 7,
       "daysAfter": 22,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": -1.5,
       "p": 0.0357,
@@ -541,6 +542,7 @@
       "daysBefore": 8,
       "daysAfter": 21,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": -1.6,
       "p": 0.028,
@@ -564,6 +566,7 @@
       "daysBefore": 9,
       "daysAfter": 20,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": -1.5,
       "p": 0.0983,
@@ -587,6 +590,7 @@
       "daysBefore": 10,
       "daysAfter": 19,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": -1.7,
       "p": 0.1399,
@@ -610,6 +614,7 @@
       "daysBefore": 11,
       "daysAfter": 18,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": -1.7,
       "p": 0.1333,
@@ -633,6 +638,7 @@
       "daysBefore": 12,
       "daysAfter": 17,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": -0.9,
       "p": 0.2333,
@@ -656,6 +662,7 @@
       "daysBefore": 13,
       "daysAfter": 16,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": -0.3,
       "p": 0.294,
@@ -679,6 +686,7 @@
       "daysBefore": 14,
       "daysAfter": 15,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": -2,
       "p": 0.0781,
@@ -702,6 +710,7 @@
       "daysBefore": 15,
       "daysAfter": 14,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": -1.2,
       "p": 0.2186,
@@ -725,6 +734,7 @@
       "daysBefore": 16,
       "daysAfter": 13,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": -0.2,
       "p": 0.3657,
@@ -748,6 +758,7 @@
       "daysBefore": 17,
       "daysAfter": 12,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": 0.3,
       "p": 0.3947,
@@ -771,6 +782,7 @@
       "daysBefore": 18,
       "daysAfter": 11,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": 0.8,
       "p": 0.57,
@@ -794,6 +806,7 @@
       "daysBefore": 19,
       "daysAfter": 10,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": 1,
       "p": 0.6139,
@@ -817,6 +830,7 @@
       "daysBefore": 20,
       "daysAfter": 9,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": 1.3,
       "p": 0.6542,
@@ -840,6 +854,7 @@
       "daysBefore": 21,
       "daysAfter": 8,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": 0.8,
       "p": 0.3903,
@@ -863,6 +878,7 @@
       "daysBefore": 22,
       "daysAfter": 7,
       "weekEachSide": true,
+      "unsteady": null,
       "overall": "not_verified",
       "changePct": 0.7,
       "p": 0.3618,
@@ -894,7 +910,10 @@
           "tooEarly": 22,
           "biggestPct": 83,
           "plainSeen": 15,
-          "checkerSeen": 0
+          "checkerSeen": 0,
+          "notSteady": 0,
+          "steadyFalse": 0,
+          "steadySeen": 0
         },
         {
           "days": 3,
@@ -904,7 +923,10 @@
           "tooEarly": 23,
           "biggestPct": 46,
           "plainSeen": 16,
-          "checkerSeen": 0
+          "checkerSeen": 0,
+          "notSteady": 0,
+          "steadyFalse": 0,
+          "steadySeen": 0
         },
         {
           "days": 7,
@@ -914,7 +936,10 @@
           "tooEarly": 0,
           "biggestPct": 28,
           "plainSeen": 13,
-          "checkerSeen": 16
+          "checkerSeen": 16,
+          "notSteady": 0,
+          "steadyFalse": 0,
+          "steadySeen": 16
         }
       ],
       "all": {
@@ -925,7 +950,10 @@
         "tooEarly": 45,
         "biggestPct": 83,
         "plainSeen": 44,
-        "checkerSeen": 16
+        "checkerSeen": 16,
+        "notSteady": 0,
+        "steadyFalse": 0,
+        "steadySeen": 16
       }
     },
     "total": {
@@ -978,6 +1006,12 @@
     },
     "week": {
       "tests": 766,
+      "falseSavings": 0,
+      "seen": 766,
+      "wrongNo": 0
+    },
+    "steady": {
+      "refused": 0,
       "falseSavings": 0,
       "seen": 766,
       "wrongNo": 0

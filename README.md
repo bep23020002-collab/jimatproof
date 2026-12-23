@@ -23,6 +23,8 @@ The meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) is on the shared living-room a
 
 **September is not a blind exam.** Those readings were run three times ([`scripts/held-out.ts`](scripts/held-out.ts)): once with the first rules, once after the one-week rule had been committed, and once after a fix that this second run itself showed was needed (see "How it was wrong"). The week-against-week rows are the same in all three. The times are in the experiment log. No change to the appliance is on record for that month, but nobody was watching for one either, and if a housemate moved the thermostat in either period the owner would not know.
 
+**Other people's air conditioners.** The same rules, unchanged, were run on six office units from a public dataset. They held on the one unit that draws a steady power, like the author's (0 false savings in 172 comparisons), and failed on the five whose power swings with the load (58 in 860). JimatProof now refuses to judge an appliance whose power is not steady. Details and how to rerun it: [below](#on-air-conditioners-that-are-not-the-authors-a-public-dataset).
+
 ![How JimatProof works: GridGuard meter → Google Drive → code and Gemini → verdict](public/architecture.svg)
 
 ## Why it matters
@@ -79,13 +81,15 @@ Small appliances work too: "on" means 50 W above standby, or 30% of the way to t
 
 Each use after a change is compared with normal uses (adjusted for outdoor temperature when the normal uses show a clear link with it). The luck check is a one-sided rank test: if the change did nothing, how often would relabelling the days as "before" and "after" give a gap at least this large? Every relabelling is tried when there are at most 20,000, otherwise a seeded sample.
 
-It has been wrong four times, all found on 23 Dec 2026:
+It has been wrong five times, all found on 23 Dec 2026:
 
 - **It shuffled single uses.** Uses on one day share the weather and the people at home, so they are not separate evidence. In 999 pretend changes that gave 65 false savings; shuffling whole days gave 31.
 - **It answered too early.** An AI reviewer run by the author picked 20 Dec, noon, on the sample house and got a false "True". Every second hour of the 29 days was then tried: 35 false savings in 2,755 looks, every one with less than a week on a side, because cool or quiet days come in groups. Now there is no verdict without a week on each side. (An earlier version of this page also quoted "0 of 61". 45 of those 61 were 1- or 3-day comparisons that JimatProof could never have called a saving, so the number is gone.)
 - **It was too strict about size.** With a true 20% cut, a claim of "20%" was called false in 159 of 172 September looks, over a point or so. With nothing changed, power per use still moved by -3% to +4.5%, so a claimed size now has a 5-point margin: 0 of 172. That margin came from the September days, so it has not been tested on unseen ones.
 
 - **It answered the wrong question.** An AI reviewer typed "a timer I set on 5 Dec cut the bill by 40%" and got "False", from a test of power. A timer changes hours, not power. Claims about running time or the bill are now never called true or false; the page says what the power did instead ([`changeAbout`](src/lib/claims.ts)).
+
+- **It judged machines it does not fit.** On a public dataset it called 58 savings nobody had recorded, all on units whose power swings with the load ([above](#on-air-conditioners-that-are-not-the-authors-a-public-dataset)). It now refuses those.
 
 A drop under 10% is never called a saving. 5% was tried and dropped, because it "found" 5 false savings in 34 pretend daytime changes instead of 0. The price is that a true 10% cut lands on either side of the line about half the time.
 
@@ -119,9 +123,40 @@ npx vite-node scripts/export-public.ts                             # hourly, hou
 
 Any CSV with a `timestamp` column and an `active_power` (watts) column works.
 
+## On air conditioners that are not the author's (a public dataset)
+
+Everything above is one air conditioner. So the same code was run, with no setting changed, on [CU-BEMS](https://doi.org/10.6084/m9.figshare.11726517.v6) (Pipattanasomporn et al., *Scientific Data* 2020, CC BY 4.0): one floor of an office building in Bangkok, July to December 2018, one reading a minute, seven air-conditioning columns of which six ran. The file, the units, the tests and the sample were written into [`scripts/public-dataset.ts`](scripts/public-dataset.ts) and committed before the file was downloaded.
+
+| Unit | Running power, spread between runs | Total: false savings (of 172) | JimatProof: false savings (of 172) | JimatProof, every sixth hour as the change | With the steady-power rule: judged | still false |
+|---|---|---|---|---|---|---|
+| z1_AC1 | never ran | | | | | |
+| z1_AC2 | 110 W, 200% | 48 | 7 | 877 of 3,094 | 0 | 0 |
+| z1_AC3 | 90 W, 178% | 63 | 5 | 489 of 3,194 | 0 | 0 |
+| z1_AC4 | 34,755 W, 46% | 58 | 23 | 582 of 3,190 | 44 | 3 |
+| z2_AC1 | 26,870 W, 9% | 44 | **0** | 0 of 3,077 | 122 | 0 |
+| z4_AC1 | 23,770 W, 52% | 44 | 6 | 48 of 3,069 | 56 | 3 |
+| z5_AC1 | 9,680 W, 85% | 58 | 17 | 712 of 3,160 | 0 | 0 |
+
+- **With the rules unchanged:** week against week, the total called a saving in 315 of 1,032 comparisons and JimatProof in 58 (it said "too early" in 276). A 20% cut put in by code was seen by the total in 784 and by JimatProof in 507.
+- **Where it failed:** all 58 are on the five units whose power differs a lot from run to run. On the one unit with a narrow band, like the author's (14%), there are none, in 172 comparisons and in 3,077 looks with every sixth hour tried as the change.
+- **Why:** the test assumes a machine that draws about the same power whenever it runs, so that a lasting drop means something changed. A unit whose power follows the load breaks that.
+- **What changed:** no verdict when the uses on either side of the change did not draw a steady power (90th minus 10th percentile of the running power, 20% of the median or more). The 20% line is the one the "is it an inverter?" check already used. With it, JimatProof judges 222 of the 1,032 comparisons, sees the 20% cut in all 222, and still calls 6 false savings, on two large units.
+- **What this does not show:** the rule was made from these units, so their result with it is not a test of it. And nobody recorded changes in that building, so a "false" saving there may be a real change that no one wrote down.
+- On the author's own meter the rule refuses nothing, in either period.
+
+Rerun it:
+
+```bash
+mkdir -p data/external
+curl -L -o data/external/2018Floor7.csv https://ndownloader.figshare.com/files/21350145   # 34.5 MB
+npx vite-node scripts/public-dataset.ts data/external/2018Floor7.csv
+```
+
+Two six-week excerpts are in [`public/samples`](public/samples) and can be loaded on `/try`: one unit it judges and one it refuses.
+
 ## Limitations
 
-- One meter, one appliance, 29 days. The checker's detection power grows with more days; the page shows how much it can see today. Pretend changes share days, so they are a sanity check, not a formal error rate.
+- One meter of the author's own, one appliance, 29 days; on public data it holds only for units that draw a steady power (see above), so inverter air conditioners are refused, not judged. The checker's detection power grows with more days; the page shows how much it can see today. Pretend changes share days, so they are a sanity check, not a formal error rate.
 - The number guard checks provenance, not meaning.
 - No change was made in the hackathon window, so the full loop (approve → change → verified saving) has not been completed on real data yet.
 - The meter goes offline for some hours at night; days with less than 80% of readings are left out of comparisons and the page says so.

@@ -21,6 +21,13 @@
 //    of change (every second hour on my own 29 days; six here to keep the run short).
 //  - The sample file for the website: the first 6 weeks, from its first use, of the unit with the lowest running power
 //    (the closest to a home air conditioner) that has at least 30 uses in those weeks.
+//
+// Added after the first run (23 Dec 2026, 17:52 MYT), and kept apart from what is above:
+//  - The first run is reported as it came out: 58 false savings in 1,032 comparisons, all on the five units whose power
+//    swings with the load, none on the one unit with a steady power. From that came the steady-power rule (mvUses.ts).
+//    The second run reports the same figures again, and next to them what is left with that rule. The rule was made
+//    from these units, so their result with it is not a test of it.
+//  - A second sample file: the steady unit with the most uses, so the website has one unit it judges and one it refuses.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -79,6 +86,8 @@ function report(name: string, readings: Reading[], w: WeatherData) {
     unit: name,
     whileRunningW: a.signature.stepW,
     mostRunsW: [a.signature.stepP10W, a.signature.stepP90W],
+    /** How far apart most runs are, percent of the typical running power (the figure the inverter check uses). */
+    runSpreadPct: a.signature.stepW > 0 ? Math.round(((a.signature.stepP90W - a.signature.stepP10W) / a.signature.stepW) * 100) : null,
     days: a.days.length,
     fullDays: a.days.filter((d) => d.windows.all.coverage >= 0.8).length,
     uses: a.uses.length,
@@ -90,6 +99,11 @@ function report(name: string, readings: Reading[], w: WeatherData) {
       totalSeesCut: week.plainSeen,
       jimatproofSeesCut: week.checkerSeen,
       biggestDropPct: week.biggestPct,
+      tooEarly: week.tooEarly,
+      // With the steady-power rule, added after the first run:
+      notSteady: week.notSteady,
+      jimatproofFalseSteady: week.steadyFalse,
+      jimatproofSeesCutSteady: week.steadySeen,
     },
     sameMeasurePower: audit.byMetric.avgW,
     pauses: a.uses.length ? pauseTest(a, detectRuns(readings), w, pause) : null,
@@ -133,27 +147,45 @@ const out = {
     sweepLooks: sum((u) => u.everySixthHour?.week.tests ?? 0),
     sweepFalse: sum((u) => u.everySixthHour?.week.falseSavings ?? 0),
     sweepSeen: sum((u) => u.everySixthHour?.week.seen ?? 0),
+    // With the steady-power rule, added after the first run:
+    tooEarly: sum((u) => u.weekAgainstWeek.tooEarly),
+    notSteady: sum((u) => u.weekAgainstWeek.notSteady),
+    jimatproofFalseSteady: sum((u) => u.weekAgainstWeek.jimatproofFalseSteady),
+    jimatproofSeesCutSteady: sum((u) => u.weekAgainstWeek.jimatproofSeesCutSteady),
+    sweepRefused: sum((u) => u.everySixthHour?.steady.refused ?? 0),
+    sweepFalseSteady: sum((u) => u.everySixthHour?.steady.falseSavings ?? 0),
+    sweepSeenSteady: sum((u) => u.everySixthHour?.steady.seen ?? 0),
   },
 };
 fs.writeFileSync(path.join(root, "data", "public-dataset-summary.json"), `${JSON.stringify(out, null, 2)}\n`);
 console.log(JSON.stringify(out.total, null, 1));
 
-// The sample file for the website (see the rule at the top).
+// The sample files for the website (see the rules at the top): the unit with the lowest running power, and the steady
+// unit with the most uses. Six weeks from the first use, with at least 30 uses in them.
 const SIX_WEEKS = 42 * 86_400_000;
-for (const u of [...all].filter((x) => x.uses > 0).sort((x, y) => x.whileRunningW - y.whileRunningW)) {
-  const readings = readingsOf(units.find((x) => x.name === u.unit)!.i);
-  const firstUse = analyse(readings, w).uses[0]?.start;
-  if (firstUse === undefined) continue;
-  const from = Math.floor((firstUse + 8 * 3_600_000) / 86_400_000) * 86_400_000 - 8 * 3_600_000; // local midnight before the first use
-  const cut = readings.filter((r) => r.t >= from && r.t < from + SIX_WEEKS);
-  if (analyse(cut, w).uses.length < 30) continue;
-  const rows = cut.map((r) => `${new Date(r.t + 8 * 3_600_000).toISOString().slice(0, 19)}+08:00,${Math.round(r.w)}`);
-  fs.mkdirSync(path.join(root, "public", "samples"), { recursive: true });
-  fs.writeFileSync(path.join(root, "public", "samples", "cu-bems-office-ac.csv"), `timestamp,watts\n${rows.join("\n")}\n`);
-  fs.writeFileSync(
-    path.join(root, "public", "samples", "README.md"),
-    `# Sample file\n\n\`cu-bems-office-ac.csv\` is an excerpt of ${SOURCE}.\n\nUnit ${u.unit} of \`${path.basename(file)}\`, six weeks from ${new Date(from + 8 * 3_600_000).toISOString().slice(0, 10)}, one reading a minute. Changes made: kW x 1000 = watts, rounded to whole watts; the building's wall-clock time written with the app's fixed UTC+8 offset; rows with no value left out.\n`,
-  );
-  console.log("sample:", u.unit, cut.length, "rows");
-  break;
+const samples = path.join(root, "public", "samples");
+fs.mkdirSync(samples, { recursive: true });
+const notes: string[] = [];
+function sample(name: string, order: Unit[], what: string) {
+  for (const u of order) {
+    const readings = readingsOf(units.find((x) => x.name === u.unit)!.i);
+    const firstUse = analyse(readings, w).uses[0]?.start;
+    if (firstUse === undefined) continue;
+    const from = Math.floor((firstUse + 8 * 3_600_000) / 86_400_000) * 86_400_000 - 8 * 3_600_000; // local midnight before the first use
+    const cut = readings.filter((r) => r.t >= from && r.t < from + SIX_WEEKS);
+    if (analyse(cut, w).uses.length < 30) continue;
+    const rows = cut.map((r) => `${new Date(r.t + 8 * 3_600_000).toISOString().slice(0, 19)}+08:00,${Math.round(r.w)}`);
+    fs.writeFileSync(path.join(samples, name), `timestamp,watts\n${rows.join("\n")}\n`);
+    notes.push(`- \`${name}\`: unit ${u.unit} (${what}), six weeks from ${new Date(from + 8 * 3_600_000).toISOString().slice(0, 10)}, ${cut.length.toLocaleString("en")} readings.`);
+    console.log("sample:", name, u.unit, cut.length, "rows");
+    return;
+  }
 }
+const ran = all.filter((x) => x.uses > 0);
+sample("cu-bems-office-ac.csv", [...ran].sort((x, y) => x.whileRunningW - y.whileRunningW), "the lowest running power; its power swings, so JimatProof does not judge it");
+sample("cu-bems-office-ac-steady.csv", ran.filter((x) => (x.runSpreadPct ?? 100) < 20).sort((x, y) => y.uses - x.uses), "a steady power, like the sample house");
+fs.copyFileSync(path.join(root, "data", "public-dataset-weather.json"), path.join(samples, "cu-bems-weather.json"));
+fs.writeFileSync(
+  path.join(samples, "README.md"),
+  `# Sample files\n\nExcerpts of ${SOURCE}, from \`${path.basename(file)}\`, one reading a minute:\n\n${notes.join("\n")}\n\nChanges made: kW x 1000 = watts, rounded to whole watts; the building's wall-clock time written with the app's fixed UTC+8 offset; rows with no value left out. \`cu-bems-weather.json\` is hourly outdoor weather for Bangkok from Open-Meteo (CC BY 4.0).\n`,
+);

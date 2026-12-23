@@ -3,7 +3,7 @@
 // says true, false or "not proven". Pure functions — they run in the browser too.
 
 import { type DayStats, WINDOWS, dayStats, uniqueDays } from "./days";
-import { CLAIM_MARGIN, MIN_DROP_PCT, USE_METRIC, WEEK_DAYS, type Use, type UseMetric, type UseOverall, claimP, toUses, verifyUses, weekEachSide } from "./mvUses";
+import { type Band, CLAIM_MARGIN, MIN_DROP_PCT, STEADY_SPREAD_PCT, USE_METRIC, WEEK_DAYS, type Use, type UseMetric, type UseOverall, claimP, steadyEachSide, toUses, verifyUses, weekEachSide } from "./mvUses";
 import { type Reading, energy, localHour, localTime, mean, round } from "./readings";
 import { type Signature, detectRuns, groupSessions, signature, standbyW } from "./sessions";
 import { linearFit, rng } from "./stats";
@@ -162,6 +162,8 @@ export interface ChangeFacts {
   daysAfter: number;
   /** The uses reach a week back and a week forward; without that there is no verdict. */
   weekEachSide: boolean;
+  /** Set when the uses did not draw a steady power on one side of the change: that side's band. No verdict then. */
+  unsteady?: Band | null;
   overall: UseOverall;
   changePct: number | null;
   /** Luck check for "it went down". */
@@ -184,6 +186,7 @@ export function changeFacts(uses: Use[], actionAt: number, metric: UseMetric = "
     daysBefore: before.length ? Math.ceil((actionAt - Math.min(...before.map((u) => u.start))) / DAY) : 0,
     daysAfter: after.length ? Math.ceil((Math.max(...after.map((u) => u.end)) - actionAt) / DAY) : 0,
     weekEachSide: weekEachSide(uses, actionAt),
+    unsteady: steadyEachSide(uses, actionAt).worst,
     overall: r.overall,
     changePct: r.changePct,
     p: r.test?.p ?? null,
@@ -208,7 +211,7 @@ const often = (p: number) => (p < 0.01 ? "less than 1% of the time" : `${Math.ro
 export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedPct: number | null = null): ClaimResult {
   const label = USE_METRIC[metric].label;
   const claim = claimedPct === null ? `The change made at ${f.at} cut its ${label}.` : `The change made at ${f.at} cut its ${label} by ${claimedPct}%.`;
-  const rule = `Needs about a week of uses on each side. True only if uses after the change are at least ${MIN_DROP_PCT}% lower and luck alone (whole days shuffled) explains it less than 5% of the time.${
+  const rule = `Only for appliances that draw a steady power (most uses within ${STEADY_SPREAD_PCT}% of each other, on each side of the change). Needs about a week of uses on each side. True only if uses after the change are at least ${MIN_DROP_PCT}% lower and luck alone (whole days shuffled) explains it less than 5% of the time.${
     claimedPct === null ? "" : ` False if even a cut ${CLAIM_MARGIN} points smaller than claimed would have shown, and luck would hide it less than 5% of the time.`
   }${metric === "avgW" ? " It tests the power drawn in each use, thermostat pauses included, because the total also moves with how long people run it." : ""}`;
   if (!f.weekEachSide)
@@ -217,6 +220,14 @@ export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedP
       claim,
       verdict: "too_early",
       evidence: `The readings cover ${f.daysBefore} day${f.daysBefore === 1 ? "" : "s"} before the change and ${f.daysAfter} after it. It takes ${WEEK_DAYS} on each side: over a few days, a cool or quiet spell looks just like a saving.`,
+      rule,
+    };
+  if (f.unsteady)
+    return {
+      id: "change",
+      claim,
+      verdict: "not_proven",
+      evidence: `This appliance did not draw a steady power: most uses ran at ${f.unsteady.fromW.toLocaleString("en")} to ${f.unsteady.toW.toLocaleString("en")} W, a ${f.unsteady.spreadPct}% spread. On units like that, this test has called savings that nobody had made, so JimatProof does not judge it.`,
       rule,
     };
   const size = claimedPct === null ? null : ([...CLAIM_SIZES].reverse().find((c) => c <= claimedPct - CLAIM_MARGIN) ?? null);

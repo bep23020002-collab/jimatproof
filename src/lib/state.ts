@@ -12,7 +12,7 @@ import { type MvResult, verify } from "./mv";
 import { detectRuns } from "./sessions";
 import { type SpecCheck, checkSpec } from "./spec";
 import type { HeldOut } from "./audit";
-import { type EarlierSummary, loadEarlier, loadHeldOut, proofFor } from "./earlier";
+import { type EarlierSummary, type OtherUnits, loadEarlier, loadHeldOut, loadOthers, proofFor } from "./earlier";
 import { type PowerCurve, type Validation, powerCurve, validate } from "./validate";
 
 import { type DaySeries, series } from "./series";
@@ -52,6 +52,8 @@ export interface AppState {
   earlier: EarlierSummary | null;
   /** The finished rules on readings never used to set them. */
   heldOut: HeldOut | null;
+  /** The same audit on air conditioners from a public dataset. */
+  others: OtherUnits | null;
   actionDay: string | null;
   transitionDay: string | null;
   files: { day: string; readings: number; published: boolean }[];
@@ -116,6 +118,7 @@ export function getState(): AppState {
     ),
     earlier,
     heldOut: loadHeldOut(),
+    others: loadOthers(),
     planCheck: (() => {
       const p = experiment.plan?.output;
       if (!p) return null;

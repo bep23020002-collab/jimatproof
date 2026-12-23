@@ -1,0 +1,412 @@
+{
+  "note": "Aggregates from a public dataset, made by scripts/public-dataset.ts with the rules unchanged. No change to these units is on record, but nobody was watching for one, so a false saving here may be a real change nobody wrote down.",
+  "source": "CU-BEMS (Pipattanasomporn et al., Scientific Data 2020), https://doi.org/10.6084/m9.figshare.11726517.v6, CC BY 4.0",
+  "file": "2018Floor7.csv",
+  "period": {
+    "first": "2018-07-01",
+    "last": "2018-12-31"
+  },
+  "units": [
+    {
+      "unit": "z1_AC1",
+      "whileRunningW": null,
+      "mostRunsW": [
+        null,
+        null
+      ],
+      "runSpreadPct": null,
+      "days": 185,
+      "fullDays": 183,
+      "uses": 0,
+      "kwhPerDay": 0,
+      "weekAgainstWeek": {
+        "comparisons": 172,
+        "totalFalse": 0,
+        "jimatproofFalse": 0,
+        "totalSeesCut": 0,
+        "jimatproofSeesCut": 0,
+        "biggestDropPct": null,
+        "tooEarly": 172,
+        "notSteady": 0,
+        "jimatproofFalseSteady": 0,
+        "jimatproofSeesCutSteady": 0
+      },
+      "sameMeasurePower": {
+        "tests": 0,
+        "plain": 0,
+        "checker": 0
+      },
+      "pauses": null,
+      "everySixthHour": null
+    },
+    {
+      "unit": "z1_AC2",
+      "whileRunningW": 110,
+      "mostRunsW": [
+        50,
+        270
+      ],
+      "runSpreadPct": 200,
+      "days": 185,
+      "fullDays": 183,
+      "uses": 208,
+      "kwhPerDay": 1.77,
+      "weekAgainstWeek": {
+        "comparisons": 172,
+        "totalFalse": 48,
+        "jimatproofFalse": 7,
+        "totalSeesCut": 133,
+        "jimatproofSeesCut": 25,
+        "biggestDropPct": 67,
+        "tooEarly": 62,
+        "notSteady": 110,
+        "jimatproofFalseSteady": 0,
+        "jimatproofSeesCutSteady": 0
+      },
+      "sameMeasurePower": {
+        "tests": 1195,
+        "plain": 570,
+        "checker": 309
+      },
+      "pauses": {
+        "cutPct": 20,
+        "comparisons": 172,
+        "seenAsPauses": 25,
+        "seenAsEarlyStop": 10,
+        "uses": 208,
+        "usesWithoutPause": 157
+      },
+      "everySixthHour": {
+        "stepHours": 6,
+        "cutPct": 20,
+        "noRule": {
+          "tests": 6006,
+          "falseSavings": 1302
+        },
+        "week": {
+          "tests": 3094,
+          "falseSavings": 877,
+          "seen": 1954,
+          "wrongNo": 0
+        },
+        "steady": {
+          "refused": 3094,
+          "falseSavings": 0,
+          "seen": 0,
+          "wrongNo": 0
+        }
+      }
+    },
+    {
+      "unit": "z1_AC3",
+      "whileRunningW": 90,
+      "mostRunsW": [
+        50,
+        210
+      ],
+      "runSpreadPct": 178,
+      "days": 185,
+      "fullDays": 183,
+      "uses": 278,
+      "kwhPerDay": 1.48,
+      "weekAgainstWeek": {
+        "comparisons": 172,
+        "totalFalse": 63,
+        "jimatproofFalse": 5,
+        "totalSeesCut": 125,
+        "jimatproofSeesCut": 53,
+        "biggestDropPct": 65,
+        "tooEarly": 49,
+        "notSteady": 123,
+        "jimatproofFalseSteady": 0,
+        "jimatproofSeesCutSteady": 0
+      },
+      "sameMeasurePower": {
+        "tests": 1368,
+        "plain": 434,
+        "checker": 139
+      },
+      "pauses": {
+        "cutPct": 20,
+        "comparisons": 172,
+        "seenAsPauses": 56,
+        "seenAsEarlyStop": 8,
+        "uses": 278,
+        "usesWithoutPause": 223
+      },
+      "everySixthHour": {
+        "stepHours": 6,
+        "cutPct": 20,
+        "noRule": {
+          "tests": 6544,
+          "falseSavings": 760
+        },
+        "week": {
+          "tests": 3194,
+          "falseSavings": 489,
+          "seen": 2794,
+          "wrongNo": 0
+        },
+        "steady": {
+          "refused": 3194,
+          "falseSavings": 0,
+          "seen": 0,
+          "wrongNo": 0
+        }
+      }
+    },
+    {
+      "unit": "z1_AC4",
+      "whileRunningW": 34755,
+      "mostRunsW": [
+        19980,
+        35920
+      ],
+      "runSpreadPct": 46,
+      "days": 185,
+      "fullDays": 183,
+      "uses": 289,
+      "kwhPerDay": 204.29,
+      "weekAgainstWeek": {
+        "comparisons": 172,
+        "totalFalse": 58,
+        "jimatproofFalse": 23,
+        "totalSeesCut": 125,
+        "jimatproofSeesCut": 126,
+        "biggestDropPct": 59,
+        "tooEarly": 27,
+        "notSteady": 101,
+        "jimatproofFalseSteady": 3,
+        "jimatproofSeesCutSteady": 44
+      },
+      "sameMeasurePower": {
+        "tests": 1436,
+        "plain": 151,
+        "checker": 149
+      },
+      "pauses": {
+        "cutPct": 20,
+        "comparisons": 172,
+        "seenAsPauses": 126,
+        "seenAsEarlyStop": 22,
+        "uses": 289,
+        "usesWithoutPause": 277
+      },
+      "everySixthHour": {
+        "stepHours": 6,
+        "cutPct": 20,
+        "noRule": {
+          "tests": 6620,
+          "falseSavings": 1295
+        },
+        "week": {
+          "tests": 3190,
+          "falseSavings": 582,
+          "seen": 3190,
+          "wrongNo": 0
+        },
+        "steady": {
+          "refused": 2569,
+          "falseSavings": 22,
+          "seen": 621,
+          "wrongNo": 0
+        }
+      }
+    },
+    {
+      "unit": "z2_AC1",
+      "whileRunningW": 26870,
+      "mostRunsW": [
+        25890,
+        28175
+      ],
+      "runSpreadPct": 9,
+      "days": 185,
+      "fullDays": 183,
+      "uses": 255,
+      "kwhPerDay": 146.04,
+      "weekAgainstWeek": {
+        "comparisons": 172,
+        "totalFalse": 44,
+        "jimatproofFalse": 0,
+        "totalSeesCut": 135,
+        "jimatproofSeesCut": 123,
+        "biggestDropPct": 40,
+        "tooEarly": 49,
+        "notSteady": 1,
+        "jimatproofFalseSteady": 0,
+        "jimatproofSeesCutSteady": 122
+      },
+      "sameMeasurePower": {
+        "tests": 1370,
+        "plain": 0,
+        "checker": 1
+      },
+      "pauses": {
+        "cutPct": 20,
+        "comparisons": 172,
+        "seenAsPauses": 123,
+        "seenAsEarlyStop": 0,
+        "uses": 255,
+        "usesWithoutPause": 249
+      },
+      "everySixthHour": {
+        "stepHours": 6,
+        "cutPct": 20,
+        "noRule": {
+          "tests": 6442,
+          "falseSavings": 5
+        },
+        "week": {
+          "tests": 3077,
+          "falseSavings": 0,
+          "seen": 3077,
+          "wrongNo": 0
+        },
+        "steady": {
+          "refused": 1,
+          "falseSavings": 0,
+          "seen": 3076,
+          "wrongNo": 0
+        }
+      }
+    },
+    {
+      "unit": "z4_AC1",
+      "whileRunningW": 23770,
+      "mostRunsW": [
+        17121,
+        29429
+      ],
+      "runSpreadPct": 52,
+      "days": 185,
+      "fullDays": 183,
+      "uses": 249,
+      "kwhPerDay": 126.85,
+      "weekAgainstWeek": {
+        "comparisons": 172,
+        "totalFalse": 44,
+        "jimatproofFalse": 6,
+        "totalSeesCut": 136,
+        "jimatproofSeesCut": 105,
+        "biggestDropPct": 38,
+        "tooEarly": 54,
+        "notSteady": 62,
+        "jimatproofFalseSteady": 3,
+        "jimatproofSeesCutSteady": 56
+      },
+      "sameMeasurePower": {
+        "tests": 1355,
+        "plain": 68,
+        "checker": 54
+      },
+      "pauses": {
+        "cutPct": 20,
+        "comparisons": 172,
+        "seenAsPauses": 105,
+        "seenAsEarlyStop": 6,
+        "uses": 249,
+        "usesWithoutPause": 245
+      },
+      "everySixthHour": {
+        "stepHours": 6,
+        "cutPct": 20,
+        "noRule": {
+          "tests": 6416,
+          "falseSavings": 210
+        },
+        "week": {
+          "tests": 3069,
+          "falseSavings": 48,
+          "seen": 3025,
+          "wrongNo": 18
+        },
+        "steady": {
+          "refused": 3069,
+          "falseSavings": 0,
+          "seen": 0,
+          "wrongNo": 0
+        }
+      }
+    },
+    {
+      "unit": "z5_AC1",
+      "whileRunningW": 9680,
+      "mostRunsW": [
+        9355,
+        17540
+      ],
+      "runSpreadPct": 85,
+      "days": 185,
+      "fullDays": 183,
+      "uses": 275,
+      "kwhPerDay": 59.85,
+      "weekAgainstWeek": {
+        "comparisons": 172,
+        "totalFalse": 58,
+        "jimatproofFalse": 17,
+        "totalSeesCut": 130,
+        "jimatproofSeesCut": 75,
+        "biggestDropPct": 52,
+        "tooEarly": 35,
+        "notSteady": 137,
+        "jimatproofFalseSteady": 0,
+        "jimatproofSeesCutSteady": 0
+      },
+      "sameMeasurePower": {
+        "tests": 1412,
+        "plain": 411,
+        "checker": 315
+      },
+      "pauses": {
+        "cutPct": 20,
+        "comparisons": 172,
+        "seenAsPauses": 75,
+        "seenAsEarlyStop": 17,
+        "uses": 275,
+        "usesWithoutPause": 269
+      },
+      "everySixthHour": {
+        "stepHours": 6,
+        "cutPct": 20,
+        "noRule": {
+          "tests": 6571,
+          "falseSavings": 1427
+        },
+        "week": {
+          "tests": 3160,
+          "falseSavings": 712,
+          "seen": 2680,
+          "wrongNo": 102
+        },
+        "steady": {
+          "refused": 3160,
+          "falseSavings": 0,
+          "seen": 0,
+          "wrongNo": 0
+        }
+      }
+    }
+  ],
+  "total": {
+    "units": 7,
+    "comparisons": 1032,
+    "totalFalse": 315,
+    "jimatproofFalse": 58,
+    "totalSeesCut": 784,
+    "jimatproofSeesCut": 507,
+    "pauseComparisons": 1032,
+    "seenAsPauses": 510,
+    "seenAsEarlyStop": 63,
+    "sweepLooks": 18784,
+    "sweepFalse": 2708,
+    "sweepSeen": 16720,
+    "tooEarly": 276,
+    "notSteady": 534,
+    "jimatproofFalseSteady": 6,
+    "jimatproofSeesCutSteady": 222,
+    "sweepRefused": 15087,
+    "sweepFalseSteady": 22,
+    "sweepSeenSteady": 3697
+  }
+}

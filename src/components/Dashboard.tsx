@@ -168,7 +168,7 @@ export default function Dashboard({ state }: { state: AppState }) {
               </p>
             </div>
             <SpotTheSaving rounds={state.earlier.rounds} audit={state.earlier.audit} totalDays={state.earlier.days.total} />
-            <MethodBars audit={state.earlier.audit} everyTime={state.earlier.everyTime} pauses={state.earlier.pauses} totalDays={state.earlier.days.total} heldOut={state.heldOut} />
+            <MethodBars audit={state.earlier.audit} everyTime={state.earlier.everyTime} pauses={state.earlier.pauses} totalDays={state.earlier.days.total} heldOut={state.heldOut} others={state.others} />
             <section className="block">
               <h2>Now check a claim someone made to you</h2>
               <div className="card">

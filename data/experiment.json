@@ -316,6 +316,10 @@
     {
       "at": "2026-12-23T08:56:34.000Z",
       "text": "An AI reviewer typed \"a timer cut the bill by 40%\" on the /try page and got \"False\", from a test of power. Claims about running time or the bill are now never called true or false. The 20% cut was also made the way a thermostat makes it: as extra pauses inside each use it is seen in 16 of 16 week-against-week comparisons, as a compressor that stops early in 0 of 16. In 93 of 110 uses the compressor never paused."
+    },
+    {
+      "at": "2026-12-23T10:01:30.000Z",
+      "text": "The rules, unchanged, on a public dataset (CU-BEMS: six air-conditioning units that ran on one floor of an office building in Bangkok, July to December 2018; the protocol was committed before the file was downloaded). Week against week, 1,032 comparisons: the total called a saving in 315, JimatProof in 58. All 58 were on the five units whose power swings with the load; on the one unit with a steady power, 0 of 172. A steady-power rule was added afterwards: no verdict when the uses on either side of the change did not draw a steady power. With it, 6 false savings are left in the 222 comparisons still judged. The rule comes from these units, so that is not a test of it. On the author's own meter it refuses nothing, in both periods (September was run a fourth time for this)."
     }
   ],
   "identify": {

@@ -58,6 +58,30 @@ export interface EarlierSummary {
   };
 }
 
+/** The same audit on units from a public dataset (scripts/public-dataset.ts). Aggregates only. */
+export interface OtherUnits {
+  source: string;
+  file: string;
+  period: { first: string; last: string };
+  units: {
+    unit: string;
+    uses: number;
+    whileRunningW: number | null;
+    mostRunsW: [number | null, number | null];
+    runSpreadPct: number | null;
+    weekAgainstWeek: { comparisons: number; totalFalse: number; jimatproofFalse: number; totalSeesCut: number; jimatproofSeesCut: number; tooEarly: number; notSteady: number; jimatproofFalseSteady: number; jimatproofSeesCutSteady: number };
+    sameMeasurePower: { tests: number; plain: number; checker: number };
+    pauses: { comparisons: number; seenAsPauses: number; seenAsEarlyStop: number } | null;
+    everySixthHour: { week: { tests: number; falseSavings: number; seen: number }; steady: { refused: number; falseSavings: number; seen: number } } | null;
+  }[];
+  total: Record<string, number>;
+}
+
+export function loadOthers(): OtherUnits | null {
+  const file = path.join(process.cwd(), "data", "public-dataset-summary.json");
+  return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as OtherUnits) : null;
+}
+
 /** The finished rules on readings never used to set them (scripts/held-out.ts). */
 export function loadHeldOut(): HeldOut | null {
   const file = path.join(process.cwd(), "data", "held-out-summary.json");

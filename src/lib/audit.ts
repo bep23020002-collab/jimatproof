@@ -21,7 +21,7 @@
 
 import type { Analysis } from "./claims";
 import { WINDOWS } from "./days";
-import { type Use, type UseMetric, type UseOverall, CLAIM_MARGIN, claimP, toUses, verifyUses, weekEachSide } from "./mvUses";
+import { type Use, type UseMetric, type UseOverall, CLAIM_MARGIN, claimP, steadyEachSide, toUses, verifyUses, weekEachSide } from "./mvUses";
 import { localTime, mean } from "./readings";
 import { type Run, groupSessions } from "./sessions";
 import type { WeatherData } from "./weather";
@@ -51,6 +51,10 @@ export interface TotalsRow {
   /** A cut in power put into the later days by code: who sees it? */
   plainSeen: number;
   checkerSeen: number;
+  /** With the steady-power rule (added after the public-dataset run): comparisons refused because the power was not steady, and what is left. */
+  notSteady: number;
+  steadyFalse: number;
+  steadySeen: number;
 }
 
 export interface Audit {
@@ -142,7 +146,7 @@ export function auditMethods(a: Pick<Analysis, "days" | "uses">): Audit {
     { days: 3, need: 2 },
     { days: 7, need: 5 },
   ].map(({ days, need }): TotalsRow => {
-    const row: TotalsRow = { days, comparisons: 0, plainFalse: 0, checkerFalse: 0, tooEarly: 0, biggestPct: 0, plainSeen: 0, checkerSeen: 0 };
+    const row: TotalsRow = { days, comparisons: 0, plainFalse: 0, checkerFalse: 0, tooEarly: 0, biggestPct: 0, plainSeen: 0, checkerSeen: 0, notSteady: 0, steadyFalse: 0, steadySeen: 0 };
     for (let i = days; i + days <= all.length; i++) {
       const pick = (from: number) => all.slice(from, from + days).filter((d) => kwh.has(d)).map((d) => kwh.get(d)!);
       const before = pick(i - days);
@@ -156,9 +160,15 @@ export function auditMethods(a: Pick<Analysis, "days" | "uses">): Audit {
       row.biggestPct = Math.max(row.biggestPct, Math.round(pct));
       if (pct >= PLAIN_CUT) row.plainFalse++;
       if (!weekEachSide(uses, at)) row.tooEarly++;
-      if (says(uses, at, "avgW")) row.checkerFalse++;
+      const steady = steadyEachSide(uses, at).steady;
+      const falseSaving = says(uses, at, "avgW");
+      const cutSeen = says(lowered("avgW"), at, "avgW");
+      if (weekEachSide(uses, at) && !steady) row.notSteady++;
+      if (falseSaving) row.checkerFalse++;
+      if (falseSaving && steady) row.steadyFalse++;
       if (pctLess(before, after.map((x) => x * f)) >= PLAIN_CUT) row.plainSeen++;
-      if (says(lowered("avgW"), at, "avgW")) row.checkerSeen++;
+      if (cutSeen) row.checkerSeen++;
+      if (cutSeen && steady) row.steadySeen++;
       if (days === 7)
         for (const metric of METRICS) {
           const own = lowered(metric);
@@ -181,6 +191,9 @@ export function auditMethods(a: Pick<Analysis, "days" | "uses">): Audit {
     biggestPct: Math.max(...rows.map((r) => r.biggestPct)),
     plainSeen: sum("plainSeen"),
     checkerSeen: sum("checkerSeen"),
+    notSteady: sum("notSteady"),
+    steadyFalse: sum("steadyFalse"),
+    steadySeen: sum("steadySeen"),
   };
   return { totals: { cutPct, rows, all: allRows }, total, byMetric, skipped, seenByMetric };
 }
@@ -195,6 +208,8 @@ export interface EveryTime {
   noRule: { tests: number; falseSavings: number };
   /** Looks with a week on each side: what JimatProof really answers. */
   week: { tests: number; falseSavings: number; seen: number; wrongNo: number };
+  /** The same looks with the steady-power rule: how many it refuses, and what is left. */
+  steady: { refused: number; falseSavings: number; seen: number; wrongNo: number };
 }
 
 /**
@@ -205,7 +220,7 @@ export interface EveryTime {
 export function everyTime(uses: Use[], end: number, stepHours = 2, cutPct = 20): EveryTime {
   const hour = 3_600_000;
   const f = 1 - cutPct / 100;
-  const out: EveryTime = { stepHours, cutPct, noRule: { tests: 0, falseSavings: 0 }, week: { tests: 0, falseSavings: 0, seen: 0, wrongNo: 0 } };
+  const out: EveryTime = { stepHours, cutPct, noRule: { tests: 0, falseSavings: 0 }, week: { tests: 0, falseSavings: 0, seen: 0, wrongNo: 0 }, steady: { refused: 0, falseSavings: 0, seen: 0, wrongNo: 0 } };
   const plan = (actionAt: number) => ({ actionAt, windowId: "all", metric: "avgW" as const, iterations: 4_000 });
   for (let t = Math.ceil(uses[0].start / hour) * hour; t < end; t += stepHours * hour)
     for (const look of LOOKS) {
@@ -219,10 +234,18 @@ export function everyTime(uses: Use[], end: number, stepHours = 2, cutPct = 20):
       if (wrong) out.noRule.falseSavings++;
       if (!weekEachSide(seen, t)) continue;
       const cut = verifyUses(seen.map((u) => (u.start >= t ? { ...u, avgW: u.avgW * f, kwh: u.kwh * f } : u)), plan(t));
+      const steady = steadyEachSide(seen, t).steady;
+      const wrongNo = (claimP(cut, cutPct - CLAIM_MARGIN, 4_000) ?? 1) < 0.05;
       out.week.tests++;
       if (wrong) out.week.falseSavings++;
       if (cut.overall === "verified") out.week.seen++;
-      if ((claimP(cut, cutPct - CLAIM_MARGIN, 4_000) ?? 1) < 0.05) out.week.wrongNo++;
+      if (wrongNo) out.week.wrongNo++;
+      if (!steady) out.steady.refused++;
+      else {
+        if (wrong) out.steady.falseSavings++;
+        if (cut.overall === "verified") out.steady.seen++;
+        if (wrongNo) out.steady.wrongNo++;
+      }
     }
   return out;
 }

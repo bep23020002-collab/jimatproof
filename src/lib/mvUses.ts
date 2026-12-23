@@ -3,7 +3,7 @@
 // an hour at 33 °C needs more cooling than an hour at 27 °C.
 
 import { type Window, meterDay, windowById } from "./days";
-import { mean, round } from "./readings";
+import { mean, quantile, round } from "./readings";
 import type { Session } from "./sessions";
 import { blockPermutationTest, linearFit, median } from "./stats";
 import { type WeatherData, meanTemp, rainBetween } from "./weather";
@@ -213,6 +213,42 @@ export function avg(v: number[]): number | null {
  * So a claim of X% is only called false when a cut 5 points smaller than X is ruled out too.
  */
 export const CLAIM_MARGIN = 5;
+
+/**
+ * A power-per-use test assumes a machine that draws about the same power every time it runs. On six office units from
+ * a public dataset (scripts/public-dataset.ts) the rules as they stood called savings nobody had recorded, all of them
+ * on the five units whose power swings with the load. So a change is judged only when, on each side of it, the uses
+ * drew a steady power: 90th minus 10th percentile under 20% of the median, the "looks fixed-speed" line the inverter
+ * check already had. The rule comes from those units and does not remove every false saving on them.
+ */
+export const STEADY_SPREAD_PCT = 20;
+
+export interface Band {
+  fromW: number;
+  toW: number;
+  spreadPct: number;
+}
+
+/** Power drawn while the appliance was actually running in a use (pauses left out). */
+export const onPower = (u: Use): number => (u.onMinutes > 0 ? (u.kwh * 60_000) / u.onMinutes : Number.NaN);
+
+/** Where most uses' running power lies. Null with fewer than 3 uses: too few to say. */
+export function powerBand(uses: Use[]): Band | null {
+  const v = uses.map(onPower).filter((x) => Number.isFinite(x));
+  if (v.length < 3) return null;
+  const mid = quantile(v, 0.5);
+  if (!(mid > 0)) return null;
+  const from = quantile(v, 0.1);
+  const to = quantile(v, 0.9);
+  return { fromW: Math.round(from), toW: Math.round(to), spreadPct: Math.round(((to - from) / mid) * 100) };
+}
+
+/** Did the uses draw a steady power on each side of the change? `worst` is the wider side when they did not. */
+export function steadyEachSide(uses: Use[], actionAt: number): { steady: boolean; worst: Band | null } {
+  const sides = [powerBand(uses.filter((u) => u.end <= actionAt)), powerBand(uses.filter((u) => u.start >= actionAt))].filter((b): b is Band => b !== null);
+  const worst = sides.sort((x, y) => y.spreadPct - x.spreadPct)[0] ?? null;
+  return worst && worst.spreadPct >= STEADY_SPREAD_PCT ? { steady: false, worst } : { steady: true, worst: null };
+}
 
 /** A verdict about a change needs about a week of uses on each side of it. */
 export const WEEK_DAYS = 7;

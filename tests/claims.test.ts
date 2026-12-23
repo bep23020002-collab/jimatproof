@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyse, changeAbout, changeFacts, claimChange, claimHotter, claimInverter, claimNightOnly, judgeChange, judgeNotPower, noteHour, slopeTest } from "@/lib/claims";
+import { STEADY_SPREAD_PCT, powerBand, steadyEachSide } from "@/lib/mvUses";
 import { type Reading, localTime } from "@/lib/readings";
 import type { WeatherData } from "@/lib/weather";
 
@@ -147,5 +148,32 @@ describe("noteHour", () => {
     expect(noteHour(r, ready, Date.parse("2026-12-05T18:00:00+08:00")).evidence).toBe("e. (You said 18:00; the sample house is judged from 08:00 that day.)");
     expect(noteHour(r, ready, localTime("2026-12-05", 8))).toBe(r);
     expect(noteHour(r, null, Date.parse("2026-12-05T18:00:00+08:00"))).toBe(r);
+  });
+});
+
+describe("a change is judged only when the appliance drew a steady power on each side", () => {
+  const days = Array.from({ length: 28 }, (_, i) => new Date(Date.UTC(2026, 10, 21 + i)).toISOString().slice(0, 10));
+  const at = localTime("2026-12-05", 8);
+  const base = analyse(house(days, () => 45), null).uses;
+  it("a steady machine with a real 30% cut is still judged: the cut itself does not count as unsteady", () => {
+    const cut = base.map((u) => (u.start >= at ? { ...u, avgW: u.avgW * 0.7, kwh: u.kwh * 0.7 } : u));
+    expect(steadyEachSide(cut, at)).toEqual({ steady: true, worst: null });
+    expect(judgeChange(changeFacts(cut, at)).verdict).toBe("true");
+  });
+  it("a machine whose power swings from use to use is not judged, whatever the numbers say", () => {
+    const swing = base.map((u, i) => {
+      const k = (u.start >= at ? 0.7 : 1) * (i % 3 === 0 ? 0.6 : i % 3 === 1 ? 1 : 1.4);
+      return { ...u, avgW: u.avgW * k, kwh: u.kwh * k };
+    });
+    const s = steadyEachSide(swing, at);
+    expect(s.steady).toBe(false);
+    expect(s.worst!.spreadPct).toBeGreaterThanOrEqual(STEADY_SPREAD_PCT);
+    const r = judgeChange(changeFacts(swing, at), "avgW", 30);
+    expect(r.verdict).toBe("not_proven");
+    expect(r.evidence).toContain("did not draw a steady power");
+  });
+  it("needs three uses to say anything about a side", () => {
+    expect(powerBand(base.slice(0, 2))).toBeNull();
+    expect(powerBand(base)!.spreadPct).toBeLessThan(STEADY_SPREAD_PCT);
   });
 });

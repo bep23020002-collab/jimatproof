@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Audit, EveryTime, PauseTest, HeldOut, Round } from "@/lib/audit";
+import type { OtherUnits } from "@/lib/earlier";
 
 const span = (d: number) => (d === 1 ? "day" : d === 7 ? "week" : `${d} days`);
 /** What a plain comparison would say: 10% less or more counts as a saving. */
@@ -180,6 +181,32 @@ export function GuardCard({ log }: { log: { draft: unknown }[] }) {
   );
 }
 
+/** Units from a public dataset: where the rules held, where they did not, and the rule that came out of it. */
+function OthersCard({ o }: { o: OtherUnits }) {
+  const ran = o.units.filter((u) => u.uses > 0);
+  const steady = ran.filter((u) => (u.runSpreadPct ?? 100) < 20);
+  const sum = (us: typeof ran, f: (u: (typeof ran)[number]) => number) => us.reduce((n, u) => n + f(u), 0);
+  const t = o.total;
+  return (
+    <div className="card exam">
+      <b>And on air conditioners that are not mine? {ran.length} office units in Bangkok, from a public dataset</b>
+      <p>
+        With my rules unchanged, week against week over six months: the total “saved” in <b>{t.totalFalse} of {t.comparisons.toLocaleString("en")}</b>, JimatProof in{" "}
+        <b className="bad-t">{t.jimatproofFalse}</b>. All {t.jimatproofFalse} came from the {ran.length - steady.length} units whose power swings with the load. On the {steady.length === 1 ? "one unit" : `${steady.length} units`} that
+        {steady.length === 1 ? " draws" : " draw"} a steady power, like mine: <b className="ok-t">{sum(steady, (u) => u.weekAgainstWeek.jimatproofFalse)} of {sum(steady, (u) => u.weekAgainstWeek.comparisons)}</b>.
+      </p>
+      <p style={{ marginBottom: 0 }}>
+        So JimatProof now refuses to judge an appliance whose power is not steady. On these units it then judges {t.comparisons - t.tooEarly - t.notSteady} of the comparisons, and {t.jimatproofFalseSteady} of them{" "}
+        {t.jimatproofFalseSteady === 1 ? "is" : "are"} still false savings.{" "}
+        <span className="muted">
+          The rule was made from these same units, so this is not a test of it. Nobody recorded changes in that building, so a “false” saving there may be a real change. Data: CU-BEMS
+          (Pipattanasomporn et al., 2020), CC BY 4.0.
+        </span>
+      </p>
+    </div>
+  );
+}
+
 const weekOf = (a: Audit) => a.totals.rows.find((r) => r.days === 7)!;
 const monthOf = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -204,7 +231,7 @@ function Bar({ name, n, of, cls }: { name: string; n: number; of: number; cls: s
 }
 
 /** The headline result as bars, then what it does and does not show. */
-export function MethodBars({ audit, everyTime, pauses, totalDays, heldOut }: { audit: Audit; everyTime: EveryTime; pauses: PauseTest; totalDays: number; heldOut?: HeldOut | null }) {
+export function MethodBars({ audit, everyTime, pauses, totalDays, heldOut, others }: { audit: Audit; everyTime: EveryTime; pauses: PauseTest; totalDays: number; heldOut?: HeldOut | null; others?: OtherUnits | null }) {
   const week = weekOf(audit);
   const short = audit.totals.rows.filter((r) => r.days < 7);
   const add = (k: "comparisons" | "plainFalse") => short.reduce((n, r) => n + r[k], 0);
@@ -245,6 +272,7 @@ export function MethodBars({ audit, everyTime, pauses, totalDays, heldOut }: { a
           </p>
         </div>
       )}
+      {others && <OthersCard o={others} />}
       <details className="math card">
         <summary>How the one-week rule came about, what the luck check adds, and what it cannot do</summary>
         <p>
