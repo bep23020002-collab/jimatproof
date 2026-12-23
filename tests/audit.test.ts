@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditMethods, everyTime, gameRounds } from "@/lib/audit";
+import { auditMethods, everyTime, gameRounds, withPauses } from "@/lib/audit";
 import type { DayStats } from "@/lib/days";
 import type { Use } from "@/lib/mvUses";
 import { localTime } from "@/lib/readings";
@@ -70,5 +70,17 @@ describe("audit: who finds savings when nothing changed?", () => {
     const r = auditMethods(record(1.8));
     const sum = Object.values(r.byMetric).reduce((s, t) => s + t.tests, 0);
     expect(sum).toBe(r.total.tests);
+  });
+});
+
+describe("withPauses", () => {
+  it("removes the share of running time and energy, and keeps the length of the use", () => {
+    const run = { start: 0, end: 100 * 60_000, minutes: 100, meanW: 900, medianW: 900, kwh: 1.5 };
+    const out = withPauses(run, 0.2, 10);
+    expect(out).toHaveLength(3);
+    expect(out[0].start).toBe(0);
+    expect(out.at(-1)!.end).toBeCloseTo(run.end, 3);
+    expect(out.reduce((s, r) => s + r.minutes, 0)).toBeCloseTo(80, 6);
+    expect(out.reduce((s, r) => s + r.kwh, 0)).toBeCloseTo(1.2, 6);
   });
 });

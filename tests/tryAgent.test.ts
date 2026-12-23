@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { kindMismatch, parseTryInput, runTryAgent } from "@/lib/agent/tryAgent";
+import { kindMismatch, parseTryInput, readChange, runTryAgent } from "@/lib/agent/tryAgent";
 import { analyse, claimTimeShare, timeShare } from "@/lib/claims";
 import { type Reading, localTime } from "@/lib/readings";
 import { takeLiveRun, tryKey } from "@/lib/tryStore";
@@ -211,5 +211,15 @@ describe("\"not 30%\" is not \"nothing\"", () => {
   });
   it("lets through what the meter can show", () => {
     for (const s of ["Power fell only 3.7%, far short of 30%.", "Cuts of 15% or more are ruled out; a smaller one is not.", "Luck alone looks this good 15% of the time."]) expect(saysNoEffect(s)).toBe(false);
+  });
+});
+
+describe("when Gemini is not available", () => {
+  const last = Date.parse("2026-12-22T23:00:00+08:00");
+  it("code reads the date, the hour and the size of a simple claim", () => {
+    expect(readChange("The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.", last)).toEqual({ at: "2026-12-14 08:00", claimedPct: 30 });
+    expect(readChange("Since December 5th at 6:30 pm it uses 15 percent less", last)).toEqual({ at: "2026-12-05 18:30", claimedPct: 15 });
+    expect(readChange("I cleaned it on 30 Dec", last)?.at).toBe("2025-12-30 08:00");
+    expect(readChange("It is mostly used in the evening", last)).toBeNull();
   });
 });

@@ -983,6 +983,14 @@
       "wrongNo": 0
     }
   },
+  "pauses": {
+    "cutPct": 20,
+    "comparisons": 16,
+    "seenAsPauses": 16,
+    "seenAsEarlyStop": 0,
+    "uses": 110,
+    "usesWithoutPause": 93
+  },
   "rounds": [
     {
       "days": 3,

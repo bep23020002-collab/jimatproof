@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { type TryResult, parseTryInput, runTryAgent } from "@/lib/agent/tryAgent";
+import { type TryResult, parseTryInput, runTryAgent, withoutGemini } from "@/lib/agent/tryAgent";
 import { geminiConfigured } from "@/lib/agent/gemini";
 import { loadEarlier } from "@/lib/earlier";
 import { canWrite } from "@/lib/experiment";
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Bad request." }, { status: 400 });
   }
   const earlier = sample ? loadEarlier() : null;
-  const long = earlier ? { changes: earlier.changes, provable: earlier.provable, record: earlier.record, days: earlier.days } : undefined;
+  const long = earlier ? { changes: earlier.changes, provable: earlier.provable, record: earlier.record, days: earlier.days, timeSeen: earlier.audit.seenByMetric.minutes } : undefined;
   const key = tryKey(input, question);
   const hit = cached(key);
   if (hit) return NextResponse.json({ ...hit, cached: true });
@@ -39,14 +39,13 @@ export async function POST(req: Request) {
 
   if (!geminiConfigured()) {
     if (recorded) return NextResponse.json(fromRecord("No Gemini API key on this server, so this is a recorded live run on the same data and question."));
-    return NextResponse.json({ ...(await runTryAgent(input, question)) });
+    return NextResponse.json({ ...(await runTryAgent(input, question, long)) });
   }
   const ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
   const blocked = takeLiveRun(ip);
   if (blocked) {
     if (recorded) return NextResponse.json(fromRecord(`${blocked} Showing a recorded live run on the same data and question.`));
-    const r: TryResult = { source: "code-only", question, answer: null, verdict: null, check: null, reason: blocked, at: new Date().toISOString() };
-    return NextResponse.json(r);
+    return NextResponse.json(withoutGemini(input, question, blocked, long));
   }
   const r = await runTryAgent(input, question, long);
   if (r.source === "gemini") {

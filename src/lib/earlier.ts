@@ -3,7 +3,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import type { Audit, EveryTime, HeldOut, Round } from "./audit";
+import type { Audit, EveryTime, PauseTest, HeldOut, Round } from "./audit";
 import type { ChangeFacts, ClaimInput, ClaimResult, Verdict } from "./claims";
 import { MIN_DROP_PCT, WEEK_DAYS } from "./mvUses";
 
@@ -42,6 +42,8 @@ export interface EarlierSummary {
   audit: Audit;
   /** Every second hour as the pretend change: with and without the one-week rule. */
   everyTime: EveryTime;
+  /** The 20% cut made as a thermostat makes it: extra pauses, or stopping early. */
+  pauses: PauseTest;
   /** Rounds of the front-page game (undated percentages). */
   rounds: Round[];
   checker: {
@@ -100,11 +102,11 @@ export function proofFor(provable: EarlierSummary["provable"], windowId: string,
       inWords: `A ${cutPct}% cut is smaller than any cut tested (the smallest is ${smallest}%), so this meter cannot back any test length for it.`,
     };
   }
-  const caught = PROOF_DAYS.map((days) => ({ days, pct: row[`catches${days}Pct` as const] ?? null })).filter(
-    (c, i) => i < 2 || c.pct !== null,
-  );
   // A verdict needs a week on each side, so no test is shorter than two weeks.
-  const hit = caught.find((c) => c.days >= 2 * WEEK_DAYS && (c.pct ?? 0) >= 80);
+  const caught = PROOF_DAYS.map((days) => ({ days, pct: row[`catches${days}Pct` as const] ?? null })).filter(
+    (c) => c.days >= 2 * WEEK_DAYS && (c.days === 2 * WEEK_DAYS || c.pct !== null),
+  );
+  const hit = caught.find((c) => (c.pct ?? 0) >= 80);
   const size = row.cutPct === cutPct ? `A ${cutPct}% cut` : `A ${cutPct}% cut was not tested; the next smaller size tested, ${row.cutPct}%,`;
   const rates = `was caught ${caught.map((c) => `${c.pct ?? 0}%`).join(", ")} of the time with ${caught.map((c) => c.days).join(", ")} days of normal use (80% needed)`;
   const longest = caught[caught.length - 1].days;

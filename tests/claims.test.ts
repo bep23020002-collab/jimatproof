@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyse, claimChange, claimHotter, claimInverter, claimNightOnly, slopeTest } from "@/lib/claims";
+import { analyse, changeAbout, changeFacts, claimChange, claimHotter, claimInverter, claimNightOnly, judgeChange, judgeNotPower, slopeTest } from "@/lib/claims";
 import { type Reading, localTime } from "@/lib/readings";
 import type { WeatherData } from "@/lib/weather";
 
@@ -114,5 +114,28 @@ describe("a claim that names a size", () => {
     expect(claimChange(huge, at).verdict).toBe("too_early");
     expect(claimChange(huge, at).evidence).toContain("4 after it");
     expect(claimP(verify((few as { uses: never }).uses, { actionAt: at, windowId: "all", metric: "avgW" }), 30)).toBeGreaterThanOrEqual(0.05);
+  });
+});
+
+describe("claims about hours or the bill are not judged as power", () => {
+  it("reads what the claim is about from its words", () => {
+    expect(changeAbout("My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.")).toBe("running_time");
+    expect(changeAbout("Since 5 Dec we switch it off earlier.")).toBe("running_time");
+    expect(changeAbout("The new filter cut the bill by 20%")).toBe("bill_or_total");
+    expect(changeAbout("The technician cleaned the filter on 10 Dec at 9 am and now it uses 15% less electricity.")).toBe("bill_or_total");
+    expect(changeAbout("The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.")).toBe("power");
+    expect(changeAbout("The technician fixed it on 10 Dec")).toBeNull();
+  });
+  it("never answers True or False, and says what the power did", () => {
+    const at = localTime("2026-12-05", 8);
+    const uses = analyse(house(Array.from({ length: 28 }, (_, i) => new Date(Date.UTC(2026, 10, 21 + i)).toISOString().slice(0, 10)), () => 45), null).uses;
+    const f = changeFacts(uses, at);
+    expect(judgeChange(f, "avgW", 40).verdict).toBe("false");
+    for (const about of ["running_time", "bill_or_total"] as const) {
+      const r = judgeNotPower(f, about, 40, { checker: 2, comparisons: 16 });
+      expect(r.verdict).toBe("not_proven");
+      expect(r.evidence).toContain("The power in each use");
+    }
+    expect(judgeNotPower({ ...f, weekEachSide: false }, "running_time").verdict).toBe("too_early");
   });
 });

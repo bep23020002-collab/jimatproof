@@ -12,14 +12,19 @@
 // 3. Every second hour as the pretend change, not only 08:00 (everyTime): this is what showed that less than a
 //    week after the change can give a false saving, and why the one-week rule exists.
 //
+// 4. The same cut made the way a thermostat makes it (pauseTest): the compressor still draws its usual watts but runs
+//    less. Extra pauses inside a use are seen; a compressor that stops early and stays off looks like a shorter use.
+//
 // Every date is tried as a pretend change. Combinations with under a week or fewer than 3 uses on a side cannot be
 // judged by JimatProof; they are left out for both and counted in `skipped`. Tests that share days are not independent,
 // so these are shares seen on one meter, not a formal error rate. "Real" cuts are put in by code.
 
 import type { Analysis } from "./claims";
 import { WINDOWS } from "./days";
-import { type Use, type UseMetric, type UseOverall, CLAIM_MARGIN, claimP, verifyUses, weekEachSide } from "./mvUses";
+import { type Use, type UseMetric, type UseOverall, CLAIM_MARGIN, claimP, toUses, verifyUses, weekEachSide } from "./mvUses";
 import { localTime, mean } from "./readings";
+import { type Run, groupSessions } from "./sessions";
+import type { WeatherData } from "./weather";
 
 const METRICS: UseMetric[] = ["avgW", "minutes", "kwh"];
 /** Days on each side of the pretend change; null = the whole record. */
@@ -219,6 +224,49 @@ export function everyTime(uses: Use[], end: number, stepHours = 2, cutPct = 20):
       if (cut.overall === "verified") out.week.seen++;
       if ((claimP(cut, cutPct - CLAIM_MARGIN, 4_000) ?? 1) < 0.05) out.week.wrongNo++;
     }
+  return out;
+}
+
+export interface PauseTest {
+  cutPct: number;
+  /** Week-against-week comparisons, as in the headline result. */
+  comparisons: number;
+  /** The later uses keep their watts and their length, with extra pauses inside them. */
+  seenAsPauses: number;
+  /** The compressor stops early at the end of each run and stays off: the use just looks shorter. */
+  seenAsEarlyStop: number;
+  uses: number;
+  /** Uses in which the compressor never paused at all: the thermostat was hardly ever reached. */
+  usesWithoutPause: number;
+}
+
+const piece = (r: Run, start: number, end: number): Run => ({ ...r, start, end, minutes: (end - start) / 60_000, kwh: (r.kwh * (end - start)) / (r.end - r.start) });
+
+/** The same run with a share of it turned into evenly spread pauses of about `pauseMin` minutes. */
+export function withPauses(r: Run, share: number, pauseMin: number): Run[] {
+  const off = (r.end - r.start) * share;
+  const n = Math.max(1, Math.round(off / (pauseMin * 60_000)));
+  const on = (r.end - r.start - off) / (n + 1);
+  return Array.from({ length: n + 1 }, (_, k) => piece(r, r.start + k * (on + off / n), r.start + k * (on + off / n) + on));
+}
+
+/** Multiplying watts by 0.8 is not what a thermostat does, so the 20% cut is also made by running the compressor less. */
+export function pauseTest(a: Pick<Analysis, "days" | "uses">, runs: Run[], weather: WeatherData | null, pauseMin: number, cutPct = 20): PauseTest {
+  const all = a.days.map((d) => d.day);
+  const share = cutPct / 100;
+  const sessions = groupSessions(runs);
+  const out: PauseTest = { cutPct, comparisons: 0, seenAsPauses: 0, seenAsEarlyStop: 0, uses: sessions.length, usesWithoutPause: sessions.filter((s) => s.runs === 1).length };
+  for (let i = 7; i + 7 <= all.length; i++) {
+    const at = localTime(all[i], 8);
+    const days = new Set(all.slice(i - 7, i + 7));
+    const seen = (change: (r: Run) => Run[]) => {
+      const uses = toUses(groupSessions(runs.flatMap((r) => (r.start >= at ? change(r) : [r]))), weather).filter((u) => days.has(u.day));
+      return weekEachSide(uses, at) && verifyUses(uses, { actionAt: at, windowId: "all", metric: "avgW", iterations: 4_000 }).overall === "verified";
+    };
+    out.comparisons++;
+    if (seen((r) => withPauses(r, share, pauseMin))) out.seenAsPauses++;
+    if (seen((r) => [piece(r, r.start, r.end - (r.end - r.start) * share)])) out.seenAsEarlyStop++;
+  }
   return out;
 }
 

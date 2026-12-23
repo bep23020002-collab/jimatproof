@@ -66,11 +66,11 @@ let todayCount = 0;
 
 export function dailyLimit(): number {
   const n = Number(process.env.TRY_AI_DAILY_LIMIT);
-  return Number.isFinite(n) && n >= 0 ? n : 12;
+  return Number.isFinite(n) && n >= 0 ? n : 24;
 }
 
 /** null if a live run is allowed (and counts it); otherwise the reason it is not. */
-export function takeLiveRun(ip: string, perHour = 4): string | null {
+export function takeLiveRun(ip: string, perHour = 8): string | null {
   const now = Date.now();
   const d = new Date(now + 8 * 3_600_000).toISOString().slice(0, 10);
   if (d !== today) {

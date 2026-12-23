@@ -9,9 +9,10 @@
         "appliance": "",
         "claimTested": "How many days would I need to prove a 20% cut?",
         "basedOn": "days_to_prove",
-        "explanation": "Simulations using your 29 days of recorded data show that 14 days of normal use are required to prove a 20% cut. At 7 days, the check only catches the cut 85% of the time, whereas 14 days achieve 100% reliability.",
-        "nextStep": "14 days"
+        "explanation": "To prove a 20% cut, you need 14 days of data split evenly between a week before and a week after the change. This duration reliably catches a 20% difference in power usage.",
+        "nextStep": "Log one full week as normal, make the change, then log one full week after it. More weeks on each side make the answer firmer."
       },
+      "nextStepWas": "14 days",
       "verdict": null,
       "check": null,
       "model": "gemini-3.5-flash-lite",
@@ -27,10 +28,6 @@
             "daysNeeded": 14,
             "points": [
               {
-                "days": 7,
-                "catchesPct": 85
-              },
-              {
                 "days": 14,
                 "catchesPct": 100
               },
@@ -43,11 +40,54 @@
                 "catchesPct": 100
               }
             ],
-            "inWords": "A 20% cut was caught 85%, 100%, 100%, 100% of the time with 7, 14, 21, 28 days of normal use (80% needed), so 14 days are needed (a week before the change and a week after)."
+            "inWords": "A 20% cut was caught 100%, 100%, 100% of the time with 14, 21, 28 days of normal use (80% needed), so 14 days are needed (a week before the change and a week after)."
           }
         }
       ],
-      "at": "2026-12-23T08:35:47.934Z"
+      "at": "2026-12-23T09:02:55.933Z"
+    }
+  },
+  {
+    "key": "4864368781d4dc0b56a35d4f",
+    "question": "My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.",
+    "result": {
+      "source": "gemini",
+      "question": "My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.",
+      "answer": {
+        "appliance": "",
+        "claimTested": "My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.",
+        "basedOn": "check_change",
+        "explanation": "The meter cannot prove a 40% cut to the bill because a 20% cut in running time is seen in only 2 of 16 week-against-week tests, making habit changes too noisy to confirm. The power in each use changed by -1.7% over 18 days after against 11 before, ruling out cuts of 10% or more.",
+        "nextStep": "Ask the same thing about its power, which this meter can judge. For hours or the bill, no short test settles it, because habits change from week to week."
+      },
+      "nextStepWas": "To test if the timer changed your usage, log more days until you have enough weeks of data to separate your schedule changes from normal weekly variation.",
+      "verdict": "not_proven",
+      "check": {
+        "id": "change-other",
+        "claim": "The change made at 2026-12-05 08:00 made it run less by 40%.",
+        "verdict": "not_proven",
+        "evidence": "This is about how long it runs, and people change that from week to week anyway. On this meter a 20% cut in running time, put in by code, is seen in only 2 of 16 week-against-week tests. So the meter cannot say yes or no yet. The power in each use: -1.7%, 18 days after against 11 before, with outdoor temperature counted. Cuts of 10% or more are ruled out; a smaller one is not. So any bigger saving would have to come from running it less. (You said 18:00; the sample house is judged from 08:00 that day.)",
+        "rule": "JimatProof can only judge the power drawn in each use. Running time and totals move with people's habits, so a claim about them is never called true or false."
+      },
+      "model": "gemini-3.5-flash-lite",
+      "trace": [
+        {
+          "name": "check_change",
+          "args": {
+            "about": "bill_or_total",
+            "claimedPct": 40,
+            "at": "2026-12-05 18:00"
+          },
+          "result": {
+            "id": "change-other",
+            "claim": "The change made at 2026-12-05 08:00 made it run less by 40%.",
+            "verdict": "not_proven",
+            "evidence": "This is about how long it runs, and people change that from week to week anyway. On this meter a 20% cut in running time, put in by code, is seen in only 2 of 16 week-against-week tests. So the meter cannot say yes or no yet. The power in each use: -1.7%, 18 days after against 11 before, with outdoor temperature counted. Cuts of 10% or more are ruled out; a smaller one is not. So any bigger saving would have to come from running it less. (You said 18:00; the sample house is judged from 08:00 that day.)",
+            "rule": "JimatProof can only judge the power drawn in each use. Running time and totals move with people's habits, so a claim about them is never called true or false."
+          }
+        }
+      ],
+      "at": "2026-12-23T09:02:10.762Z"
     }
   },
   {
@@ -60,9 +100,10 @@
         "appliance": "",
         "claimTested": "The plug-in energy saver fitted on 14 Dec at 8 am cut its power by 30%.",
         "basedOn": "check_change",
-        "explanation": "The meter tested the claim that the plug-in energy saver cut the average power per use by 30% from 14 Dec at 8 am. The check found that the average power actually increased by 1.3% in the 9 days after the change compared to the 20 days before, when counting outdoor temperature. Cuts of 10% or more are ruled out by the meter.",
-        "nextStep": "Remove the plug-in device entirely and compare power use over another two weeks to see if it makes any difference to your bills."
+        "explanation": "We tested whether the average power used while running dropped by 30% after 14 Dec at 8 am. The meter shows the power actually increased by 1.3% in the 9 days after the change compared to the 20 days before, even after accounting for outdoor temperature. Cuts of 10% or more are ruled out by the meter.",
+        "nextStep": "Ask for proof: a week of meter readings before and a week after, on the same appliance."
       },
+      "nextStepWas": "Since the plug-in device did not cut power by 30% or even 10%, you can remove it to save a little space on the wall.",
       "verdict": "false",
       "check": {
         "id": "change",
@@ -77,7 +118,8 @@
           "name": "check_change",
           "args": {
             "claimedPct": 30,
-            "at": "2026-12-14 08:00"
+            "at": "2026-12-14 08:00",
+            "about": "power"
           },
           "result": {
             "id": "change",
@@ -88,45 +130,7 @@
           }
         }
       ],
-      "at": "2026-12-23T08:35:06.548Z"
-    }
-  },
-  {
-    "key": "a670f09cbb7ed7088cbada7e",
-    "question": "It's an inverter, so it never fully switches off.",
-    "result": {
-      "source": "gemini",
-      "question": "It's an inverter, so it never fully switches off.",
-      "answer": {
-        "appliance": "",
-        "claimTested": "It's an inverter, so it never fully switches off.",
-        "basedOn": "check_inverter",
-        "explanation": "The check for an inverter tested whether the power varies while running and stays on between cycles. The meter shows that most runs draw between 829 W and 954 W (a 14% spread) and it switches fully off between runs (typical pause 13.3 min). A narrow band with full stops looks fixed-speed, so the claim is unlikely.",
-        "nextStep": "Check the model label or manual on the indoor or outdoor unit to see if the compressor is rated as a variable-speed inverter or a fixed-speed type."
-      },
-      "verdict": "unlikely",
-      "check": {
-        "id": "inverter",
-        "claim": "It is an inverter air conditioner.",
-        "verdict": "unlikely",
-        "evidence": "While running, most runs draw 829–954 W (a 14% spread), and it switches fully off between runs (typical pause 13.3 min).",
-        "rule": "An inverter varies its power. A narrow band (under 20%) with full stops looks fixed-speed; a wide band (40% or more) looks inverter."
-      },
-      "model": "gemini-3.5-flash-lite",
-      "trace": [
-        {
-          "name": "check_inverter",
-          "args": {},
-          "result": {
-            "id": "inverter",
-            "claim": "It is an inverter air conditioner.",
-            "verdict": "unlikely",
-            "evidence": "While running, most runs draw 829–954 W (a 14% spread), and it switches fully off between runs (typical pause 13.3 min).",
-            "rule": "An inverter varies its power. A narrow band (under 20%) with full stops looks fixed-speed; a wide band (40% or more) looks inverter."
-          }
-        }
-      ],
-      "at": "2026-12-23T08:17:14.247Z"
+      "at": "2026-12-23T08:59:54.921Z"
     }
   },
   {

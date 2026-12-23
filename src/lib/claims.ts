@@ -245,6 +245,44 @@ export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedP
   };
 }
 
+/** What a claim about a change is really about. Only the power drawn in each use can be judged yet. */
+export type ChangeAbout = "power" | "running_time" | "bill_or_total";
+
+const POWER_WORDS = /\b(power|watts?|wattage|draws?|drawing)\b/i;
+const TIME_WORDS = /\b(timers?|schedules?|scheduled|(switch|turn)(es|ed|ing)?( \w+)? off|shorter|fewer hours|less time|hours? (a|per) day|(runs?|ran|running|on for) (for )?(less|fewer))\b/i;
+const TOTAL_WORDS = /\b(bills?|ringgit|costs?|money|kwh|electricity|energy|usage|total|units|uses? less|used less)\b|\bRM ?\d/i;
+
+/**
+ * A timer cuts hours and a bill moves with how long people run things, so testing either as power gives a confident
+ * wrong answer: an AI reviewer typed "a timer cut the bill by 40%" and got "False" from a power test.
+ * The words of the claim decide, not Gemini. Null: the words do not say.
+ */
+export function changeAbout(question: string | null): ChangeAbout | null {
+  if (!question) return null;
+  if (TIME_WORDS.test(question)) return "running_time";
+  if (POWER_WORDS.test(question)) return "power";
+  return TOTAL_WORDS.test(question) ? "bill_or_total" : null;
+}
+
+/** The answer to a claim about hours or the bill: never true or false, and what the meter can say instead. */
+export function judgeNotPower(f: ChangeFacts, about: Exclude<ChangeAbout, "power">, claimedPct: number | null = null, timeSeen?: { checker: number; comparisons: number }): ClaimResult {
+  const by = claimedPct === null ? "" : ` by ${claimedPct}%`;
+  const claim = about === "running_time" ? `The change made at ${f.at} made it run less${by}.` : `The change made at ${f.at} cut the bill or the total electricity${by}.`;
+  const rule = "JimatProof can only judge the power drawn in each use. Running time and totals move with people's habits, so a claim about them is never called true or false.";
+  if (!f.weekEachSide) return { id: "change-other", claim, verdict: "too_early", evidence: judgeChange(f).evidence, rule };
+  const power =
+    f.changePct === null
+      ? ""
+      : ` The power in each use: ${f.changePct > 0 ? "+" : ""}${f.changePct}%, ${f.daysAfter} days after against ${f.daysBefore} before${f.weatherAdjusted ? ", with outdoor temperature counted" : ""}.${
+          ruledOut(f) ? ` ${ruledOut(f)} So any bigger saving would have to come from running it less.` : ""
+        }`;
+  const why =
+    about === "running_time"
+      ? `This is about how long it runs, and people change that from week to week anyway.${timeSeen ? ` On this meter a 20% cut in running time, put in by code, is seen in only ${timeSeen.checker} of ${timeSeen.comparisons} week-against-week tests.` : ""} So the meter cannot say yes or no yet.`
+      : "A bill moves with how long people run it as well as with the power it draws, so the meter cannot say yes or no.";
+  return { id: "change-other", claim, verdict: "not_proven", evidence: why + power, rule };
+}
+
 /** The judgement for the hour closest to `actionAt` in a ready-made table (the sample house: all 29 days), or null. */
 export function fromTable(table: ChangeFacts[] | undefined, actionAt: number, record: { first: string; last: string }): ChangeFacts | null {
   if (!table) return null;

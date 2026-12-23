@@ -10,7 +10,7 @@ export const EXAMPLES = [
   "The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.",
   "It's mostly used in the evening.",
   "Nobody runs it during office hours, 9 to 5.",
-  "It's an inverter, so it never fully switches off.",
+  "My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.",
   "How many days would I need to prove a 20% cut?",
 ];
 
@@ -120,12 +120,14 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
               {!r.verdict && r.answer.basedOn === "none" && <p className="muted">A meter can&apos;t test this.</p>}
               <p className="muted" style={{ margin: "4px 0" }}>
                 Next: {r.answer.nextStep}
-                {r.nextStepWas && <span className="muted"> (This tip is from code: Gemini's own said more than the test shows.)</span>}
+                {r.nextStepWas && <span className="muted"> (This tip is written by code, not by Gemini.)</span>}
               </p>
             </>
           ) : (
             <p style={{ margin: "8px 0" }}>
-              {r.check
+              {r.pickedByCode
+                ? "Gemini is not available right now, so code read the date and the size in your sentence itself. The verdict comes from the same test."
+                : r.check
                 ? "Gemini picked the test, but its explanation said more than the test shows, so it is not used. The result below comes from code."
                 : r.question
                   ? "This claim could not be turned into a test just now. The fixed checks on this page need no AI and still work."

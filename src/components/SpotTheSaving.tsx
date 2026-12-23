@@ -5,7 +5,7 @@
 // Every number comes from data/earlier-readings-summary.json (scripts/earlier-readings.ts); no dates are shown.
 
 import { useEffect, useRef, useState } from "react";
-import type { Audit, EveryTime, HeldOut, Round } from "@/lib/audit";
+import type { Audit, EveryTime, PauseTest, HeldOut, Round } from "@/lib/audit";
 
 const span = (d: number) => (d === 1 ? "day" : d === 7 ? "week" : `${d} days`);
 /** What a plain comparison would say: 10% less or more counts as a saving. */
@@ -204,7 +204,7 @@ function Bar({ name, n, of, cls }: { name: string; n: number; of: number; cls: s
 }
 
 /** The headline result as bars, then what it does and does not show. */
-export function MethodBars({ audit, everyTime, totalDays, heldOut }: { audit: Audit; everyTime: EveryTime; totalDays: number; heldOut?: HeldOut | null }) {
+export function MethodBars({ audit, everyTime, pauses, totalDays, heldOut }: { audit: Audit; everyTime: EveryTime; pauses: PauseTest; totalDays: number; heldOut?: HeldOut | null }) {
   const week = weekOf(audit);
   const short = audit.totals.rows.filter((r) => r.days < 7);
   const add = (k: "comparisons" | "plainFalse") => short.reduce((n, r) => n + r[k], 0);
@@ -217,7 +217,7 @@ export function MethodBars({ audit, everyTime, totalDays, heldOut }: { audit: Au
           <Bar name="Total electricity" n={week.plainFalse} of={week.comparisons} cls="bad" />
           <Bar name="JimatProof" n={week.checkerFalse} of={week.comparisons} cls="good" />
           <p className="muted">
-            {totalDays} days of real readings, every week against the week before. A saving means at least 10% less. I changed nothing; if a housemate moved the thermostat, I would not know.
+            {totalDays} days of real readings, each week against the week before, moved along one day at a time, so the {week.comparisons} overlap. A saving means at least 10% less. I changed nothing; if a housemate moved the thermostat, I would not know.
           </p>
         </div>
         <div className="card">
@@ -225,7 +225,7 @@ export function MethodBars({ audit, everyTime, totalDays, heldOut }: { audit: Au
           <Bar name="Total electricity" n={week.plainSeen} of={week.comparisons} cls="mid" />
           <Bar name="JimatProof" n={week.checkerSeen} of={week.comparisons} cls="good" />
           <p className="muted">
-            The same weeks. Nobody has cut this unit&apos;s power for real yet. With 1 or 3 days on each side the total “saved” {add("plainFalse")} times in {add("comparisons")}; JimatProof
+            The same weeks. Made as extra thermostat pauses instead, it is seen in {pauses.seenAsPauses} of {pauses.comparisons} too. Nobody has cut this unit&apos;s power for real yet. With 1 or 3 days on each side the total “saved” {add("plainFalse")} times in {add("comparisons")}; JimatProof
             answers “too early”.
           </p>
         </div>
@@ -236,11 +236,12 @@ export function MethodBars({ audit, everyTime, totalDays, heldOut }: { audit: Au
       </p>
       {heldOut && exam && (
         <div className="card exam">
-          <b>Then the exam: {heldOut.days} older days the rules had never seen</b>
+          <b>Does it hold on other days? {heldOut.days} older days, from {monthOf(heldOut.first)}</b>
           <p>
-            Week against week in {monthOf(heldOut.first)}, no change on record: the total “saved” in <b>{exam.plainFalse} of {exam.comparisons}</b>, JimatProof in{" "}
+            Week against week, no change on record: the total “saved” in <b>{exam.plainFalse} of {exam.comparisons}</b>, JimatProof in{" "}
             <b className="ok-t">{exam.checkerFalse}</b>. With the 20% put in: the total saw {exam.plainSeen}, JimatProof {exam.checkerSeen}. Few weeks, so I also tried every second hour as the
-            moment of change: {heldOut.everyTime.week.falseSavings} false savings in {heldOut.everyTime.week.tests} looks, and the cut seen in {heldOut.everyTime.week.seen}.
+            moment of change: {heldOut.everyTime.week.falseSavings} false savings in {heldOut.everyTime.week.tests} looks, and the cut seen in {heldOut.everyTime.week.seen}.{" "}
+            <span className="muted">Not a blind exam: I had run these days once before adding the one-week rule.</span>
           </p>
         </div>
       )}
@@ -286,10 +287,15 @@ export function MethodBars({ audit, everyTime, totalDays, heldOut }: { audit: Au
           On power with a full week, plain averages do as well as JimatProof. The luck check matters on running time and energy per use, where it removes most false savings but also misses most
           of the cuts, so JimatProof cannot prove a timer yet.
         </p>
+        <p>
+          <b>What a thermostat does.</b> A warmer setting does not lower the watts, it makes the compressor run less. So the 20% cut was also made that way. As extra pauses inside a use, JimatProof saw it in{" "}
+          {pauses.seenAsPauses} of {pauses.comparisons} comparisons. When the compressor just stopped early and stayed off, in {pauses.seenAsEarlyStop}: the use looks shorter, not weaker. In {pauses.usesWithoutPause} of{" "}
+          {pauses.uses} real uses the compressor never paused at all.
+        </p>
         <p className="muted">
           One meter, one appliance; weeks that overlap are not independent.
           {heldOut
-            ? ` The exam was first run before the one-week rule (${heldOut.firstRun.total} against ${heldOut.firstRun.jimatproof} of ${heldOut.firstRun.comparisons}, but ${heldOut.firstRun.ofWhichUnderAWeek} of those were too short for JimatProof to ever say yes), and again after it. The second run also showed that a true “20%” claim could be called false over a 1-point difference, so claimed sizes now have a 5-point margin.`
+            ? ` September was first run before the one-week rule (${heldOut.firstRun.total} against ${heldOut.firstRun.jimatproof} of ${heldOut.firstRun.comparisons}, but ${heldOut.firstRun.ofWhichUnderAWeek} of those were too short for JimatProof to ever say yes), and again after it. Even without the rule it gave no false saving there (${heldOut.everyTime.noRule.tests.toLocaleString("en")} looks), so September shows that the result holds on other days, not that the rule is needed. The second run also showed that a true “20%” claim could be called false over a 1-point difference, so claimed sizes now have a 5-point margin.`
             : ""}
         </p>
       </details>

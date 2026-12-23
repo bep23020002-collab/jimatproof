@@ -1,6 +1,6 @@
 # JimatProof: real saving, or luck?
 
-**For 29 days the owner changed nothing on this air conditioner. Week against week, the total still "saved" 10% or more in 6 of 16 comparisons. JimatProof: 0. When code took 20% off the power, JimatProof saw it 16 times out of 16.**
+**For 29 days the owner changed nothing on this air conditioner. Week against week, the total still looked like a saving of 10% or more in 6 of 16 overlapping comparisons. JimatProof: 0. When code took 20% off the power, JimatProof saw it 16 times out of 16.**
 
 *Jimat* means "save" in Malay. JimatProof is an AI agent on a real ESP32 power meter that tells a real energy saving from luck. Type what someone told you ("this plug cut its power by 30%"), Gemini picks the right test, code runs it on the meter's readings, and the meter decides.
 
@@ -10,14 +10,16 @@ The meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) is on the shared living-room a
 |---|---|---|
 | **29 days (24 Nov to 22 Dec), nothing changed:** false savings | 6 of 16 | **0 of 16** |
 | 20% less power, put in by code: seen | 13 of 16 | **16 of 16** |
-| **18 days in September the rules had never seen:** false savings | 2 of 5 | **0 of 5** |
+| **18 older days, in September:** false savings | 2 of 5 | **0 of 5** |
 | 20% less power, put in by code: seen | 4 of 5 | **5 of 5** |
 
-**Any hour, not just 8 am.** Every second hour of the 29 days was also tried as the moment of change, and the result looked at after 1 to 14 days and at the end of the record. With a week on each side: 0 false savings in 766 looks, and the 20% cut seen in all 766. In September: 0 in 172, and all 172. These looks share most of their days, so they are a sweep, not separate trials.
+**Any hour, not just 8 am.** Every second hour of the 29 days was also tried as the moment of change, and the result looked at after 1 to 14 days and at the end of the record. With a week on each side: 0 false savings in 766 looks, and the 20% cut seen in all 766. In September: 0 in 172, and all 172. The one-week rule was made because every false saving in the 29 days had less than a week on a side, so the zero there is by design. September gave no false saving even without the rule (1,383 looks), so it shows that the result holds on other days, not that the rule is needed. These looks share most of their days, so they are a sweep, not separate trials.
 
 **Two habits do most of the work, and they need no AI.** Compare the power in each use, not the total: people change how long they run things, a better machine changes how much power it draws. And wait a week on each side. With both, a plain average of power does as well as JimatProof (0 false savings in 168 tests for each, 16 of 16 cuts seen by each). The luck check matters for running time and energy per use, where plain averages gave 77 and 84 false savings in 168 tests and JimatProof 9 and 15. It has a price there: it sees only 2 and 3 of 16 cuts, so JimatProof cannot prove a timer yet. Code and definitions: [`src/lib/audit.ts`](src/lib/audit.ts).
 
-**What "never seen" means.** The September readings were run three times ([`scripts/held-out.ts`](scripts/held-out.ts)): once with the first rules, once after the one-week rule had been committed, and once after a fix that this second run itself showed was needed (see "How it was wrong"). The week-against-week rows are the same in all three. The rules were locked in the private copy of this repository, which holds the raw readings, so this public history shows rule and result together; the times are in the experiment log. No change to the appliance is on record for that month, but nobody was watching for one either, and if a housemate moved the thermostat in either period the owner would not know.
+**A cut the way a thermostat makes it.** A warmer setting does not lower the watts; it makes the compressor run less. So the 20% cut was also made on the real run times: as extra pauses inside each use it is seen in 16 of 16 week-against-week comparisons, and when the compressor stops early and stays off, in 0 of 16, because the use then only looks shorter. In 93 of the 110 uses the compressor never paused at all, so what a warmer setting would save here is unknown. Code: `pauseTest` in [`src/lib/audit.ts`](src/lib/audit.ts).
+
+**September is not a blind exam.** Those readings were run three times ([`scripts/held-out.ts`](scripts/held-out.ts)): once with the first rules, once after the one-week rule had been committed, and once after a fix that this second run itself showed was needed (see "How it was wrong"). The week-against-week rows are the same in all three. The times are in the experiment log. No change to the appliance is on record for that month, but nobody was watching for one either, and if a housemate moved the thermostat in either period the owner would not know.
 
 ![How JimatProof works: GridGuard meter → Google Drive → code and Gemini → verdict](public/architecture.svg)
 
@@ -75,11 +77,13 @@ Small appliances work too: "on" means 50 W above standby, or 30% of the way to t
 
 Each use after a change is compared with normal uses (adjusted for outdoor temperature when the normal uses show a clear link with it). The luck check is a one-sided rank test: if the change did nothing, how often would relabelling the days as "before" and "after" give a gap at least this large? Every relabelling is tried when there are at most 20,000, otherwise a seeded sample.
 
-It has been wrong three times, all found on 23 Dec 2026:
+It has been wrong four times, all found on 23 Dec 2026:
 
 - **It shuffled single uses.** Uses on one day share the weather and the people at home, so they are not separate evidence. In 999 pretend changes that gave 65 false savings; shuffling whole days gave 31.
 - **It answered too early.** An AI reviewer run by the author picked 20 Dec, noon, on the sample house and got a false "True". Every second hour of the 29 days was then tried: 35 false savings in 2,755 looks, every one with less than a week on a side, because cool or quiet days come in groups. Now there is no verdict without a week on each side. (An earlier version of this page also quoted "0 of 61". 45 of those 61 were 1- or 3-day comparisons that JimatProof could never have called a saving, so the number is gone.)
 - **It was too strict about size.** With a true 20% cut, a claim of "20%" was called false in 159 of 172 September looks, over a point or so. With nothing changed, power per use still moved by -3% to +4.5%, so a claimed size now has a 5-point margin: 0 of 172. That margin came from the September days, so it has not been tested on unseen ones.
+
+- **It answered the wrong question.** An AI reviewer typed "a timer I set on 5 Dec cut the bill by 40%" and got "False", from a test of power. A timer changes hours, not power. Claims about running time or the bill are now never called true or false; the page says what the power did instead ([`changeAbout`](src/lib/claims.ts)).
 
 A drop under 10% is never called a saving. 5% was tried and dropped, because it "found" 5 false savings in 34 pretend daytime changes instead of 0. The price is that a true 10% cut lands on either side of the line about half the time.
 

@@ -312,6 +312,10 @@
     {
       "at": "2026-12-23T08:33:00.000Z",
       "text": "September days, third run: a claimed size now has a 5-point margin (with nothing changed, power per use still moved by -3% to +4.5%). True \"20%\" claims called false: 0 of 172. The margin came from these days, so it has not been tested on unseen ones."
+    },
+    {
+      "at": "2026-12-23T08:56:34.000Z",
+      "text": "An AI reviewer typed \"a timer cut the bill by 40%\" on the /try page and got \"False\", from a test of power. Claims about running time or the bill are now never called true or false. The 20% cut was also made the way a thermostat makes it: as extra pauses inside each use it is seen in 16 of 16 week-against-week comparisons, as a compressor that stops early in 0 of 16. In 93 of 110 uses the compressor never paused."
     }
   ],
   "identify": {

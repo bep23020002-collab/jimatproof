@@ -3,7 +3,7 @@
 // come from code; Gemini only picks the check, fills in its parameters and writes the words, and
 // its words must pass the number guard.
 
-import { type ChangeFacts, type ClaimInput, type ClaimResult, type ShareKind, type Verdict, claimChange, fromTable, judgeChange, claimHotter, claimInverter, claimNightOnly, claimTimeShare } from "../claims";
+import { type ChangeAbout, type ChangeFacts, type ClaimInput, type ClaimResult, type ShareKind, type Verdict, changeAbout, changeFacts, fromTable, judgeChange, judgeNotPower, claimHotter, claimInverter, claimNightOnly, claimTimeShare } from "../claims";
 import { type EarlierSummary, proofFor } from "../earlier";
 import { powerCurve } from "../validate";
 import { type FunctionDeclaration, type ToolCallTrace, geminiConfigured, runAgent } from "./gemini";
@@ -36,6 +36,8 @@ export interface TryResult {
   reason?: string;
   /** Set when code replaced the AI's next step, with what the AI had written. */
   nextStepWas?: string;
+  /** Gemini was not available, so code read the claim itself. */
+  pickedByCode?: boolean;
   /** The draft the number guard rejected, shown for transparency. */
   rejected?: unknown;
   at: string;
@@ -73,9 +75,11 @@ export interface LongRecord {
   provable: EarlierSummary["provable"];
   record: EarlierSummary["record"];
   days: EarlierSummary["days"];
+  /** How many 20% cuts in running time, put in by code, are seen week against week. */
+  timeSeen?: { checker: number; comparisons: number };
 }
 
-function tools(a: ClaimInput, long?: LongRecord): { decl: FunctionDeclaration; run: (args: Record<string, unknown>) => unknown }[] {
+function tools(a: ClaimInput, long?: LongRecord, question: string | null = null): { decl: FunctionDeclaration; run: (args: Record<string, unknown>) => unknown }[] {
   const hour = (v: unknown) => {
     const h = Math.round(Number(v));
     if (!Number.isFinite(h) || h < 0 || h > 24) throw new Error("hour must be 0–24");
@@ -101,8 +105,8 @@ function tools(a: ClaimInput, long?: LongRecord): { decl: FunctionDeclaration; r
     {
       decl: {
         name: "check_change",
-        description: "Whether a change made at a given local time cut the appliance's average power per use, comparing uses after it with uses before it. If the claim names a size (\"cut its power by 30%\"), pass it as claimedPct: the check then also tests whether a cut that big could be true.",
-        parameters: { type: "object", properties: { at: { type: "string", description: "Local time of the change, YYYY-MM-DD HH:MM (UTC+8)" }, claimedPct: { type: "integer", description: "The size the claim names, percent, 10–90. Leave out if it names none." } }, required: ["at"] },
+        description: "Whether a change made at a given local time worked, comparing uses after it with uses before it. Say what the claim is about: 'power' (a device, a filter, a setting: it draws less while running), 'running_time' (a timer, switching off sooner) or 'bill_or_total' (the bill, the electricity used). Only power can be called true or false. If the claim names a size (\"cut its power by 30%\"), pass it as claimedPct: the check then also tests whether a cut that big could be true.",
+        parameters: { type: "object", properties: { at: { type: "string", description: "Local time of the change, YYYY-MM-DD HH:MM (UTC+8)" }, about: { type: "string", enum: ["power", "running_time", "bill_or_total"] }, claimedPct: { type: "integer", description: "The size the claim names, percent, 10–90. Leave out if it names none." } }, required: ["at", "about"] },
       },
       run: (x) => {
         const t = Date.parse(`${String(x.at).trim().replace(" ", "T")}:00+08:00`);
@@ -110,7 +114,12 @@ function tools(a: ClaimInput, long?: LongRecord): { decl: FunctionDeclaration; r
         const claimed = Math.round(Number(x.claimedPct));
         const size = Number.isFinite(claimed) && claimed >= 10 && claimed <= 90 ? claimed : null;
         const ready = long ? fromTable(long.changes, t, long.days) : null;
-        return ready ? judgeChange(ready, "avgW", size) : claimChange(a, t, "avgW", "all", size);
+        const facts = ready ?? changeFacts(a.uses, t);
+        const about = changeAbout(question) ?? (["running_time", "bill_or_total"].includes(String(x.about)) ? (x.about as ChangeAbout) : "power");
+        const r = about === "power" ? judgeChange(facts, "avgW", size) : judgeNotPower(facts, about, size, long?.timeSeen);
+        // The sample house has one published result a day, so say so when the claim named another hour.
+        const asked = new Date(t + 8 * 3_600_000).toISOString().slice(11, 16);
+        return ready && !ready.at.endsWith(asked) ? { ...r, evidence: `${r.evidence} (You said ${asked}; the sample house is judged from ${ready.at.slice(11)} that day.)` } : r;
       },
     },
     {
@@ -186,6 +195,8 @@ function codeResultFor(trace: ToolCallTrace[], basedOn: TryAnswer["basedOn"]): C
 
 /** Says how to find out the length of a fair test, when the AI made one up. */
 export const ASK_PROOF = "Ask for proof: a week of meter readings before and a week after, on the same appliance.";
+export const ASK_POWER = "Ask the same thing about its power, which this meter can judge. For hours or the bill, no short test settles it, because habits change from week to week.";
+export const PLAN_TEST = "Log one full week as normal, make the change, then log one full week after it. More weeks on each side make the answer firmer.";
 export const ASK_DAYS = 'Keep logging. To see how long a fair test takes on this meter, ask "How many days would I need to prove a 20% cut?"';
 
 /**
@@ -213,7 +224,7 @@ export function saysNoEffect(text: string): boolean {
 export async function runTryAgent(a: ClaimInput, question: string | null, long?: LongRecord): Promise<TryResult> {
   const at = new Date().toISOString();
   const q = question?.trim() || null;
-  if (!geminiConfigured()) return { source: "code-only", question: q, answer: null, verdict: null, check: null, reason: "No Gemini API key on this server.", at };
+  if (!geminiConfigured()) return withoutGemini(a, q, "No Gemini API key on this server.", long);
   const facts = tryFacts(a, long);
   const prompt = q
     ? `Meter summary (computed by code): ${JSON.stringify(facts)}
@@ -227,12 +238,12 @@ No claim was typed. Read this meter for a non-engineer:
 2. Run check_inverter and check_time_share for the window with the most energy (kind "mostly"), and set basedOn to check_time_share; claimTested is that window claim.
 3. Explain what the meter shows in 2–3 plain sentences with the checks' numbers, and one next step.`;
   try {
-    const { answer, trace, model } = await runAgent<TryAnswer>({ system: SYSTEM, prompt, tools: tools(a, long), schema: SCHEMA, maxToolCalls: 4 });
+    const { answer, trace, model } = await runAgent<TryAnswer>({ system: SYSTEM, prompt, tools: tools(a, long, q), schema: SCHEMA, maxToolCalls: 4 });
     const g = checkObject(answer, allowedNumbers({ facts, trace, question: q }));
     const check = codeResultFor(trace, answer.basedOn);
     const { nextStep, ...rest } = answer;
     const known = allowedNumbers({ facts, trace, question: q });
-    const safeStep = check?.id === "change" && check.verdict === "false" ? ASK_PROOF : ASK_DAYS;
+    const safeStep = check?.id === "change-other" && check.verdict === "not_proven" ? ASK_POWER : check?.id === "change" && check.verdict === "false" ? ASK_PROOF : ASK_DAYS;
     if (!g.ok && checkObject(rest, known).ok && check) answer.nextStep = safeStep; // only the suggestion had a made-up number
     else if (!g.ok)
       return { source: "code-only", question: q, answer: null, verdict: check?.verdict ?? null, check, model, trace, rejected: answer, reason: `Number guard rejected figures not in the code's results: ${g.unknown.join(", ")}`, at };
@@ -247,12 +258,48 @@ No claim was typed. Read this meter for a non-engineer:
       if (saysNoEffect(answer.nextStep))
         return { source: "gemini", question: q, answer: { ...answer, nextStep: safeStep }, nextStepWas: answer.nextStep, verdict: check?.verdict ?? null, check, model, trace, at };
     }
-    if (unbackedDays(answer.nextStep, trace))
+    // Gemini answered this one with "14 days" and nothing else.
+    if (answer.basedOn === "days_to_prove") return { source: "gemini", question: q, answer: { ...answer, nextStep: PLAN_TEST }, nextStepWas: answer.nextStep, verdict: null, check: null, model, trace, at };
+    // Sending people back to the bill is the very habit this page argues against.
+    if (unbackedDays(answer.nextStep, trace) || (answer.basedOn === "check_change" && (check?.id === "change-other" || /\bbills?\b/i.test(answer.nextStep))))
       return { source: "gemini", question: q, answer: { ...answer, nextStep: safeStep }, nextStepWas: answer.nextStep, verdict: check?.verdict ?? null, check, model, trace, at };
     return { source: "gemini", question: q, answer, verdict: check?.verdict ?? null, check, model, trace, at };
   } catch (e) {
-    return { source: "code-only", question: q, answer: null, verdict: null, check: null, reason: `Gemini call failed: ${e instanceof Error ? e.message : String(e)}`, at };
+    const message = e instanceof Error ? e.message : String(e);
+    console.error("Gemini:", message);
+    return withoutGemini(a, q, message.startsWith("All Gemini models") ? "All of the Gemini models this page uses are busy or out of free quota right now." : `Gemini call failed: ${message}`, long);
   }
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** The date, hour and size in a claim such as "fitted on 14 Dec at 8 am cut its power by 30%". Null without a date. */
+export function readChange(question: string, lastUse: number): { at: string; claimedPct: number | null } | null {
+  const d = question.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/i);
+  const m = question.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?\b/i);
+  const day = Number(d?.[1] ?? m?.[2]);
+  const month = MONTHS.indexOf(String(d?.[2] ?? m?.[1]).toLowerCase());
+  if (!day || day > 31 || month < 0) return null;
+  const h = question.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
+  const hour = h ? (Number(h[1]) % 12) + (h[3].toLowerCase() === "pm" ? 12 : 0) : /\bnoon\b/i.test(question) ? 12 : 8;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const text = (year: number) => `${year}-${pad(month + 1)}-${pad(day)} ${pad(hour)}:${h?.[2] ?? "00"}`;
+  const year = new Date(lastUse + 8 * 3_600_000).getUTCFullYear();
+  // No year in the claim: the latest such date that is not after the readings end.
+  const late = Date.parse(`${text(year).replace(" ", "T")}:00+08:00`) > lastUse;
+  const pct = question.match(/(\d{1,2})\s*(?:%|per ?cent)/i);
+  return { at: text(late ? year - 1 : year), claimedPct: pct ? Number(pct[1]) : null };
+}
+
+/** With Gemini busy, capped or missing, code can still read the simplest claims. No AI words, and the page says so. */
+export function withoutGemini(a: ClaimInput, question: string | null, reason: string, long?: LongRecord): TryResult {
+  const at = new Date().toISOString();
+  const none: TryResult = { source: "code-only", question, answer: null, verdict: null, check: null, reason, at };
+  if (!question || a.uses.length === 0) return none;
+  const change = readChange(question, long ? Date.parse(`${long.days.last}T23:59:00+08:00`) : Math.max(...a.uses.map((u) => u.end)));
+  const run = (name: TryTool, args: Record<string, unknown>) => tools(a, long, question).find((t) => t.decl.name === name)!.run(args) as ClaimResult;
+  const check = change ? run("check_change", { at: change.at, claimedPct: change.claimedPct ?? undefined }) : /\binverter\b/i.test(question) ? run("check_inverter", {}) : null;
+  return check ? { ...none, verdict: check.verdict, check, pickedByCode: true } : none;
 }
 
 /** Validate and trim what the browser sends (it computed these from the CSV with the same code). */

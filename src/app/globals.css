@@ -118,6 +118,7 @@ section.block > h2 { font-size: 13px; text-transform: uppercase; letter-spacing:
 .btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; }
 .btn:hover:not(:disabled) { background: var(--surface-2); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(0.9); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 details.math { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }

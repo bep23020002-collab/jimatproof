@@ -15,7 +15,6 @@ describe("proofFor: how long a test must run, from the table", () => {
     expect(p.daysNeeded).toBeNull();
     expect(p.basedOnCutPct).toBe(10);
     expect(p.caught).toEqual([
-      { days: 7, pct: 30 },
       { days: 14, pct: 48 },
       { days: 21, pct: 55 },
       { days: 28, pct: 50 },
@@ -42,7 +41,7 @@ describe("proofFor: how long a test must run, from the table", () => {
   it("treats a missing rate as not caught and leaves out lengths the table does not have", () => {
     const p = proofFor(table, "day", "minutes", 10)!;
     expect(p.daysNeeded).toBeNull();
-    expect(p.caught.map((c) => c.days)).toEqual([7, 14]);
+    expect(p.caught.map((c) => c.days)).toEqual([14]); // 7 days can never give a verdict
     expect(p.inWords).toContain("within 14 days");
   });
   it("has no answer when the table has no rows for the window and metric", () => {

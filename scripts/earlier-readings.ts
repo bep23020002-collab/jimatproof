@@ -7,12 +7,13 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { auditMethods, everyTime, gameRounds } from "../src/lib/audit";
+import { auditMethods, everyTime, gameRounds, pauseTest } from "../src/lib/audit";
 import { analyse, changeFacts, checkAll, claimHotter } from "../src/lib/claims";
 import { WINDOWS } from "../src/lib/days";
 import { inWindow } from "../src/lib/mvUses";
 import { loadMeterData, loadWeather } from "../src/lib/data";
 import { localTime, mean, round } from "../src/lib/readings";
+import { detectRuns } from "../src/lib/sessions";
 import { median } from "../src/lib/stats";
 import { powerCurve, validate } from "../src/lib/validate";
 import type { EarlierSummary } from "../src/lib/earlier";
@@ -79,6 +80,7 @@ const out = {
   changes: a.days.map((d) => changeFacts(a.uses, localTime(d.day, 8))).filter((f) => f.weekEachSide),
   audit: auditMethods(a),
   everyTime: everyTime(a.uses, readings.at(-1)!.t),
+  pauses: pauseTest(a, detectRuns(readings), weather, a.signature.medianPauseMin),
   rounds: gameRounds(a),
   checker: {
     window: v.windowLabel,

@@ -108,7 +108,7 @@ export default function Dashboard({ state }: { state: AppState }) {
       return {
         cls: "wait",
         tag: "Monitoring",
-        big: "It contradicted its owner about when this runs, and the meter was right. Nothing was changed here, so it claims no saving.",
+        big: "My notes did not fit the meter: I had described another unit, and the agent caught it. Nothing was changed here, so it claims no saving.",
         sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
           state.earlier
             ? ` Tried at every second hour of ${state.earlier.days.total} days, with a week on each side, JimatProof made ${state.earlier.everyTime.week.falseSavings} false savings in ${state.earlier.everyTime.week.tests} looks.`
@@ -163,12 +163,12 @@ export default function Dashboard({ state }: { state: AppState }) {
                 “You used {state.earlier.audit.totals.rows.find((d) => d.days === 7)?.biggestPct}% less.” <em>But I had changed nothing.</em>
               </h1>
               <p>
-                Most of us judge a saving by the total: this month against last. A real meter shows how often that fools us. JimatProof is an AI agent on a real power meter that tells a real
+                That was this air conditioner&apos;s biggest drop from one week to the next in {state.earlier.days.total} days of readings. Most of us judge a saving that way, by the total. A real meter shows how often it fools us. JimatProof is an AI agent on a real power meter that tells a real
                 saving from luck.
               </p>
             </div>
             <SpotTheSaving rounds={state.earlier.rounds} audit={state.earlier.audit} totalDays={state.earlier.days.total} />
-            <MethodBars audit={state.earlier.audit} everyTime={state.earlier.everyTime} totalDays={state.earlier.days.total} heldOut={state.heldOut} />
+            <MethodBars audit={state.earlier.audit} everyTime={state.earlier.everyTime} pauses={state.earlier.pauses} totalDays={state.earlier.days.total} heldOut={state.heldOut} />
             <section className="block">
               <h2>Now check a claim someone made to you</h2>
               <div className="card">
@@ -190,8 +190,8 @@ export default function Dashboard({ state }: { state: AppState }) {
             <section className="block" style={{ marginBottom: 0 }}>
               <h2>The real house behind it</h2>
               <p style={{ margin: "0 0 4px", maxWidth: 760 }}>
-                A GridGuard meter (ESP32) logs the shared living-room air conditioner of a student rental house in Sibu, Sarawak, about every 10 seconds. The agent worked out
-                what it is, contradicted what its owner said about it, priced it, and proposes one change.
+                A GridGuard meter (ESP32) logs the shared living-room air conditioner of a student rental house in Sibu, Sarawak, about every 10 seconds. The agent read
+                the meter, saw that my notes did not fit it (I had mixed it up with another unit), priced it, and proposes one change.
               </p>
             </section>
           </>
@@ -492,7 +492,7 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                     </div>
                   )}
                   <p>How it will be checked: {plan.output.howToVerify}</p>
-                  <p className="muted">The {plan.output.reductionPct}% is Gemini&apos;s assumption, not a measurement and not an official figure. The power in each use includes the thermostat&apos;s pauses, so a warmer setting would show up as less power.</p>
+                  <p className="muted">The {plan.output.reductionPct}% is Gemini&apos;s assumption, not a measurement and not an official figure. The power in each use includes the thermostat&apos;s pauses, so a warmer setting shows up if the compressor pauses more while people use it.{state.earlier ? ` In ${state.earlier.pauses.usesWithoutPause} of ${state.earlier.pauses.uses} uses it never paused at all, so nobody knows yet what 25 °C would save here. That is what the test would find out.` : ""}</p>
                   {state.planCheck?.power && (
                     <div className="conflict" style={{ borderColor: "var(--line)" }}>
                       <b>Code checks the plan:</b>{" "}
@@ -505,7 +505,7 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                           pc.basedOnCutPct === pc.cutPct
                             ? `a ${pc.cutPct}% cut`
                             : `a ${pc.basedOnCutPct}% cut (the next smaller size tested; ${pc.cutPct}% was not tested, and a smaller cut is never easier to catch)`;
-                        const rates = pw.points.map((x) => `${Math.round(x.rate * 100)}% of the time with ${x.days} days`).join(", ");
+                        const rates = pw.points.filter((x) => x.days >= 14).map((x) => `${Math.round(x.rate * 100)}% of the time with ${x.days} days`).join(", ");
                         const agrees = can ? pc.daysClaimed >= pw.daysNeeded! : pc.daysClaimed === 0;
                         return can
                           ? `Gemini expects a ${pc.cutPct}% cut and ${says}. In weeks rebuilt from ${pw.realDays} real days of this meter, ${size} in this window is caught ${rates}, so the checker needs about ${pw.daysNeeded} days of normal use. ${agrees ? "The plan agrees." : "The plan does not agree."}`
@@ -1012,11 +1012,9 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
           </span>
           <p style={{ margin: "6px 0" }}>
             <b>
-              {earlier.checker.pretendChanges} pretend changes, {earlier.checker.falseSavings} false savings.
+              Every second hour tried as a pretend change: {earlier.everyTime.week.falseSavings} false savings in {earlier.everyTime.week.tests} looks.
             </b>{" "}
-            When a cut was put into the real uses after each pretend change, it was caught{" "}
-            {earlier.checker.detection.map((x) => `${x.cutPct}%: ${x.caught} of ${x.runs}`).join(" · ")} (on the real record each pretend change has many days on both
-            sides; the table shows how many days a shorter test needs).
+            That is with a week or more on each side. The table shows how often a shorter or longer test of the daytime alone catches a cut.
           </p>
           {earlier.checker.power20 && earlier.checker.power10 && (
             <table className="t">
@@ -1029,7 +1027,7 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
                 </tr>
               </thead>
               <tbody>
-                {earlier.checker.power20.points.map((p, i) => (
+                {earlier.checker.power20.points.map((p, i) => p.days >= 14 && (
                   <tr key={p.days}>
                     <td>{p.days}</td>
                     <td className="r">{p.catchesPct}%</td>

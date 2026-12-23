@@ -185,8 +185,9 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
               <div>
                 <b>What it costs</b>
                 <span>
+                  {isSample && landlordRm && tariff === "flat" ? `${rm(landlordRm[0])}–${rm(landlordRm[1])} a month on the bill of the landlord, who pays for it; ` : ""}
                   {cost ? `${rm(cost.savedRm)} a month` : "—"} on {TARIFF_LABEL[tariff]}
-                  {tariff === "flat" ? ` at ${flatSen} sen/kWh${isSample && landlordRm ? `, the tenants' room rate; ${rm(landlordRm[0])}–${rm(landlordRm[1])} on the landlord's bill, who pays for it` : ""}` : `, in a ${Math.round(Math.max(monthKwh, Number(houseKwh) || 300))} kWh/month household`}.
+                  {tariff === "flat" ? ` at ${flatSen} sen/kWh${isSample && landlordRm ? ", the tenants' room rate" : ""}` : `, in a ${Math.round(Math.max(monthKwh, Number(houseKwh) || 300))} kWh/month household`}.
                 </span>
               </div>
             </div>
@@ -198,7 +199,7 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
               </p>
             )}
 
-            <AskAI input={a} sample={isSample} first={isSample ? askFirst : null} />
+            <AskAI key={source} input={a} sample={isSample} first={isSample ? askFirst : null} />
 
             <section className="block">
               <h2>Common claims, checked by code</h2>
@@ -211,7 +212,7 @@ export default function TryIt({ sampleDays, earlier, landlordRm }: { sampleDays:
                   </div>
                 ))}
                 <div className="card">
-                  <b>“A change I made cut its energy use.”</b>{" "}
+                  <b>“A change I made cut the power it draws.”</b>{" "}
                   {change && <span className={`pill-v ${VERDICT_CLASS[change.verdict]}`}>{VERDICT_LABEL[change.verdict]}</span>}
                   <p style={{ margin: "6px 0" }}>
                     When did you make the change?{" "}
