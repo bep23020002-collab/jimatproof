@@ -1,5 +1,91 @@
 [
   {
+    "key": "4864368781d4dc0b56a35d4f",
+    "question": "My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.",
+    "result": {
+      "source": "gemini",
+      "question": "My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.",
+      "answer": {
+        "appliance": "",
+        "claimTested": "The timer set on 5 Dec at 6 pm cut the bill by 40%.",
+        "basedOn": "check_change",
+        "explanation": "The meter cannot confirm a 40% cut in the bill because electricity use depends on how often you choose to run the appliance, which changes from week to week. While the power it draws while running dropped by a tiny 1.7%, any real savings would have to come from the timer physically stopping it from running as long as before. Because habits vary, the meter can't tell if a lower bill was due to the timer or just you using it less for other reasons.",
+        "nextStep": "Ask the same thing about its power, which this meter can judge. For hours or the bill, no short test settles it, because habits change from week to week."
+      },
+      "nextStepWas": "To see if a 40% cut is even possible to prove against your normal habits, we need to know how many days of data it would take to spot a change that size.",
+      "verdict": "not_proven",
+      "check": {
+        "id": "change-other",
+        "claim": "The change made on 5 Dec 2026 made it run less by 40%.",
+        "verdict": "not_proven",
+        "evidence": "This is about how long it runs, and people change that from week to week anyway. When code cut the running time by 20%, this meter noticed in only 2 of 16 tests. So it cannot say yes or no. What it can say: while running, it drew 1.7% less power than before (18 days after, 11 days before, outdoor temperature counted). Any cut of 10% or more would have shown; a smaller one could still be hidden. So a bigger saving could only come from running it less. (The sample house has one result a day, for a change at 08:00.)",
+        "rule": "JimatProof can only judge the power drawn in each use. Running time and totals move with people's habits, so a claim about them is never called true or false."
+      },
+      "model": "gemini-3-flash-preview",
+      "trace": [
+        {
+          "name": "check_change",
+          "args": {
+            "about": "bill_or_total",
+            "at": "2026-12-05 18:00",
+            "claimedPct": 40
+          },
+          "result": {
+            "id": "change-other",
+            "claim": "The change made on 5 Dec 2026 made it run less by 40%.",
+            "verdict": "not_proven",
+            "evidence": "This is about how long it runs, and people change that from week to week anyway. When code cut the running time by 20%, this meter noticed in only 2 of 16 tests. So it cannot say yes or no. What it can say: while running, it drew 1.7% less power than before (18 days after, 11 days before, outdoor temperature counted). Any cut of 10% or more would have shown; a smaller one could still be hidden. So a bigger saving could only come from running it less. (The sample house has one result a day, for a change at 08:00.)",
+            "rule": "JimatProof can only judge the power drawn in each use. Running time and totals move with people's habits, so a claim about them is never called true or false."
+          }
+        }
+      ],
+      "at": "2026-12-24T14:11:19.148Z"
+    }
+  },
+  {
+    "key": "576c47b170dcc2db22084c8f",
+    "question": "The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.",
+    "result": {
+      "source": "gemini",
+      "question": "The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.",
+      "answer": {
+        "appliance": "",
+        "claimTested": "The plug-in energy saver fitted on 14 Dec at 8 am cut the power by 30%.",
+        "basedOn": "check_change",
+        "explanation": "The meter shows that after the energy saver was installed, the appliance actually drew 1.3% more power while running, not less. The check confirms that if there had been a cut of 10% or more, the data from those 9 days would have clearly shown it.",
+        "nextStep": "Ask for proof: a week of meter readings before and a week after, on the same appliance."
+      },
+      "nextStepWas": "Since the device did not reduce the power draw of the appliance itself, you should remove it and check if your air conditioner's cooling fins are dusty, as cleaning them is a proven way to improve efficiency.",
+      "verdict": "false",
+      "check": {
+        "id": "change",
+        "claim": "The change made on 14 Dec 2026 cut its average power while in use by 30%.",
+        "verdict": "false",
+        "evidence": "While running, it drew 1.3% more power than before (9 days after, 20 days before, outdoor temperature counted). Any cut of 10% or more would have shown; a smaller one could still be hidden.",
+        "rule": "Only for appliances that draw a steady power (most uses within 20% of each other, on each side of the change). Needs about a week of uses on each side. True only if uses after the change are at least 10% lower and luck alone (whole days shuffled) explains it less than 5% of the time. False if even a cut 5 points smaller than claimed would have shown, and luck would hide it less than 5% of the time. It tests the power drawn in each use, thermostat pauses included, because the total also moves with how long people run it."
+      },
+      "model": "gemini-3-flash-preview",
+      "trace": [
+        {
+          "name": "check_change",
+          "args": {
+            "at": "2026-12-14 08:00",
+            "claimedPct": 30,
+            "about": "power"
+          },
+          "result": {
+            "id": "change",
+            "claim": "The change made on 14 Dec 2026 cut its average power while in use by 30%.",
+            "verdict": "false",
+            "evidence": "While running, it drew 1.3% more power than before (9 days after, 20 days before, outdoor temperature counted). Any cut of 10% or more would have shown; a smaller one could still be hidden.",
+            "rule": "Only for appliances that draw a steady power (most uses within 20% of each other, on each side of the change). Needs about a week of uses on each side. True only if uses after the change are at least 10% lower and luck alone (whole days shuffled) explains it less than 5% of the time. False if even a cut 5 points smaller than claimed would have shown, and luck would hide it less than 5% of the time. It tests the power drawn in each use, thermostat pauses included, because the total also moves with how long people run it."
+          }
+        }
+      ],
+      "at": "2026-12-24T14:10:43.947Z"
+    }
+  },
+  {
     "key": "597180e5fed742bdedacca43",
     "question": "Nobody runs it during office hours, 9 to 5.",
     "result": {
@@ -82,92 +168,6 @@
         }
       ],
       "at": "2026-12-23T12:26:59.735Z"
-    }
-  },
-  {
-    "key": "4864368781d4dc0b56a35d4f",
-    "question": "My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.",
-    "result": {
-      "source": "gemini",
-      "question": "My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.",
-      "answer": {
-        "appliance": "",
-        "claimTested": "The timer set on 5 Dec at 6 pm cut the bill by 40%.",
-        "basedOn": "check_change",
-        "explanation": "The meter cannot judge a claim about bills or total energy used because those move with people's daily habits. For running time, a 20% cut is seen in only 2 of 16 week-against-week tests, so the meter cannot say yes or no yet. For power while running, the change is -1.7% across 18 days after against 11 before, ruling out cuts of 10% or more.",
-        "nextStep": "Ask the same thing about its power, which this meter can judge. For hours or the bill, no short test settles it, because habits change from week to week."
-      },
-      "nextStepWas": "It would take 34 days of normal use to prove a 40% cut.",
-      "verdict": "not_proven",
-      "check": {
-        "id": "change-other",
-        "claim": "The change made at 2026-12-05 08:00 made it run less by 40%.",
-        "verdict": "not_proven",
-        "evidence": "This is about how long it runs, and people change that from week to week anyway. On this meter a 20% cut in running time, put in by code, is seen in only 2 of 16 week-against-week tests. So the meter cannot say yes or no yet. The power in each use: -1.7%, 18 days after against 11 before, with outdoor temperature counted. Cuts of 10% or more are ruled out; a smaller one is not. So any bigger saving would have to come from running it less. (The sample house has one result a day, for a change at 08:00.)",
-        "rule": "JimatProof can only judge the power drawn in each use. Running time and totals move with people's habits, so a claim about them is never called true or false."
-      },
-      "model": "gemini-3.5-flash-lite",
-      "trace": [
-        {
-          "name": "check_change",
-          "args": {
-            "about": "bill_or_total",
-            "claimedPct": 40,
-            "at": "2026-12-05 18:00"
-          },
-          "result": {
-            "id": "change-other",
-            "claim": "The change made at 2026-12-05 08:00 made it run less by 40%.",
-            "verdict": "not_proven",
-            "evidence": "This is about how long it runs, and people change that from week to week anyway. On this meter a 20% cut in running time, put in by code, is seen in only 2 of 16 week-against-week tests. So the meter cannot say yes or no yet. The power in each use: -1.7%, 18 days after against 11 before, with outdoor temperature counted. Cuts of 10% or more are ruled out; a smaller one is not. So any bigger saving would have to come from running it less. (The sample house has one result a day, for a change at 08:00.)",
-            "rule": "JimatProof can only judge the power drawn in each use. Running time and totals move with people's habits, so a claim about them is never called true or false."
-          }
-        }
-      ],
-      "at": "2026-12-23T12:26:26.101Z"
-    }
-  },
-  {
-    "key": "576c47b170dcc2db22084c8f",
-    "question": "The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.",
-    "result": {
-      "source": "gemini",
-      "question": "The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.",
-      "answer": {
-        "appliance": "",
-        "claimTested": "The change made at 2026-12-14 08:00 cut its average power while in use by 30%.",
-        "basedOn": "check_change",
-        "explanation": "The meter shows that the average power while running changed by +1.3% after the plug was fitted on 14 Dec at 8 am. The check rules out a cut of 30%, as even a 25% cut would have shown up clearly.",
-        "nextStep": "Ask for proof: a week of meter readings before and a week after, on the same appliance."
-      },
-      "nextStepWas": "To test the plug further, monitor the appliance for another 7 days to see if any change appears over a longer period.",
-      "verdict": "false",
-      "check": {
-        "id": "change",
-        "claim": "The change made at 2026-12-14 08:00 cut its average power while in use by 30%.",
-        "verdict": "false",
-        "evidence": "9 days after against 20 before: +1.3%, with outdoor temperature counted. Even a 25% cut would have shown: luck would hide one less than 1% of the time. Cuts of 10% or more are ruled out; a smaller one is not.",
-        "rule": "Only for appliances that draw a steady power (most uses within 20% of each other, on each side of the change). Needs about a week of uses on each side. True only if uses after the change are at least 10% lower and luck alone (whole days shuffled) explains it less than 5% of the time. False if even a cut 5 points smaller than claimed would have shown, and luck would hide it less than 5% of the time. It tests the power drawn in each use, thermostat pauses included, because the total also moves with how long people run it."
-      },
-      "model": "gemini-3.5-flash-lite",
-      "trace": [
-        {
-          "name": "check_change",
-          "args": {
-            "claimedPct": 30,
-            "about": "power",
-            "at": "2026-12-14 08:00"
-          },
-          "result": {
-            "id": "change",
-            "claim": "The change made at 2026-12-14 08:00 cut its average power while in use by 30%.",
-            "verdict": "false",
-            "evidence": "9 days after against 20 before: +1.3%, with outdoor temperature counted. Even a 25% cut would have shown: luck would hide one less than 1% of the time. Cuts of 10% or more are ruled out; a smaller one is not.",
-            "rule": "Only for appliances that draw a steady power (most uses within 20% of each other, on each side of the change). Needs about a week of uses on each side. True only if uses after the change are at least 10% lower and luck alone (whole days shuffled) explains it less than 5% of the time. False if even a cut 5 points smaller than claimed would have shown, and luck would hide it less than 5% of the time. It tests the power drawn in each use, thermostat pauses included, because the total also moves with how long people run it."
-          }
-        }
-      ],
-      "at": "2026-12-23T12:26:15.948Z"
     }
   },
   {

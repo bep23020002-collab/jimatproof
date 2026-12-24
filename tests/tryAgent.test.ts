@@ -63,7 +63,7 @@ describe("Gemini on /try (recorded replies, no real calls)", () => {
     vi.stubEnv("GEMINI_API_KEY", "");
     const r = await runTryAgent(input, "It's mostly used in the evening.");
     expect(r.source).toBe("code-only");
-    expect(r.reason).toMatch(/No Gemini API key/);
+    expect(r.reason).toMatch(/AI is switched off/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -233,8 +233,11 @@ describe("readHours, for when Gemini is not available", () => {
     expect(readHours("nobody uses it between 10 am and 4 pm")).toEqual({ fromHour: 10, toHour: 16, kind: "never" });
     expect(readHours("We mostly run it from 9 to 11 pm")).toEqual({ fromHour: 21, toHour: 23, kind: "mostly" });
     expect(readHours("It mostly runs 10 pm to 6 am")).toEqual({ fromHour: 22, toHour: 6, kind: "mostly" });
+    expect(readHours("my brother swears he never turns it on after midnight")).toEqual({ fromHour: 0, toHour: 6, kind: "never" });
+    expect(readHours("Nobody open the aircon after midnight, everybody sleeping already.")).toEqual({ fromHour: 0, toHour: 6, kind: "never" });
+    expect(readHours("We use it in the afternoon")).toEqual({ fromHour: 12, toHour: 18, kind: "some" });
   });
   it("leaves claims about savings, causes and unclear sentences alone", () => {
-    for (const q of ["Running it at night saves money", "It uses 20% less in the evening", "My aunt likes it", "It has 2 to 3 stars", "It uses less since we sleep earlier"]) expect(readHours(q)).toBeNull();
+    for (const q of ["Running it at night saves money", "It uses 20% less in the evening", "My aunt likes it", "It has 2 to 3 stars", "It uses less since we sleep earlier", "They leave it on all night while everyone is asleep.", "the bill is high because we leave the aircon on all night", "weekend use more than the working day"]) expect(readHours(q)).toBeNull();
   });
 });

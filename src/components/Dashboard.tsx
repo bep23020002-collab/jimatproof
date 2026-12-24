@@ -114,7 +114,7 @@ export default function Dashboard({ state }: { state: AppState }) {
         big: "My notes did not fit the meter: I had described another unit, and the agent caught it. Nothing was changed here, so it claims no saving.",
         sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
           state.earlier
-            ? ` Tried at every second hour of ${state.earlier.days.total} days, with a week on each side, JimatProof made ${state.earlier.everyTime.week.falseSavings} false savings in ${state.earlier.everyTime.week.tests} looks.`
+            ? ` Tested at ${state.earlier.everyTime.week.tests} different moments when nothing had changed, JimatProof called ${state.earlier.everyTime.week.falseSavings || "none"} of them a saving.`
             : state.validation.power?.daysNeeded
             ? ` With ${state.validation.power.daysNeeded} days of normal use, the checker catches a ${state.validation.power.cutPct}% cut ${Math.round((state.validation.power.points.find((x) => x.days === state.validation.power!.daysNeeded)?.rate ?? 0) * 100)}% of the time (weeks rebuilt from ${state.validation.power.realDays} real days).`
             : ""
@@ -146,13 +146,13 @@ export default function Dashboard({ state }: { state: AppState }) {
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <span className="badge">
-              <span className="dot" /> Real readings · {facts.meterName} · Sarawak
+              <span className="dot" /> Real readings from one air conditioner
             </span>
             <span className="badge">
               {state.writable ? (state.gemini.configured ? "AI: Gemini (live)" : "AI offline: templates") : state.gemini.configured ? "AI: Gemini, live or recorded" : "AI: Gemini (recorded runs)"}
             </span>
             <a className="badge" href="/try" style={{ textDecoration: "none" }}>
-              Check your own meter →
+              Check a claim →
             </a>
           </div>
         </div>
@@ -166,8 +166,8 @@ export default function Dashboard({ state }: { state: AppState }) {
                 “It used {state.earlier.rounds[0]?.plainPct}% less electricity.” <em>Real saving, or luck?</em>
               </h1>
               <p>
-                Guess first. These are real readings from one air conditioner, and most of us would judge them by the total. Then see how often the total fools us. JimatProof is an AI agent on a real power meter that
-                does not call luck a saving, and says so when it cannot judge.
+Using it less also cuts a bill. But it does not prove that a gadget, a setting or a new machine worked. JimatProof, a student project, checks a power meter to tell the two
+                apart. An AI picks the test, code does the numbers, and when it is not sure, it says so.
               </p>
             </div>
             <SpotTheSaving rounds={state.earlier.rounds} audit={state.earlier.audit} totalDays={state.earlier.days.total} />
@@ -175,7 +175,16 @@ export default function Dashboard({ state }: { state: AppState }) {
             <section className="block">
               <h2>Now check a claim someone made to you</h2>
               <div className="card">
-                <b>Type it in plain words. Gemini picks the right test, code runs it on the meter, and the meter decides.</b>
+                <b>Type it in plain words, or tap an example.</b> It is checked on the sample house, one air conditioner in Sibu, Malaysia. Not on your home.
+                <form className="ask" action="/try" method="get">
+                  <input name="claim" required maxLength={300} placeholder="I cleaned the filter on 10 Dec and now it uses 15% less power." aria-label="A claim about the sample air conditioner" />
+                  <button className="btn primary">Check it</button>
+                </form>
+                <p className="muted" style={{ margin: "0 0 8px" }}>
+                  {state.gemini.configured
+                    ? "An AI (Google Gemini) picks the test, and code runs it on the meter."
+                    : "The AI (Google Gemini) is switched off on this public copy: the examples show its recorded answers, and your own sentence is read by simple rules."}
+                </p>
                 <div className="claims-row">
                   {EXAMPLES.map((q) => (
                     <a key={q} href={`/try?claim=${encodeURIComponent(q)}`}>
@@ -184,7 +193,7 @@ export default function Dashboard({ state }: { state: AppState }) {
                   ))}
                 </div>
                 <p className="muted" style={{ marginBottom: 0 }}>
-                  Uses a real sample house, or your own smart-plug CSV. Plug-in “savers” are still sold in Malaysia. Researchers at UTeM tested one that was advertised to save 15% to 40%: the air
+                  Plug-in “savers” are still sold in Malaysia. Researchers at UTeM tested one that was advertised to save 15% to 40%: the air
                   conditioner drew 743.8 W before and 743 W after (<a href="https://www.thestar.com.my/news/true-or-not/2026/11/11/quickcheck-can-plug-in-energy-saving-devices-cut-your-electricity-bill">The Star, Nov 2026</a>).
                 </p>
               </div>
@@ -702,7 +711,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
         {state.writable && <Household state={state} busy={busy} onSave={(b) => post("/api/experiment", { op: "household", ...b }, "household")} />}
 
         <section className="block">
-          <h2>How it works, honestly</h2>
+          <h2>How it works</h2>
           <div className="grid2">
             <div className="card">
               <b>Code does the numbers</b>
@@ -1011,11 +1020,11 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
         <div className="card" style={{ marginTop: 10 }}>
           <b>Does the checker cheat? All {earlier.days.total} days of this meter</b>{" "}
           <span className="muted">
-            ({earlier.days.first} to {earlier.days.last}; readings before 19 Dec are kept private, only these results are published)
+            ({earlier.days.first} to {earlier.days.last}; readings before 19 Dec are kept private because they show when my housemates are home; only these results are published)
           </span>
           <p style={{ margin: "6px 0" }}>
             <b>
-              Every second hour tried as a pretend change: {earlier.everyTime.week.falseSavings} false savings in {earlier.everyTime.week.tests} looks.
+              Tested at {earlier.everyTime.week.tests} different moments when nothing had changed: {earlier.everyTime.week.falseSavings} were called a saving.
             </b>{" "}
             That is with a week or more on each side. The table shows how often a shorter or longer test of the daytime alone catches a cut.
           </p>

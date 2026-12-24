@@ -147,7 +147,7 @@ export function claimHotter(a: ClaimInput): ClaimResult {
     claim: "Each use runs longer when it is hotter outside.",
     verdict,
     evidence: t
-      ? `Over ${t.n} uses, each °C warmer outside goes with ${round(t.slope, 1)} min more per use (R² ${round(t.r2, 2)}; luck alone gives a slope this large ${often(t.p)}).`
+      ? `Over ${t.n} uses, each °C warmer outside goes with ${round(t.slope, 1)} min more per use. Luck alone would show that much ${often(t.p)}.`
       : `Needs at least 6 uses with outdoor temperature; has ${u.length}.`,
     rule: "Likely true if the slope is positive and luck alone gives it less than 5% of the time.",
   };
@@ -180,6 +180,13 @@ export interface ChangeFacts {
 const DAY = 86_400_000;
 const localText = (t: number) => new Date(t + 8 * 3_600_000).toISOString().slice(0, 16).replace("T", " ");
 
+/** "on 10 Dec 2026", with the hour only when it is not the 08:00 at which a day begins here. */
+export function whenText(at: string): string {
+  const [day, hour] = at.split(" ");
+  const d = new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return hour === "08:00" ? `on ${d}` : `on ${d} at ${hour}`;
+}
+
 export function changeFacts(uses: Use[], actionAt: number, metric: UseMetric = "avgW", windowId = "all"): ChangeFacts {
   const r = verifyUses(uses, { actionAt, windowId, metric });
   const before = uses.filter((u) => u.end <= actionAt);
@@ -199,10 +206,17 @@ export function changeFacts(uses: Use[], actionAt: number, metric: UseMetric = "
   };
 }
 
+/** What the power did, in one plain sentence. */
+function powerMoved(f: ChangeFacts, capital = true): string {
+  const c = f.changePct ?? 0;
+  const moved = c === 0 ? "the same power as before" : `${Math.abs(c)}% ${c < 0 ? "less" : "more"} power than before`;
+  return `${capital ? "While" : "while"} running, it drew ${moved} (${f.daysAfter} days after, ${f.daysBefore} days before${f.weatherAdjusted ? ", outdoor temperature counted" : ""}).`;
+}
+
 /** The smallest tested cut that the readings rule out. Smaller ones may still be there: "not 30%" is not "nothing". */
 function ruledOut(f: ChangeFacts): string {
   const i = f.claimP.findIndex((p) => p !== null && p < 0.05);
-  return i < 0 ? "" : `Cuts of ${CLAIM_SIZES[i] + CLAIM_MARGIN}% or more are ruled out; a smaller one is not.`;
+  return i < 0 ? "" : `Any cut of ${CLAIM_SIZES[i] + CLAIM_MARGIN}% or more would have shown; a smaller one could still be hidden.`;
 }
 
 
@@ -212,7 +226,7 @@ function ruledOut(f: ChangeFacts): string {
  */
 export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedPct: number | null = null): ClaimResult {
   const label = USE_METRIC[metric].label;
-  const claim = claimedPct === null ? `The change made at ${f.at} cut its ${label}.` : `The change made at ${f.at} cut its ${label} by ${claimedPct}%.`;
+  const claim = claimedPct === null ? `The change made ${whenText(f.at)} cut its ${label}.` : `The change made ${whenText(f.at)} cut its ${label} by ${claimedPct}%.`;
   const rule = `Only for appliances that draw a steady power (most uses within ${STEADY_SPREAD_PCT}% of each other, on each side of the change). Needs about a week of uses on each side. True only if uses after the change are at least ${MIN_DROP_PCT}% lower and luck alone (whole days shuffled) explains it less than 5% of the time.${
     claimedPct === null ? "" : ` False if even a cut ${CLAIM_MARGIN} points smaller than claimed would have shown, and luck would hide it less than 5% of the time.`
   }${metric === "avgW" ? " It tests the power drawn in each use, thermostat pauses included, because the total also moves with how long people run it." : ""}`;
@@ -221,7 +235,7 @@ export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedP
       id: "change",
       claim,
       verdict: "too_early",
-      evidence: `The readings cover ${f.daysBefore} day${f.daysBefore === 1 ? "" : "s"} before the change and ${f.daysAfter} after it. It takes ${WEEK_DAYS} on each side: over a few days, a cool or quiet spell looks just like a saving.`,
+      evidence: `The readings cover ${f.daysBefore} day${f.daysBefore === 1 ? "" : "s"} before the change and ${f.daysAfter} after it. It needs ${WEEK_DAYS} days on each side, because a few cool or quiet days look just like a saving.`,
       rule,
     };
   if (f.unsteady)
@@ -240,15 +254,15 @@ export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedP
   const seen =
     f.changePct === null
       ? f.notes.join(" ")
-      : `${f.daysAfter} days after against ${f.daysBefore} before: ${f.changePct > 0 ? "+" : ""}${f.changePct}%${f.weatherAdjusted ? ", with outdoor temperature counted" : ""}${
+      : `${powerMoved(f)}${
           // Beside "a cut that big is ruled out" this figure only confuses: it is about a different question.
-          f.changePct < 0 && f.p !== null && !refuted ? `; luck alone looks this good ${often(f.p)}` : ""
-        }.`;
+          f.changePct < 0 && f.p !== null && !refuted ? ` A drop like that happens by itself ${often(f.p)}.` : ""
+        }`;
   const sizeText =
     size === null || pSize === null
       ? ""
       : refuted
-        ? ` Even a ${size}% cut would have shown: luck would hide one ${often(pSize)}. ${ruledOut(f)}`
+        ? ` ${ruledOut(f)}`
         : ` A ${claimedPct}% cut cannot be ruled out with this much data.`;
   return {
     id: "change",
@@ -281,19 +295,17 @@ export function changeAbout(question: string | null): ChangeAbout | null {
 /** The answer to a claim about hours or the bill: never true or false, and what the meter can say instead. */
 export function judgeNotPower(f: ChangeFacts, about: Exclude<ChangeAbout, "power">, claimedPct: number | null = null, timeSeen?: { checker: number; comparisons: number }): ClaimResult {
   const by = claimedPct === null ? "" : ` by ${claimedPct}%`;
-  const claim = about === "running_time" ? `The change made at ${f.at} made it run less${by}.` : `The change made at ${f.at} cut the bill or the total electricity${by}.`;
+  const claim = about === "running_time" ? `The change made ${whenText(f.at)} made it run less${by}.` : `The change made ${whenText(f.at)} cut the bill or the total electricity${by}.`;
   const rule = "JimatProof can only judge the power drawn in each use. Running time and totals move with people's habits, so a claim about them is never called true or false.";
   if (!f.weekEachSide) return { id: "change-other", claim, verdict: "too_early", evidence: judgeChange(f).evidence, rule };
   const power =
     f.changePct === null
       ? ""
-      : ` The power in each use: ${f.changePct > 0 ? "+" : ""}${f.changePct}%, ${f.daysAfter} days after against ${f.daysBefore} before${f.weatherAdjusted ? ", with outdoor temperature counted" : ""}.${
-          ruledOut(f) ? ` ${ruledOut(f)} So any bigger saving would have to come from running it less.` : ""
-        }`;
+      : ` What it can say: ${powerMoved(f, false)}${ruledOut(f) ? ` ${ruledOut(f)} So a bigger saving could only come from running it less.` : ""}`;
   const why =
     about === "running_time"
-      ? `This is about how long it runs, and people change that from week to week anyway.${timeSeen ? ` On this meter a 20% cut in running time, put in by code, is seen in only ${timeSeen.checker} of ${timeSeen.comparisons} week-against-week tests.` : ""} So the meter cannot say yes or no yet.`
-      : "A bill moves with how long people run it as well as with the power it draws, so the meter cannot say yes or no.";
+      ? `This is about how long it runs, and people change that from week to week anyway.${timeSeen ? ` When code cut the running time by 20%, this meter noticed in only ${timeSeen.checker} of ${timeSeen.comparisons} tests.` : ""} So it cannot say yes or no.`
+      : "A bill also depends on how long people run it, so this meter cannot say yes or no.";
   return { id: "change-other", claim, verdict: "not_proven", evidence: why + power, rule };
 }
 

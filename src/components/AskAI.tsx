@@ -29,10 +29,10 @@ function SourceLine({ r }: { r: TryResult & { cached?: boolean } }) {
         Recorded Gemini run, {fmt(r.recordedAt)} ({r.model})
       </span>
     );
-  return <span className="pill-v bad-t">No AI words: code only</span>;
+  return <span className="pill-v muted">Answered by code, without the AI</span>;
 }
 
-export default function AskAI({ input, sample, first }: { input: ClaimInput; sample: boolean; first?: string | null }) {
+export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInput; sample: boolean; aiOn: boolean; first?: string | null }) {
   const [q, setQ] = useState(first ?? "");
   const asked = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -74,12 +74,7 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
 
   return (
     <section className="block">
-      <h2>Ask Gemini about this appliance</h2>
       <div className="card">
-        <p style={{ marginTop: 0 }}>
-          Type what someone says about it. Gemini turns it into one of the checks below, code runs the check and decides the verdict, and Gemini explains it.
-          Every number Gemini writes must come from the code&apos;s results, or its words are not shown.
-        </p>
         <form
           className="ask"
           onSubmit={(e) => {
@@ -87,9 +82,9 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
             ask(q);
           }}
         >
-          <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} placeholder="e.g. It's mostly used in the evening." aria-label="A claim about this appliance" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} placeholder="I cleaned the filter on 10 Dec and now it uses 15% less power." aria-label="A claim about this appliance" />
           <button className="btn primary" disabled={busy || !q.trim()}>
-            {busy ? "Asking…" : "Check this claim"}
+            {busy ? "Checking…" : "Check it"}
           </button>
           <button type="button" className="btn" disabled={busy} onClick={() => ask(null)}>
             Just read this meter
@@ -102,17 +97,28 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
             </button>
           ))}
         </div>
-        <p className="muted" style={{ marginBottom: 0, fontSize: 13 }}>
-          Sent to the server: the summary above and the list of uses (start, end, kWh, average watts, outdoor °C), not the raw readings. Gemini&apos;s free tier
-          allows 20 requests a day per model, so live runs are capped; the sample house has recorded runs to fall back on, and each answer says which it is.
-        </p>
+        {aiOn ? (
+          <p className="muted" style={{ marginBottom: 0 }}>
+            An AI (Google Gemini) picks the test and explains the answer. Code runs the test and decides. The examples show recorded answers first, because the free AI quota is small.
+          </p>
+        ) : (
+          <div className="muted" style={{ marginTop: 10 }}>
+            <b>The AI (Google Gemini) is switched off on this public copy.</b> The examples show its recorded answers. Your own sentence is read by simple rules, which understand:
+            <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+              <li>a change, with a date and a size: “I cleaned the filter on 10 Dec and now it uses 15% less power.”</li>
+              <li>when it runs: “Nobody uses it after midnight.” “It mostly runs in the evening.”</li>
+            </ul>
+          </div>
+        )}
         {error && <p className="err">{error}</p>}
-        {busy && <p className="muted" aria-live="polite">Gemini is picking a test and the code is running it. This can take up to 30 seconds.</p>}
+        {busy && <p className="muted" aria-live="polite">{aiOn ? "Picking a test and running it. This can take up to 30 seconds." : "Checking…"}</p>}
       </div>
 
       {r && (
         <div className="card ai-answer" ref={answer}>
           {r.question && <p className="asked">“{r.question}”</p>}
+          {r.verdict && sample && <p className="whose">On the sample air conditioner in Sibu, not yours:</p>}
+          {r.pickedByCode && r.check && <p className="whose">Read as: “{r.check.claim}”</p>}
           {r.verdict && <p className={`bigverdict ${VERDICT_CLASS[r.verdict]}`}>{VERDICT_LABEL[r.verdict]}</p>}
           {r.answer ? (
             <>
@@ -131,18 +137,18 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
           ) : (
             <p style={{ margin: "8px 0" }}>
               {r.pickedByCode
-                ? "Gemini is not available right now, so code read your sentence itself, by simple rules. Check below that it is what you meant. The verdict comes from the same test."
+                ? `The AI is not available, so simple rules read your sentence. If “Read as” is not what you meant, ignore this answer. ${r.check?.evidence ?? ""}`
                 : r.check
                 ? "Gemini picked the test, but its explanation said more than the test shows, so it is not used. The result below comes from code."
                 : r.question
-                  ? "Gemini is not available right now, and code alone could not read this sentence. Try one with a date and a size, or with hours of the day, such as “It mostly runs at night.” The fixed checks below need no AI."
+                  ? (r.info ?? "The AI is not available, and the simple rules could not read this sentence, so there is no answer. Try a change with a date and a size, or a sentence about when it runs: “Nobody uses it after midnight.”")
                   : "The fixed checks on this page need no AI and still work."}
             </p>
           )}
           {r.check && (
             <div className="codecheck">
               <b>The test code ran:</b> {r.check.claim}
-              <p style={{ margin: "4px 0" }}>{r.check.evidence}</p>
+              {!r.pickedByCode && <p style={{ margin: "4px 0" }}>{r.check.evidence}</p>}
               <p className="muted" style={{ margin: 0 }}>Rule: {r.check.rule}</p>
             </div>
           )}

@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   if (recorded && !live) return NextResponse.json(fromRecord("A recorded live run on the same data and question, shown first to save Gemini's free quota."));
 
   if (!geminiConfigured()) {
-    if (recorded) return NextResponse.json(fromRecord("No Gemini API key on this server, so this is a recorded live run on the same data and question."));
+    if (recorded) return NextResponse.json(fromRecord("The AI is switched off on this public copy, so this is its recorded answer to the same question."));
     return NextResponse.json({ ...(await runTryAgent(input, question, long)) });
   }
   const ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();

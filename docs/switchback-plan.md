@@ -25,7 +25,7 @@ This is a different measure from "power per use" on the rest of the site, which 
 - One run. No extra blocks, no second try if the answer is not the one hoped for, no change of these rules once the first block has begun. `scripts/switchback.ts` refuses to run if this file or the analysis code is newer than the first block.
 
 ## Why this length
-From this meter's own 29 days (pauses of up to 45 minutes counted as one stay): the first run after switching on lasts 21 to 132 minutes (10th to 90th percentile), later runs 15 to 79 minutes (median 24), pauses 11 to 39 (median 23). So one full cycle is roughly 40 to 60 minutes.
+From the stays of two hours or more with at least three runs in this meter's own 29 days (pauses of up to 45 minutes counted as one stay): the first run after switching on lasts 21 to 132 minutes (10th to 90th percentile), later runs 15 to 79 minutes (median 24), pauses 11 to 39 (median 23). So one full cycle is roughly 40 to 60 minutes.
 
 A simple room model drawn wide around those figures ([`scripts/switchback-plan.ts`](../scripts/switchback-plan.ts)) compared designs. It is a planning aid, not a prediction.
 

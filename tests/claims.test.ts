@@ -93,7 +93,7 @@ describe("a claim that names a size", () => {
   it("nothing changed: a claimed 30% is false, not just unproven", () => {
     const r = claimChange(input(895), at, "avgW", "all", 30);
     expect(r.verdict).toBe("false");
-    expect(r.evidence).toContain("Even a 25% cut would have shown");
+    expect(r.evidence).toContain("Any cut of 10% or more would have shown");
     expect(claimChange(input(895), at).verdict).toBe("not_proven");
   });
   it("a real 30% cut: the claim holds", () => {
@@ -106,7 +106,7 @@ describe("a claim that names a size", () => {
   it("a real 15% cut sold as 40%: false, and the real drop is still reported", () => {
     const r = claimChange(input(765), at, "avgW", "all", 40);
     expect(r.verdict).toBe("false");
-    expect(r.evidence).toMatch(/-1[45]/);
+    expect(r.evidence).toMatch(/1[45](\.\d)?% less power/);
   });
   it("under a week on a side is too early, even for a huge drop", () => {
     const few = { uses: [...uses(2, 11, 900), ...uses(2, 13, 900)] } as never;
@@ -135,7 +135,7 @@ describe("claims about hours or the bill are not judged as power", () => {
     for (const about of ["running_time", "bill_or_total"] as const) {
       const r = judgeNotPower(f, about, 40, { checker: 2, comparisons: 16 });
       expect(r.verdict).toBe("not_proven");
-      expect(r.evidence).toContain("The power in each use");
+      expect(r.evidence).toContain("while running, it drew");
     }
     expect(judgeNotPower({ ...f, weekEachSide: false }, "running_time").verdict).toBe("too_early");
   });

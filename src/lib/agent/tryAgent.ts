@@ -38,6 +38,8 @@ export interface TryResult {
   nextStepWas?: string;
   /** Gemini was not available, so code read the claim itself. */
   pickedByCode?: boolean;
+  /** Said by code when no test fits but something useful is known. */
+  info?: string;
   /** Can this server ask Gemini at all? Set by the API route, so the page does not offer a live run it cannot make. */
   canLive?: boolean;
   /** The draft the number guard rejected, shown for transparency. */
@@ -119,7 +121,8 @@ function tools(a: ClaimInput, long?: LongRecord, question: string | null = null)
         const facts = ready ?? changeFacts(a.uses, t);
         const about = changeAbout(question) ?? (["running_time", "bill_or_total"].includes(String(x.about)) ? (x.about as ChangeAbout) : "power");
         const r = about === "power" ? judgeChange(facts, "avgW", size) : judgeNotPower(facts, about, size, long?.timeSeen);
-        return noteHour(r, ready, t);
+        // Only worth saying when the visitor named an hour.
+        return /\d\s*(am|pm)\b|\d:\d\d|\bnoon\b/i.test(question ?? "") ? noteHour(r, ready, t) : r;
       },
     },
     {
@@ -169,7 +172,7 @@ export function tryFacts(a: ClaimInput, long?: LongRecord) {
   };
 }
 
-const NEGATION = /\b(no ?one|nobody|never|not|isn'?t|doesn'?t|don'?t|off|none)\b|n't\b/i;
+const NEGATION = /\b(no ?one|no ?body|never|not|isn'?t|doesn'?t|don'?t|off|none)\b|n't\b/i;
 
 /**
  * Deterministic check that Gemini picked the right kind of time-window test: a claim that says
@@ -225,7 +228,7 @@ export function saysNoEffect(text: string): boolean {
 export async function runTryAgent(a: ClaimInput, question: string | null, long?: LongRecord): Promise<TryResult> {
   const at = new Date().toISOString();
   const q = question?.trim() || null;
-  if (!geminiConfigured()) return withoutGemini(a, q, "No Gemini API key on this server.", long);
+  if (!geminiConfigured()) return withoutGemini(a, q, "The AI is switched off on this public copy.", long);
   const facts = tryFacts(a, long);
   const prompt = q
     ? `Meter summary (computed by code): ${JSON.stringify(facts)}
@@ -291,19 +294,25 @@ export function readChange(question: string, lastUse: number): { at: string; cla
   const year = new Date(lastUse + 8 * 3_600_000).getUTCFullYear();
   // No year in the claim: the latest such date that is not after the readings end.
   const late = Date.parse(`${text(year).replace(" ", "T")}:00+08:00`) > lastUse;
-  const pct = question.match(/(\d{1,2})\s*(?:%|per ?cent)/i);
+  const pct = question.match(/(\d{1,2})\s*(?:%|per ?cent)/i) ?? (/\bhalf\b|\bhalved\b/i.test(question) ? ["", "50"] : null);
   return { at: text(late ? year - 1 : year), claimedPct: pct ? Number(pct[1]) : null };
 }
 
 /** "It mostly runs while we sleep", "nobody uses it between 9 am and 5 pm": the hours and the kind of claim. Null if unclear. */
 export function readHours(question: string): { fromHour: number; toHour: number; kind: ShareKind } | null {
-  const q = question.toLowerCase();
-  // About a change, a cause or a comparison, not about when it runs.
-  if (/\b(sav(e|es|ed|ing|ings)|cut|cuts|less|cheaper|bill|since|after|before|because|hotter|warmer|longer)\b|%/.test(q)) return null;
+  let q = question.toLowerCase();
+  let hours: [number, number] | null = null;
+  // "after midnight", "after 10 pm": until six in the morning. Taken out first, because "after" alone marks a change.
+  const late = q.match(/\b(?:after|past)\s+(midnight|(\d{1,2})\s*pm)\b/);
+  if (late && (!late[2] || Number(late[2]) >= 8)) {
+    hours = [late[2] ? (Number(late[2]) % 12) + 12 : 0, 6];
+    q = q.replace(late[0], " ");
+  }
+  // About a change, a cause, a comparison or leaving it on without a break: not simply about when it runs.
+  if (/\b(sav(e|es|ed|ing|ings)|cut|cuts|less|more|cheaper|wast(e|es|ing)|bill|money|since|after|before|because|why|hotter|warmer|longer|leav(e|es|ing)|left|all (day|night)|than)\b|%/.test(q)) return null;
   const clock = (h: string, ap?: string) => (Number(h) % 12) + (ap === "pm" ? 12 : 0);
   const m = q.match(/\b(\d{1,2})(?::00)?\s*(am|pm)?\s*(?:to|and|-|–|until|till)\s*(\d{1,2})(?::00)?\s*(am|pm)?\b/);
-  let hours: [number, number] | null = null;
-  if (m && Number(m[1]) <= 24 && Number(m[3]) <= 24) {
+  if (!hours && m && Number(m[1]) <= 24 && Number(m[3]) <= 24) {
     const [, a, ap, b, bp] = m;
     if (ap || bp) hours = [clock(a, ap ?? (Number(a) % 12 < Number(b) % 12 ? bp : bp === "pm" ? "am" : "pm")), clock(b, bp ?? ap)];
     else if (Number(a) > 12 || Number(b) > 12) hours = [Number(a) % 24, Number(b) % 24];
@@ -319,7 +328,7 @@ export function readHours(question: string): { fromHour: number; toHour: number;
   ];
   hours ??= named.find(([re]) => re.test(q))?.[1] ?? null;
   if (!hours || hours[0] === hours[1]) return null;
-  const kind: ShareKind = NEGATION.test(q) ? "never" : /\bonly\b/.test(q) ? "only" : /\b(sometimes|does run|also)\b/.test(q) ? "some" : "mostly";
+  const kind: ShareKind = NEGATION.test(q) ? "never" : /\bonly\b/.test(q) ? "only" : /\b(most|mostly|mainly|usually|normally)\b/.test(q) ? "mostly" : "some";
   return { fromHour: hours[0], toHour: hours[1], kind };
 }
 
@@ -332,6 +341,13 @@ export function withoutGemini(a: ClaimInput, question: string | null, reason: st
   const hours = readHours(question);
   const run = (name: TryTool, args: Record<string, unknown>) => tools(a, long, question).find((t) => t.decl.name === name)!.run(args) as ClaimResult;
   const check = change ? run("check_change", { at: change.at, claimedPct: change.claimedPct ?? undefined }) : /\binverter\b/i.test(question) ? run("check_inverter", {}) : /\b(hotter|hot days?|warmer)\b/i.test(question) ? run("check_hotter", {}) : hours ? run("check_time_share", { ...hours }) : null;
+  // The question most visitors really have. No test here can answer it, so say what is known and what would.
+  const gadget = /\b(savers?|saving (device|gadget|plug|box)|energy[- ]sav\w*|gadgets?|stabili[sz]ers?)\b/i.test(question);
+  if (!check && gadget)
+    return {
+      ...none,
+      info: "Nobody measured your gadget, so there is no answer about it here. What is known: Malaysia's Energy Commission says it has never approved an energy-saving device, and when UTeM researchers tested a plug-in one, the air conditioner drew 743.8 W before and 743 W after. To test yours, you need power readings from the same appliance: a week before and a week after.",
+    };
   return check ? { ...none, verdict: check.verdict, check, pickedByCode: true } : none;
 }
 

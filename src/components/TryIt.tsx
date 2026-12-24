@@ -19,7 +19,7 @@ import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
 const rm = (v: number) => `RM${v.toFixed(2)}`;
 const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted", too_early: "muted" };
 
-export default function TryIt({ sampleDays, earlier, switchTest, landlordRm }: { sampleDays: string[]; earlier: EarlierSummary | null; switchTest: SwitchReport | null; landlordRm: [number, number] | null }) {
+export default function TryIt({ sampleDays, earlier, switchTest, landlordRm, aiOn }: { sampleDays: string[]; earlier: EarlierSummary | null; switchTest: SwitchReport | null; landlordRm: [number, number] | null; aiOn: boolean }) {
   const [readings, setReadings] = useState<Reading[] | null>(null);
   /** The published sample house: precomputed, use times rounded to the hour (no raw readings). */
   const [pre, setPre] = useState<{ analysis: Analysis; strips: DaySeries[] } | null>(null);
@@ -42,9 +42,8 @@ export default function TryIt({ sampleDays, earlier, switchTest, landlordRm }: {
 
   useEffect(() => {
     const claim = new URLSearchParams(window.location.search).get("claim")?.trim().slice(0, 300);
-    if (!claim) return;
-    setAskFirst(claim);
-    loadSample();
+    if (claim) setAskFirst(claim);
+    loadSample(); // the box to type in must be there at once
     // Once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -173,7 +172,7 @@ export default function TryIt({ sampleDays, earlier, switchTest, landlordRm }: {
         <div className="wrap">
           <div className="brand">
             <b>JimatProof</b>
-            <span>try it on your own meter data</span>
+            <span>check something you were told</span>
           </div>
           <Link className="badge" href="/">
             ← Real saving, or luck?
@@ -182,32 +181,42 @@ export default function TryIt({ sampleDays, earlier, switchTest, landlordRm }: {
       </header>
       <main className="wrap">
         <div className="hero">
-          <h1>Check what people say about an appliance — with its meter.</h1>
+          <h1>What did someone tell you about an appliance?</h1>
           <p>
-            Load the sample house or drop in any CSV with a <code>timestamp</code> column and a watts column (GridGuard, Shelly, Tuya and most smart-plug
-            exports). The checks run in your browser with the same tested code as the main page. Only if you ask Gemini is a short summary sent to the server
-            (never the raw readings).
+            {isSample || !a
+              ? "Type it below. It is checked on real readings from one sample: the shared living-room air conditioner of a student house in Sibu, Malaysia. The answer is about that machine, not about your home."
+              : "Type it below. It is checked on the readings you loaded."}
           </p>
         </div>
-        <div className="card">
-          <div className="btns" style={{ marginTop: 0 }}>
-            <button className="btn primary" disabled={busy} onClick={loadSample}>
-              {busy ? "Loading…" : "Load the sample house (real readings)"}
-            </button>
-            <button className="btn" disabled={busy} onClick={() => loadPublic(true)}>
-              No meter? A public air conditioner
-            </button>
-            <button className="btn" disabled={busy} onClick={() => loadPublic(false)}>
-              …and one it refuses to judge
-            </button>
-            <label className="btn">
-              Use my own CSV
-              <input type="file" accept=".csv,text/csv" hidden onChange={(e) => e.target.files?.[0] && loadFile(e.target.files[0])} />
-            </label>
+        {a ? <AskAI key={source} input={a} sample={isSample} aiOn={aiOn} first={isSample ? askFirst : null} /> : <p className="muted">{error ? "" : "Loading the sample house…"}</p>}
+
+        <section className="block">
+          <h2>Use other readings</h2>
+          <div className="card">
+            <div className="btns" style={{ marginTop: 0 }}>
+              <button className="btn" disabled={busy} onClick={loadSample}>
+                {busy ? "Loading…" : "The sample house"}
+              </button>
+              <button className="btn" disabled={busy} onClick={() => loadPublic(true)}>
+                An office air conditioner in Bangkok
+              </button>
+              <button className="btn" disabled={busy} onClick={() => loadPublic(false)}>
+                One it refuses to judge
+              </button>
+              <label className="btn">
+                My own meter file (CSV)
+                <input type="file" accept=".csv,text/csv" hidden onChange={(e) => e.target.files?.[0] && loadFile(e.target.files[0])} />
+              </label>
+            </div>
+            {source && <p className="muted" style={{ marginBottom: 0 }}>Now using: {source}</p>}
+            {error && <p className="err">{error}</p>}
+            <p className="muted" style={{ marginBottom: 0 }}>
+              <b>A file from your own smart plug or meter</b> needs a time column and a power column in watts. It stays in your browser; only if you ask a question is a short summary sent, never the readings.
+              <br />
+              <b>No meter at home?</b> Then nobody can say what your gadget saves, and that includes the seller. Ask for power readings from the same appliance: a week before and a week after.
+            </p>
           </div>
-          {source && <p className="muted" style={{ marginBottom: 0 }}>{source}</p>}
-          {error && <p className="err">{error}</p>}
-        </div>
+        </section>
 
         {a && (
           <>
@@ -245,12 +254,10 @@ export default function TryIt({ sampleDays, earlier, switchTest, landlordRm }: {
 
             {isSample && earlier && (
               <p className="muted" style={{ marginTop: -6 }}>
-                Judged on all {earlier.days.total} days of this meter ({earlier.days.first} to {earlier.days.last}), like the main page. Readings before 19 Dec are private, so the day-by-day
+                Judged on all {earlier.days.total} days of this meter ({earlier.days.first} to {earlier.days.last}), like the main page. Readings before 19 Dec are kept private, because they show when my housemates are home, so the day-by-day
                 chart below shows only the {a.days.length} published days.
               </p>
             )}
-
-            <AskAI key={source} input={a} sample={isSample} first={isSample ? askFirst : null} />
 
             {isSample && switchTest && <SwitchCard r={switchTest} />}
 
