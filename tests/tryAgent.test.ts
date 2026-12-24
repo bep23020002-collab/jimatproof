@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { kindMismatch, parseTryInput, readChange, runTryAgent } from "@/lib/agent/tryAgent";
+import { kindMismatch, parseTryInput, readChange, readHours, runTryAgent } from "@/lib/agent/tryAgent";
 import { analyse, claimTimeShare, timeShare } from "@/lib/claims";
 import { type Reading, localTime } from "@/lib/readings";
 import { takeLiveRun, tryKey } from "@/lib/tryStore";
@@ -221,5 +221,20 @@ describe("when Gemini is not available", () => {
     expect(readChange("Since December 5th at 6:30 pm it uses 15 percent less", last)).toEqual({ at: "2026-12-05 18:30", claimedPct: 15 });
     expect(readChange("I cleaned it on 30 Dec", last)?.at).toBe("2025-12-30 08:00");
     expect(readChange("It is mostly used in the evening", last)).toBeNull();
+  });
+});
+
+describe("readHours, for when Gemini is not available", () => {
+  it("reads the hours and the kind of claim", () => {
+    expect(readHours("It mostly runs while we sleep.")).toEqual({ fromHour: 23, toHour: 8, kind: "mostly" });
+    expect(readHours("It only runs at night")).toEqual({ fromHour: 23, toHour: 8, kind: "only" });
+    expect(readHours("Nobody runs it during office hours, 9 to 5.")).toEqual({ fromHour: 9, toHour: 17, kind: "never" });
+    expect(readHours("It's mostly used in the evening.")).toEqual({ fromHour: 18, toHour: 23, kind: "mostly" });
+    expect(readHours("nobody uses it between 10 am and 4 pm")).toEqual({ fromHour: 10, toHour: 16, kind: "never" });
+    expect(readHours("We mostly run it from 9 to 11 pm")).toEqual({ fromHour: 21, toHour: 23, kind: "mostly" });
+    expect(readHours("It mostly runs 10 pm to 6 am")).toEqual({ fromHour: 22, toHour: 6, kind: "mostly" });
+  });
+  it("leaves claims about savings, causes and unclear sentences alone", () => {
+    for (const q of ["Running it at night saves money", "It uses 20% less in the evening", "My aunt likes it", "It has 2 to 3 stars", "It uses less since we sleep earlier"]) expect(readHours(q)).toBeNull();
   });
 });

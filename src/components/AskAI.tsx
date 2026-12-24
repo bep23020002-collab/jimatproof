@@ -131,11 +131,11 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
           ) : (
             <p style={{ margin: "8px 0" }}>
               {r.pickedByCode
-                ? "Gemini is not available right now, so code read the date and the size in your sentence itself. The verdict comes from the same test."
+                ? "Gemini is not available right now, so code read your sentence itself, by simple rules. Check below that it is what you meant. The verdict comes from the same test."
                 : r.check
                 ? "Gemini picked the test, but its explanation said more than the test shows, so it is not used. The result below comes from code."
                 : r.question
-                  ? "This claim could not be turned into a test just now. The fixed checks on this page need no AI and still work."
+                  ? "Gemini is not available right now, and code alone could not read this sentence. Try one with a date and a size, or with hours of the day, such as “It mostly runs at night.” The fixed checks below need no AI."
                   : "The fixed checks on this page need no AI and still work."}
             </p>
           )}
@@ -149,7 +149,7 @@ export default function AskAI({ input, sample, first }: { input: ClaimInput; sam
           <div className="srcline">
             <SourceLine r={r} />
             {r.reason && <span className="muted">{r.reason}</span>}
-            {r.source === "recorded" && (
+            {r.source === "recorded" && r.canLive !== false && (
               <button type="button" className="btn" disabled={busy} onClick={() => ask(r.question, true)}>
                 {busy ? "Asking…" : "Run it live"}
               </button>

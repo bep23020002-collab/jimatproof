@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   if (hit) return NextResponse.json({ ...hit, cached: true });
 
   const recorded = findRecorded(key);
-  const fromRecord = (reason: string): TryResult => ({ ...recorded!.result, source: "recorded", reason, recordedAt: recorded!.result.at });
+  const fromRecord = (reason: string): TryResult => ({ ...recorded!.result, source: "recorded", reason, recordedAt: recorded!.result.at, canLive: geminiConfigured() });
 
   // A recorded run on the same data and question is shown first, to save the free quota;
   // the visitor can ask for a new live run.

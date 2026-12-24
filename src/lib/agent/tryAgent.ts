@@ -38,6 +38,8 @@ export interface TryResult {
   nextStepWas?: string;
   /** Gemini was not available, so code read the claim itself. */
   pickedByCode?: boolean;
+  /** Can this server ask Gemini at all? Set by the API route, so the page does not offer a live run it cannot make. */
+  canLive?: boolean;
   /** The draft the number guard rejected, shown for transparency. */
   rejected?: unknown;
   at: string;
@@ -293,14 +295,43 @@ export function readChange(question: string, lastUse: number): { at: string; cla
   return { at: text(late ? year - 1 : year), claimedPct: pct ? Number(pct[1]) : null };
 }
 
+/** "It mostly runs while we sleep", "nobody uses it between 9 am and 5 pm": the hours and the kind of claim. Null if unclear. */
+export function readHours(question: string): { fromHour: number; toHour: number; kind: ShareKind } | null {
+  const q = question.toLowerCase();
+  // About a change, a cause or a comparison, not about when it runs.
+  if (/\b(sav(e|es|ed|ing|ings)|cut|cuts|less|cheaper|bill|since|after|before|because|hotter|warmer|longer)\b|%/.test(q)) return null;
+  const clock = (h: string, ap?: string) => (Number(h) % 12) + (ap === "pm" ? 12 : 0);
+  const m = q.match(/\b(\d{1,2})(?::00)?\s*(am|pm)?\s*(?:to|and|-|–|until|till)\s*(\d{1,2})(?::00)?\s*(am|pm)?\b/);
+  let hours: [number, number] | null = null;
+  if (m && Number(m[1]) <= 24 && Number(m[3]) <= 24) {
+    const [, a, ap, b, bp] = m;
+    if (ap || bp) hours = [clock(a, ap ?? (Number(a) % 12 < Number(b) % 12 ? bp : bp === "pm" ? "am" : "pm")), clock(b, bp ?? ap)];
+    else if (Number(a) > 12 || Number(b) > 12) hours = [Number(a) % 24, Number(b) % 24];
+    else if (Number(a) === 9 && Number(b) === 5) hours = [9, 17];
+  }
+  const named: [RegExp, [number, number]][] = [
+    [/\boffice hours?\b/, [9, 17]],
+    [/\b(sleep|sleeping|asleep|overnight|(at|by|every|late at|during the) night|nights?)\b/, [23, 8]],
+    [/\bevenings?\b/, [18, 23]],
+    [/\bafternoons?\b/, [12, 18]],
+    [/\bmornings?\b/, [6, 12]],
+    [/\b(daytime|during the day|by day)\b/, [8, 18]],
+  ];
+  hours ??= named.find(([re]) => re.test(q))?.[1] ?? null;
+  if (!hours || hours[0] === hours[1]) return null;
+  const kind: ShareKind = NEGATION.test(q) ? "never" : /\bonly\b/.test(q) ? "only" : /\b(sometimes|does run|also)\b/.test(q) ? "some" : "mostly";
+  return { fromHour: hours[0], toHour: hours[1], kind };
+}
+
 /** With Gemini busy, capped or missing, code can still read the simplest claims. No AI words, and the page says so. */
 export function withoutGemini(a: ClaimInput, question: string | null, reason: string, long?: LongRecord): TryResult {
   const at = new Date().toISOString();
   const none: TryResult = { source: "code-only", question, answer: null, verdict: null, check: null, reason, at };
   if (!question || a.uses.length === 0) return none;
   const change = readChange(question, long ? Date.parse(`${long.days.last}T23:59:00+08:00`) : Math.max(...a.uses.map((u) => u.end)));
+  const hours = readHours(question);
   const run = (name: TryTool, args: Record<string, unknown>) => tools(a, long, question).find((t) => t.decl.name === name)!.run(args) as ClaimResult;
-  const check = change ? run("check_change", { at: change.at, claimedPct: change.claimedPct ?? undefined }) : /\binverter\b/i.test(question) ? run("check_inverter", {}) : null;
+  const check = change ? run("check_change", { at: change.at, claimedPct: change.claimedPct ?? undefined }) : /\binverter\b/i.test(question) ? run("check_inverter", {}) : /\b(hotter|hot days?|warmer)\b/i.test(question) ? run("check_hotter", {}) : hours ? run("check_time_share", { ...hours }) : null;
   return check ? { ...none, verdict: check.verdict, check, pickedByCode: true } : none;
 }
 
