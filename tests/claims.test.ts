@@ -126,13 +126,17 @@ describe("claims about hours or the bill are not judged as power", () => {
     expect(changeAbout("The technician cleaned the filter on 10 Dec at 9 am and now it uses 15% less electricity.")).toBe("bill_or_total");
     expect(changeAbout("The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.")).toBe("power");
     expect(changeAbout("The technician fixed it on 10 Dec")).toBeNull();
+    expect(changeAbout("My new thermostat setting of 25 degrees on 10 Dec saved 20%")).toBe("thermostat_setting");
+    expect(changeAbout("Since 10 Dec we set it to 26 and the power fell by 20%")).toBe("thermostat_setting");
+    expect(changeAbout("The new filter from 10 Dec saves 15%")).toBe("bill_or_total");
+    expect(changeAbout("I fitted it on 14 Dec and it draws 20% less")).toBe("power");
   });
   it("never answers True or False, and says what the power did", () => {
     const at = localTime("2026-12-05", 8);
     const uses = analyse(house(Array.from({ length: 28 }, (_, i) => new Date(Date.UTC(2026, 10, 21 + i)).toISOString().slice(0, 10)), () => 45), null).uses;
     const f = changeFacts(uses, at);
     expect(judgeChange(f, "avgW", 40).verdict).toBe("false");
-    for (const about of ["running_time", "bill_or_total"] as const) {
+    for (const about of ["running_time", "bill_or_total", "thermostat_setting"] as const) {
       const r = judgeNotPower(f, about, 40, { checker: 2, comparisons: 16 });
       expect(r.verdict).toBe("not_proven");
       expect(r.evidence).toContain("while running, it drew");

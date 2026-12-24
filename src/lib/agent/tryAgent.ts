@@ -109,8 +109,8 @@ function tools(a: ClaimInput, long?: LongRecord, question: string | null = null)
     {
       decl: {
         name: "check_change",
-        description: "Whether a change made at a given local time worked, comparing uses after it with uses before it. Say what the claim is about: 'power' (a device, a filter, a setting: it draws less while running), 'running_time' (a timer, switching off sooner) or 'bill_or_total' (the bill, the electricity used). Only power can be called true or false. If the claim names a size (\"cut its power by 30%\"), pass it as claimedPct: the check then also tests whether a cut that big could be true.",
-        parameters: { type: "object", properties: { at: { type: "string", description: "Local time of the change, YYYY-MM-DD HH:MM (UTC+8)" }, about: { type: "string", enum: ["power", "running_time", "bill_or_total"] }, claimedPct: { type: "integer", description: "The size the claim names, percent, 10–90. Leave out if it names none." } }, required: ["at", "about"] },
+        description: "Whether a change made at a given local time worked, comparing uses after it with uses before it. Say what the claim is about: 'power' (a device, a filter, a new machine: it draws less while running), 'thermostat_setting' (a warmer temperature), 'running_time' (a timer, switching off sooner) or 'bill_or_total' (the bill, the electricity used). Only power can be called true or false. If the claim names a size (\"cut its power by 30%\"), pass it as claimedPct: the check then also tests whether a cut that big could be true.",
+        parameters: { type: "object", properties: { at: { type: "string", description: "Local time of the change, YYYY-MM-DD HH:MM (UTC+8)" }, about: { type: "string", enum: ["power", "running_time", "bill_or_total", "thermostat_setting"] }, claimedPct: { type: "integer", description: "The size the claim names, percent, 10–90. Leave out if it names none." } }, required: ["at", "about"] },
       },
       run: (x) => {
         const t = Date.parse(`${String(x.at).trim().replace(" ", "T")}:00+08:00`);
@@ -119,7 +119,7 @@ function tools(a: ClaimInput, long?: LongRecord, question: string | null = null)
         const size = Number.isFinite(claimed) && claimed >= 10 && claimed <= 90 ? claimed : null;
         const ready = long ? fromTable(long.changes, t, long.days) : null;
         const facts = ready ?? changeFacts(a.uses, t);
-        const about = changeAbout(question) ?? (["running_time", "bill_or_total"].includes(String(x.about)) ? (x.about as ChangeAbout) : "power");
+        const about = changeAbout(question) ?? (["running_time", "bill_or_total", "thermostat_setting"].includes(String(x.about)) ? (x.about as ChangeAbout) : "power");
         const r = about === "power" ? judgeChange(facts, "avgW", size) : judgeNotPower(facts, about, size, long?.timeSeen);
         // Only worth saying when the visitor named an hour.
         return /\d\s*(am|pm)\b|\d:\d\d|\bnoon\b/i.test(question ?? "") ? noteHour(r, ready, t) : r;
@@ -294,7 +294,7 @@ export function readChange(question: string, lastUse: number): { at: string; cla
   const year = new Date(lastUse + 8 * 3_600_000).getUTCFullYear();
   // No year in the claim: the latest such date that is not after the readings end.
   const late = Date.parse(`${text(year).replace(" ", "T")}:00+08:00`) > lastUse;
-  const pct = question.match(/(\d{1,2})\s*(?:%|per ?cent)/i) ?? (/\bhalf\b|\bhalved\b/i.test(question) ? ["", "50"] : null);
+  const pct = question.match(/(\d{1,2})\s*(?:%|per ?cent)/i) ?? (/\bhalf\b|\bhalved\b/i.test(question) ? ["", "50"] : /\ba third\b/i.test(question) ? ["", "33"] : /\ba quarter\b/i.test(question) ? ["", "25"] : null);
   return { at: text(late ? year - 1 : year), claimedPct: pct ? Number(pct[1]) : null };
 }
 
@@ -346,7 +346,7 @@ export function withoutGemini(a: ClaimInput, question: string | null, reason: st
   if (!check && gadget)
     return {
       ...none,
-      info: "Nobody measured your gadget, so there is no answer about it here. What is known: Malaysia's Energy Commission says it has never approved an energy-saving device, and when UTeM researchers tested a plug-in one, the air conditioner drew 743.8 W before and 743 W after. To test yours, you need power readings from the same appliance: a week before and a week after.",
+      info: "Nobody measured your gadget, so there is no answer about it here. What is known: Malaysia's Energy Commission says it has never approved an energy-saving device, and when UTeM researchers tested a plug-in one, the air conditioner drew 743.8 W before and 743 W after, and the bill fell by about 3%, far from the 15% to 40% advertised. To test yours, you need power readings from the same appliance: a week before and a week after.",
     };
   return check ? { ...none, verdict: check.verdict, check, pickedByCode: true } : none;
 }

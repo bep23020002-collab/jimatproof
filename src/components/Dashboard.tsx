@@ -194,7 +194,7 @@ Using it less also cuts a bill. But it does not prove that a gadget, a setting o
                 </div>
                 <p className="muted" style={{ marginBottom: 0 }}>
                   Plug-in “savers” are still sold in Malaysia. Researchers at UTeM tested one that was advertised to save 15% to 40%: the air
-                  conditioner drew 743.8 W before and 743 W after (<a href="https://www.thestar.com.my/news/true-or-not/2026/11/11/quickcheck-can-plug-in-energy-saving-devices-cut-your-electricity-bill">The Star, Nov 2026</a>).
+                  conditioner drew 743.8 W before and 743 W after, and the bill fell by about 3% (<a href="https://www.thestar.com.my/news/true-or-not/2026/11/11/quickcheck-can-plug-in-energy-saving-devices-cut-your-electricity-bill">The Star, Nov 2026</a>).
                 </p>
               </div>
             </section>
@@ -322,7 +322,7 @@ Using it less also cuts a bill. But it does not prove that a gadget, a setting o
                     <tr><td>Power while running</td><td className="r">{sig.stepW} W (most runs {sig.stepP10W}–{sig.stepP90W} W)</td></tr>
                     <tr><td>Standby</td><td className="r">{sig.standbyW} W</td></tr>
                     <tr><td>Typical run / longest run</td><td className="r">{sig.medianRunMin} / {sig.longestRunMin} min</td></tr>
-                    <tr><td>Typical pause between runs (thermostat)</td><td className="r">{sig.medianPauseMin} min</td></tr>
+                    <tr><td>Typical pause within a use (a pause of over 20 min starts a new use)</td><td className="r">{sig.medianPauseMin} min</td></tr>
                     <tr><td>Runs / uses</td><td className="r">{sig.runCount} / {sig.sessionCount}</td></tr>
                     <tr><td>Hours running / energy in all the readings so far</td><td className="r">{sig.totalOnHours} h / {sig.totalKwh} kWh (some night hours are missing; the daily pace in step 2 uses only covered hours)</td></tr>
                     <tr>
@@ -520,7 +520,7 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                         const rates = pw.points.filter((x) => x.days >= 14).map((x) => `${Math.round(x.rate * 100)}% of the time with ${x.days} days`).join(", ");
                         const agrees = can ? pc.daysClaimed >= pw.daysNeeded! : pc.daysClaimed === 0;
                         return can
-                          ? `Gemini expects a ${pc.cutPct}% cut and ${says}. In weeks rebuilt from ${pw.realDays} real days of this meter, ${size} in this window is caught ${rates}, so the checker needs about ${pw.daysNeeded} days of normal use. ${agrees ? "The plan agrees." : "The plan does not agree."}`
+                          ? `Gemini expects a ${pc.cutPct}% cut and ${says}. In weeks rebuilt from ${pw.realDays} real days of this meter, ${size} in this window is caught ${rates}, so the checker needs about ${pw.daysNeeded} days of normal use. ${agrees ? "The plan agrees." : "The plan does not agree."} That is the best case: the code cut the watts themselves, and a warmer setting mostly makes the compressor stop for longer.`
                           : `Gemini expects a ${pc.cutPct}% cut and ${says}. ${agrees ? "The checker agrees" : "The checker disagrees"}: in weeks rebuilt from ${pw.realDays} real days of this meter, ${size} in this window is caught only ${rates} (80% needed). ${pc.basedOnCutPct <= 10 ? "JimatProof calls nothing under 10% a saving, and a true 10% cut lands on either side of that line. " : ""}${pc.weekCutPct !== null ? `A week of data can show a cut of about ${pc.weekCutPct}% or more` : "A week of data is not enough for any cut up to 40%"}${pc.twoWeekCutPct !== null && pc.twoWeekCutPct !== pc.weekCutPct ? `; two weeks, about ${pc.twoWeekCutPct}% or more.` : "."} So if this change is made, expect "Not proven" unless it saves much more than Gemini predicts — and the page will say so.`;
                       })()}
                     </div>

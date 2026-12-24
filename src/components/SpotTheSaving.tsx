@@ -203,6 +203,9 @@ function OthersCard({ o }: { o: OtherUnits }) {
   const steady = ran.filter((u) => (u.runSpreadPct ?? 100) < 20);
   const sum = (us: typeof ran, f: (u: (typeof ran)[number]) => number) => us.reduce((n, u) => n + f(u), 0);
   const t = o.total;
+  const swing = ran.filter((u) => !steady.includes(u));
+  const judgedOf = (us: typeof ran) => sum(us, (u) => u.weekAgainstWeek.comparisons - u.weekAgainstWeek.tooEarly - u.weekAgainstWeek.notSteady);
+  const left = sum(swing, (u) => u.weekAgainstWeek.jimatproofFalseSteady);
   return (
     <div className="card exam">
       <b>And on air conditioners that are not mine? {ran.length} office units in Bangkok, from a public dataset</b>
@@ -212,8 +215,8 @@ function OthersCard({ o }: { o: OtherUnits }) {
         {steady.length === 1 ? " draws" : " draw"} a steady power: <b className="ok-t">{sum(steady, (u) => u.weekAgainstWeek.jimatproofFalse)} of {sum(steady, (u) => u.weekAgainstWeek.comparisons)}</b>.
       </p>
       <p style={{ marginBottom: 0 }}>
-        So JimatProof now gives no verdict when the power around a change is not steady. On these units it then still judges {t.comparisons - t.tooEarly - t.notSteady} of the comparisons, and {t.jimatproofFalseSteady} of them{" "}
-        {t.jimatproofFalseSteady === 1 ? "is" : "are"} still false savings.{" "}
+        So JimatProof now gives no verdict when the power around a change is not steady. On those {ran.length - steady.length} units it then still judges {judgedOf(swing)} comparisons, and {left} of them{" "}
+        {left === 1 ? "is" : "are"} still {left === 1 ? "a false saving" : "false savings"}. (“Too early” counts as “not called a saving”: on the steady {steady.length === 1 ? "unit" : "units"} it judged {judgedOf(steady)} of the {sum(steady, (u) => u.weekAgainstWeek.comparisons)}.){" "}
         <span className="muted">
           The rule was made from these same units, so this is not a test of it. Nobody recorded changes in that building, so a “false” saving there may be a real change. Data: CU-BEMS
           (Pipattanasomporn et al., 2020), CC BY 4.0.
@@ -288,8 +291,8 @@ export function MethodBars({ audit, everyTime, pauses, totalDays, heldOut, other
         <div className="card exam">
           <b>{audit.totals.cutPct}% less power, simulated by our code: who sees it?</b>
           <p>
-            In the same weeks the total saw it in <b>{week.plainSeen} of {week.comparisons}</b>, JimatProof in <b className="ok-t">{week.checkerSeen}</b>. Made as extra thermostat pauses instead: {pauses.seenAsPauses} of{" "}
-            {pauses.comparisons}. Nobody has cut this unit&apos;s power for real yet. With 1 or 3 days on each side the total “saved” {add("plainFalse")} times in {add("comparisons")}; JimatProof answers “too early”.
+            In the same weeks the total saw it in <b>{week.plainSeen} of {week.comparisons}</b>, JimatProof in <b className="ok-t">{week.checkerSeen}</b>. Made as short extra pauses instead: {pauses.seenAsPauses} of{" "}
+            {pauses.comparisons}; made by ending each run sooner: {pauses.seenAsEarlyStop}. Nobody has cut this unit&apos;s power for real yet. With 1 or 3 days on each side the total “saved” {add("plainFalse")} times in {add("comparisons")}; JimatProof answers “too early”.
           </p>
         </div>
       {heldOut && exam && (
@@ -348,8 +351,8 @@ export function MethodBars({ audit, everyTime, pauses, totalDays, heldOut, other
           of the cuts, so JimatProof cannot prove a timer yet.
         </p>
         <p>
-          <b>What a thermostat does.</b> A warmer setting does not lower the watts, it makes the compressor run less. So the 20% cut was also made that way. As extra pauses inside a use, JimatProof saw it in{" "}
-          {pauses.seenAsPauses} of {pauses.comparisons} comparisons. When the compressor just stopped early and stayed off, in {pauses.seenAsEarlyStop}: the use looks shorter, not weaker. There is a second blind spot: a pause of over 20 minutes
+          <b>What a thermostat does.</b> A warmer setting does not lower the watts, it makes the compressor run less. So the 20% cut was also made that way. As short extra pauses inside each use (about 8 minutes, all under 20), JimatProof saw it in{" "}
+          {pauses.seenAsPauses} of {pauses.comparisons} comparisons. When each run just ended sooner, so that the pauses between runs grew, in {pauses.seenAsEarlyStop}: the use then looks shorter, not weaker. And that is what a warmer setting may well do here: a pause of over 20 minutes
           starts a new use, and {pauses.stays.over20Min} of the {pauses.stays.pauses} pauses of up to 45 minutes on this unit were that long. So power per use can miss part of what a warmer setting does.
         </p>
         <p className="muted">

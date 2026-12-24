@@ -117,6 +117,7 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
       {r && (
         <div className="card ai-answer" ref={answer}>
           {r.question && <p className="asked">“{r.question}”</p>}
+          {sample && /^(The seller|My landlord) says/.test(r.question ?? "") && EXAMPLES.includes(r.question!) && <p className="whose">(An example I made up. The readings are real; no such device or timer was fitted.)</p>}
           {r.verdict && sample && <p className="whose">On the sample air conditioner in Sibu, not yours:</p>}
           {r.pickedByCode && r.check && <p className="whose">Read as: “{r.check.claim}”</p>}
           {r.verdict && <p className={`bigverdict ${VERDICT_CLASS[r.verdict]}`}>{VERDICT_LABEL[r.verdict]}</p>}

@@ -111,7 +111,7 @@ export function claimInverter(a: ClaimInput): ClaimResult {
     id: "inverter",
     claim: "It is an inverter air conditioner.",
     verdict,
-    evidence: `While running, most runs draw ${s.stepP10W}–${s.stepP90W} W (a ${Math.round(spread * 100)}% spread)${stops ? `, and it switches fully off between runs (typical pause ${s.medianPauseMin} min)` : ""}.`,
+    evidence: `While running, most runs draw ${s.stepP10W}–${s.stepP90W} W (a ${Math.round(spread * 100)}% spread)${stops ? `, and it switches fully off between runs (typical pause within a use ${s.medianPauseMin} min)` : ""}.`,
     rule: "An inverter varies its power. A narrow band (under 20%) with full stops looks fixed-speed; a wide band (40% or more) looks inverter.",
   };
 }
@@ -274,11 +274,13 @@ export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedP
 }
 
 /** What a claim about a change is really about. Only the power drawn in each use can be judged yet. */
-export type ChangeAbout = "power" | "running_time" | "bill_or_total";
+export type ChangeAbout = "power" | "running_time" | "bill_or_total" | "thermostat_setting";
 
 const POWER_WORDS = /\b(power|watts?|wattage|draws?|drawing)\b/i;
 const TIME_WORDS = /\b(timers?|schedules?|scheduled|(switch|turn)(es|ed|ing)?( \w+)? off|shorter|fewer hours|less time|hours? (a|per) day|(runs?|ran|running|on for) (for )?(less|fewer))\b/i;
-const TOTAL_WORDS = /\b(bills?|ringgit|costs?|money|kwh|electricity|energy|usage|total|units|uses? less|used less)\b|\bRM ?\d/i;
+/** On a fixed-speed unit a warmer setting changes how long the compressor runs, not how hard: the blind spot in audit.ts (pauseTest). */
+const SETTING_WORDS = /\b(thermostat|set ?point|temperature|(eco|sleep) mode|set (it |the \w+ )?(to|at) \d{2}|\d{2} ?(°|degrees?\b|deg\b|c\b)|degrees? (warmer|cooler|higher|lower))|°c/i;
+const TOTAL_WORDS = /\b(sav(e|es|ed|ing|ings)|bills?|ringgit|costs?|money|kwh|electricity|energy|usage|total|units|uses? less|used less)\b|\bRM ?\d/i;
 
 /**
  * A timer cuts hours and a bill moves with how long people run things, so testing either as power gives a confident
@@ -288,6 +290,7 @@ const TOTAL_WORDS = /\b(bills?|ringgit|costs?|money|kwh|electricity|energy|usage
 export function changeAbout(question: string | null): ChangeAbout | null {
   if (!question) return null;
   if (TIME_WORDS.test(question)) return "running_time";
+  if (SETTING_WORDS.test(question)) return "thermostat_setting";
   if (POWER_WORDS.test(question)) return "power";
   return TOTAL_WORDS.test(question) ? "bill_or_total" : null;
 }
@@ -295,8 +298,8 @@ export function changeAbout(question: string | null): ChangeAbout | null {
 /** The answer to a claim about hours or the bill: never true or false, and what the meter can say instead. */
 export function judgeNotPower(f: ChangeFacts, about: Exclude<ChangeAbout, "power">, claimedPct: number | null = null, timeSeen?: { checker: number; comparisons: number }): ClaimResult {
   const by = claimedPct === null ? "" : ` by ${claimedPct}%`;
-  const claim = about === "running_time" ? `The change made ${whenText(f.at)} made it run less${by}.` : `The change made ${whenText(f.at)} cut the bill or the total electricity${by}.`;
-  const rule = "JimatProof can only judge the power drawn in each use. Running time and totals move with people's habits, so a claim about them is never called true or false.";
+  const claim = about === "thermostat_setting" ? `The new temperature setting ${whenText(f.at)} saved${claimedPct === null ? " electricity" : ` ${claimedPct}%`}.` : about === "running_time" ? `The change made ${whenText(f.at)} made it run less${by}.` : `The change made ${whenText(f.at)} cut the bill or the total electricity${by}.`;
+  const rule = "JimatProof can only judge the power drawn in each use. Running time and totals move with people's habits, so a claim about them is never called true or false. The same goes for a new temperature setting, which changes how long the machine runs.";
   if (!f.weekEachSide) return { id: "change-other", claim, verdict: "too_early", evidence: judgeChange(f).evidence, rule };
   const power =
     f.changePct === null
@@ -305,7 +308,9 @@ export function judgeNotPower(f: ChangeFacts, about: Exclude<ChangeAbout, "power
   const why =
     about === "running_time"
       ? `This is about how long it runs, and people change that from week to week anyway.${timeSeen ? ` When code cut the running time by 20%, this meter noticed in only ${timeSeen.checker} of ${timeSeen.comparisons} tests.` : ""} So it cannot say yes or no.`
-      : "A bill also depends on how long people run it, so this meter cannot say yes or no.";
+      : about === "thermostat_setting"
+        ? "A warmer setting does not make the machine draw less while it runs. It makes it stop sooner and for longer, and this test can miss that. So it cannot say yes or no."
+        : "A bill also depends on how long people run it, so this meter cannot say yes or no.";
   return { id: "change-other", claim, verdict: "not_proven", evidence: why + power, rule };
 }
 

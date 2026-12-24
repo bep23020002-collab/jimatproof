@@ -390,7 +390,7 @@
       "id": "hotter",
       "claim": "Each use runs longer when it is hotter outside.",
       "verdict": "likely",
-      "evidence": "Over 110 uses, each °C warmer outside goes with 5.9 min more per use (R² 0.06; luck alone gives a slope this large less than 1% of the time)."
+      "evidence": "Over 110 uses, each °C warmer outside goes with 5.9 min more per use. Luck alone would show that much less than 1% of the time."
     }
   ],
   "record": {
@@ -506,7 +506,7 @@
       "id": "hotter",
       "claim": "Each use runs longer when it is hotter outside.",
       "verdict": "likely",
-      "evidence": "Over 110 uses, each °C warmer outside goes with 5.9 min more per use (R² 0.06; luck alone gives a slope this large less than 1% of the time).",
+      "evidence": "Over 110 uses, each °C warmer outside goes with 5.9 min more per use. Luck alone would show that much less than 1% of the time.",
       "rule": "Likely true if the slope is positive and luck alone gives it less than 5% of the time."
     },
     "uses": 110,
