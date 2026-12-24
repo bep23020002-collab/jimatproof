@@ -28,7 +28,7 @@
     --surface-2: #23262a;
     --ink: #eceae6;
     --ink-2: #b9bcc1;
-    --ink-3: #868a91;
+    --ink-3: #a3a7ae;
     --line: #2e3136;
     --accent: #2dd4bf;
     --accent-ink: #062b27;
@@ -169,7 +169,7 @@ footer { color: var(--ink-3); font-size: 13px; padding: 30px 0 50px; border-top:
 input[type="datetime-local"] { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 
 .ask{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.ask input{flex:1 1 280px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink)}
+.ask textarea{resize:vertical;flex:1 1 280px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
 .chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;color:inherit}
 .chip:disabled{opacity:.5;cursor:default}
@@ -288,9 +288,31 @@ details.audit > summary small { display: block; font-weight: 400; color: var(--i
 .switch .high i { background: var(--after); }
 @media (max-width: 760px) { .switch { gap: 3px; } .switch > div { font-size: 10px; } }
 
-.ask input::placeholder { color: var(--ink-3); opacity: 1; }
+.ask textarea::placeholder { color: var(--ink-3); opacity: 1; }
 .btn.link { background: none; border-color: transparent; color: var(--accent); text-decoration: underline; padding-left: 4px; padding-right: 4px; }
 .clue { background: var(--surface-2); border-radius: 10px; padding: 9px 13px; }
 .whose { margin: 0 0 2px; font-size: 14px; color: var(--ink-2); }
 /* The class can have this page open on its phones: the answers stay hidden until the teacher asks for them. */
 @media screen { .teach .answers { display: none; } .teach .answers:target { display: block; } }
+
+.steps4 { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 10px; }
+.steps4 li { background: var(--surface-2); border-radius: 10px; padding: 11px 13px; font-size: 14.5px; }
+.steps4 p { margin: 6px 0 0; }
+.steps4 s { color: var(--bad); }
+.steps4 .did { color: var(--ink-2); font-size: 13.5px; }
+.who { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 1px 8px; }
+.who.ai { background: var(--before); color: var(--bg); }
+.who.code { background: var(--accent); color: var(--accent-ink); }
+#run { scroll-margin-top: 16px; }
+@media (min-width: 761px) { .steps4:has(li:nth-child(4)) { grid-template-columns: 1fr 1fr; } }
+
+/* A struck-out sentence must still be readable. */
+.struck s, .steps4 s, .conflict s { color: var(--ink-2); text-decoration-color: var(--bad); text-decoration-thickness: 1.5px; }
+@media (max-width: 760px) {
+  .axis .ticks span:nth-child(even) { display: none; }
+  table.t { font-size: 13px; }
+  .game .btns { gap: 6px; }
+  .game .btn.big { padding: 10px 14px; font-size: 15px; min-height: 44px; }
+}
+/* On a phone the class votes by raising hands, so the empty boxes only squeeze the questions. They are there in print. */
+@media screen and (max-width: 760px) { .teach .box { display: none; } }

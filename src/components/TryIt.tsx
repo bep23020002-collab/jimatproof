@@ -12,6 +12,7 @@ import { type EarlierSummary, onAllDays } from "@/lib/sample";
 import { STEADY_SPREAD_PCT, powerBand } from "@/lib/mvUses";
 import type { WeatherData } from "@/lib/weather";
 import type { SwitchReport } from "@/lib/switchback";
+import type { TryResult } from "@/lib/agent/tryAgent";
 import AskAI from "./AskAI";
 import SwitchCard from "./SwitchCard";
 import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
@@ -19,7 +20,7 @@ import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
 const rm = (v: number) => `RM${v.toFixed(2)}`;
 const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted", too_early: "muted" };
 
-export default function TryIt({ sampleDays, earlier, switchTest, landlordRm, aiOn }: { sampleDays: string[]; earlier: EarlierSummary | null; switchTest: SwitchReport | null; landlordRm: [number, number] | null; aiOn: boolean }) {
+export default function TryIt({ sampleDays, earlier, switchTest, landlordRm, aiOn, run }: { sampleDays: string[]; earlier: EarlierSummary | null; switchTest: SwitchReport | null; landlordRm: [number, number] | null; aiOn: boolean; run: TryResult | null }) {
   const [readings, setReadings] = useState<Reading[] | null>(null);
   /** The published sample house: precomputed, use times rounded to the hour (no raw readings). */
   const [pre, setPre] = useState<{ analysis: Analysis; strips: DaySeries[] } | null>(null);
@@ -188,7 +189,7 @@ export default function TryIt({ sampleDays, earlier, switchTest, landlordRm, aiO
               : "Type it below. It is checked on the readings you loaded."}
           </p>
         </div>
-        {a ? <AskAI key={source} input={a} sample={isSample} aiOn={aiOn} first={isSample ? askFirst : null} /> : <p className="muted">{error ? "" : "Loading the sample house…"}</p>}
+        {a ? <AskAI key={source} input={a} sample={isSample} aiOn={aiOn} run={isSample ? run : null} first={isSample ? askFirst : null} /> : <p className="muted">{error ? "" : "Loading the sample house…"}</p>}
 
         <section className="block">
           <h2>Use other readings</h2>
@@ -415,7 +416,7 @@ Bill with it: ${rm(cost.billBefore.totalRm)}   Bill without it: ${rm(cost.billAf
         )}
       </main>
       <footer>
-        <div className="wrap">JimatProof · the checks run in your browser · Gemini only words and picks checks; code decides every verdict and number</div>
+        <div className="wrap">JimatProof · the checks run in your browser · the AI reads, chooses and explains; code computes and decides</div>
       </footer>
     </>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TryResult } from "@/lib/agent/tryAgent";
 import { type ClaimInput, VERDICT_LABEL, type Verdict } from "@/lib/claims";
+import AiSteps, { OneRun } from "./AiSteps";
 
 const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted", too_early: "muted" };
 
@@ -32,7 +33,7 @@ function SourceLine({ r }: { r: TryResult & { cached?: boolean } }) {
   return <span className="pill-v muted">Answered by code, without the AI</span>;
 }
 
-export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInput; sample: boolean; aiOn: boolean; first?: string | null }) {
+export default function AskAI({ input, sample, aiOn, run, first }: { input: ClaimInput; sample: boolean; aiOn: boolean; run: TryResult | null; first?: string | null }) {
   const [q, setQ] = useState(first ?? "");
   const asked = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -82,7 +83,7 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
             ask(q);
           }}
         >
-          <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} placeholder="I cleaned the filter on 10 Dec and now it uses 15% less power." aria-label="A claim about this appliance" />
+          <textarea rows={2} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), e.currentTarget.form?.requestSubmit())} maxLength={300} placeholder="I cleaned the filter on 10 Dec and now it uses 15% less power." aria-label="A claim about this appliance" />
           <button className="btn primary" disabled={busy || !q.trim()}>
             {busy ? "Checking…" : "Check it"}
           </button>
@@ -91,7 +92,7 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
           </button>
         </form>
         <div className="chips">
-          {EXAMPLES.map((x) => (
+          {EXAMPLES.filter((x) => sample || !/\d Dec/.test(x)).map((x) => (
             <button key={x} type="button" className="chip" disabled={busy} onClick={() => (setQ(x), ask(x))}>
               {x}
             </button>
@@ -110,14 +111,17 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
             </ul>
           </div>
         )}
+        {q.length >= 300 && <p className="muted">Only the first 300 characters are read.</p>}
         {error && <p className="err">{error}</p>}
         {busy && <p className="muted" aria-live="polite">{aiOn ? "Picking a test and running it. This can take up to 30 seconds." : "Checking…"}</p>}
       </div>
 
+      {!r && !busy && !first && run && <OneRun r={run} />}
+
       {r && (
         <div className="card ai-answer" ref={answer}>
           {r.question && <p className="asked">“{r.question}”</p>}
-          {sample && /^(The seller|My landlord) says/.test(r.question ?? "") && EXAMPLES.includes(r.question!) && <p className="whose">(An example I made up. The readings are real; no such device or timer was fitted.)</p>}
+          {sample && /^(The seller|My landlord) says/.test(r.question ?? "") && EXAMPLES.includes(r.question!) && <p className="whose">(An example I made up: no such device or timer was fitted, and the AI was not told. The readings are real.)</p>}
           {r.verdict && sample && <p className="whose">On the sample air conditioner in Sibu, not yours:</p>}
           {r.pickedByCode && r.check && <p className="whose">Read as: “{r.check.claim}”</p>}
           {r.verdict && <p className={`bigverdict ${VERDICT_CLASS[r.verdict]}`}>{VERDICT_LABEL[r.verdict]}</p>}
@@ -142,14 +146,16 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
                 : r.check
                 ? "Gemini picked the test, but its explanation said more than the test shows, so it is not used. The result below comes from code."
                 : r.question
-                  ? (r.info ?? "The AI is not available, and the simple rules could not read this sentence, so there is no answer. Try a change with a date and a size, or a sentence about when it runs: “Nobody uses it after midnight.”")
+                  ? (r.info ?? "The AI is not available, and the simple rules could not read this sentence, so there is no answer. Try English, with a date and a size (“since 10 Dec it uses 15% less power”), or a sentence about when it runs (“Nobody uses it after midnight”).")
                   : "The fixed checks on this page need no AI and still work."}
             </p>
           )}
-          {r.check && (
+          <AiSteps r={r} />
+          {r.check && r.pickedByCode && <p className="muted">Rule: {r.check.rule}</p>}
+          {r.check && !r.pickedByCode && !r.answer && (
             <div className="codecheck">
               <b>The test code ran:</b> {r.check.claim}
-              {!r.pickedByCode && <p style={{ margin: "4px 0" }}>{r.check.evidence}</p>}
+              <p style={{ margin: "4px 0" }}>{r.check.evidence}</p>
               <p className="muted" style={{ margin: 0 }}>Rule: {r.check.rule}</p>
             </div>
           )}
@@ -164,7 +170,8 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
           </div>
           {r.trace && r.trace.length > 0 && (
             <details>
-              <summary>Tool calls Gemini made ({r.trace.length})</summary>
+              <summary>The rule, and the raw record of the AI&apos;s calls ({r.trace.length})</summary>
+              {r.check && <p className="muted">Rule: {r.check.rule}</p>}
               <pre className="mono">{r.trace.map((t) => `${t.name}(${JSON.stringify(t.args)})\n→ ${JSON.stringify(t.result)}`).join("\n\n")}</pre>
             </details>
           )}

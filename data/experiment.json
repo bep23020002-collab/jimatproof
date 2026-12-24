@@ -336,6 +336,10 @@
     {
       "at": "2026-12-24T14:30:20.000Z",
       "text": "Two AI reviewers found a selective citation: the page quoted the power before and after in the UTeM test of a plug-in saver, but not that the bill in that study fell by about 3%. Both are now given. Claims about a temperature setting are no longer judged as power. The public-dataset result now says how many comparisons were judged and how many were too early. No rule for power claims and no result changed."
+    },
+    {
+      "at": "2026-12-24T16:20:26.000Z",
+      "text": "Three more AI agents read the public site as first-time visitors. Fixed: the page said that the agent caught the mix-up of the two units, but it only caught that the hours did not fit; the plan of 25 °C said that the meter can prove it, although this test cannot judge a temperature setting, so code now refuses the plan; \"too early to tell\" is now an answer in the game; a sentence that denies a change, or is about another machine, no longer gets a verdict. New: one recorded run is shown step by step, with what the AI did, what code did, and the advice that code threw out. No test and no result changed."
     }
   ],
   "identify": {

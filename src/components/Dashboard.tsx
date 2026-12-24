@@ -1,6 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { changeAbout } from "@/lib/claims";
+import type { TryResult } from "@/lib/agent/tryAgent";
+import { OneRun } from "./AiSteps";
 import { useMemo, useState } from "react";
 import type { ToolCallTrace } from "@/lib/agent/gemini";
 import type { StepResult } from "@/lib/agent/steps";
@@ -34,7 +37,7 @@ function fmtTime(iso?: string) {
 }
 const rm = (v: number) => `RM${v.toFixed(2)}`;
 
-export default function Dashboard({ state }: { state: AppState }) {
+export default function Dashboard({ state, run }: { state: AppState; run: TryResult | null }) {
   const router = useRouter();
   const { facts, experiment: exp, mv, series, dayStats } = state;
   const [sel, setSel] = useState(series.length ? series[series.length - 1].day : "");
@@ -106,15 +109,18 @@ export default function Dashboard({ state }: { state: AppState }) {
   /** One set of figures on the page: all of the meter's days when they are known, else the published ones. */
   const sig = state.earlier?.record.signature ?? facts.signature;
 
+  /** A plan to change the temperature cannot be proven by a power-per-use test (claims.ts, changeAbout). */
+  const refusedPlan = plan ? changeAbout(plan.output.action) === "thermostat_setting" : false;
+
   const verdict = (() => {
     if (exp.monitorOnly && !plan?.doneAt)
       return {
         cls: "wait",
         tag: "Monitoring",
-        big: "My notes did not fit the meter: I had described another unit, and the agent caught it. Nothing was changed here, so it claims no saving.",
+        big: "My notes said it runs only at night. The agent saw daytime use and asked, and I found that I had described another unit. Nothing was changed here, so it claims no saving.",
         sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
           state.earlier
-            ? ` Tested at ${state.earlier.everyTime.week.tests} different moments when nothing had changed, JimatProof called ${state.earlier.everyTime.week.falseSavings || "none"} of them a saving.`
+            ? ` Tested at ${state.earlier.everyTime.week.tests} moments when nothing had changed (they share most of their days), JimatProof called ${state.earlier.everyTime.week.falseSavings || "none"} of them a saving.`
             : state.validation.power?.daysNeeded
             ? ` With ${state.validation.power.daysNeeded} days of normal use, the checker catches a ${state.validation.power.cutPct}% cut ${Math.round((state.validation.power.points.find((x) => x.days === state.validation.power!.daysNeeded)?.rate ?? 0) * 100)}% of the time (weeks rebuilt from ${state.validation.power.realDays} real days).`
             : ""
@@ -167,17 +173,18 @@ export default function Dashboard({ state }: { state: AppState }) {
               </h1>
               <p>
 Using it less also cuts a bill. But it does not prove that a gadget, a setting or a new machine worked. JimatProof, a student project, checks a power meter to tell the two
-                apart. An AI picks the test, code does the numbers, and when it is not sure, it says so.
+                apart. {run ? <a href="#run">An AI picks the test, code does the numbers</a> : "An AI picks the test, code does the numbers"}, and when it is not sure, it says so.
               </p>
             </div>
             <SpotTheSaving rounds={state.earlier.rounds} audit={state.earlier.audit} totalDays={state.earlier.days.total} />
+            {run && <OneRun r={run} />}
             <MethodBars audit={state.earlier.audit} everyTime={state.earlier.everyTime} pauses={state.earlier.pauses} totalDays={state.earlier.days.total} heldOut={state.heldOut} others={state.others} />
             <section className="block">
               <h2>Now check a claim someone made to you</h2>
               <div className="card">
                 <b>Type it in plain words, or tap an example.</b> It is checked on the sample house, one air conditioner in Sibu, Malaysia. Not on your home.
                 <form className="ask" action="/try" method="get">
-                  <input name="claim" required maxLength={300} placeholder="I cleaned the filter on 10 Dec and now it uses 15% less power." aria-label="A claim about the sample air conditioner" />
+                  <textarea rows={2} name="claim" required maxLength={300} onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), e.currentTarget.form?.requestSubmit())} placeholder="I cleaned the filter on 10 Dec and now it uses 15% less power." aria-label="A claim about the sample air conditioner" />
                   <button className="btn primary">Check it</button>
                 </form>
                 <p className="muted" style={{ margin: "0 0 8px" }}>
@@ -203,7 +210,7 @@ Using it less also cuts a bill. But it does not prove that a gadget, a setting o
               <h2>The real house behind it</h2>
               <p style={{ margin: "0 0 4px", maxWidth: 760 }}>
                 A GridGuard meter (ESP32) logs the shared living-room air conditioner of a student rental house in Sibu, Sarawak, about every 10 seconds. The agent read
-                the meter, saw that my notes did not fit it (I had mixed it up with another unit), priced it, and proposes one change.
+                the meter, saw daytime use where my notes said “only at night” (I had described another unit), priced it, and proposed one change, which code then refused.
               </p>
             </section>
           </>
@@ -503,9 +510,17 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                       <p style={{ margin: 0 }}>Code: {plan.output.firstIdea.codeSaid}</p>
                     </div>
                   )}
-                  <p>How it will be checked: {plan.output.howToVerify}</p>
-                  <p className="muted">The {plan.output.reductionPct}% is Gemini&apos;s assumption, not a measurement and not an official figure. The power in each use includes the thermostat&apos;s pauses, so a warmer setting shows up if the compressor pauses more while people use it.{state.earlier ? ` But ${state.earlier.pauses.stays.over20Min} of this unit's ${state.earlier.pauses.stays.pauses} pauses were longer than 20 minutes, and those count as the end of a use, so this test may miss part of the saving. Nobody knows yet what 25 °C would save here.` : ""}</p>
-                  {state.planCheck?.power && (
+                  {refusedPlan ? (
+                    <div className="conflict">
+                      <b>Code refuses this plan.</b> Gemini wrote: <s>“{plan.output.howToVerify}”</s> A temperature setting mostly changes how long the machine runs, and this test cannot judge that. I found this out after the
+                      run, on 24 Dec, so the rule is new. A{" "}
+                      <a href="https://github.com/bep23020002-collab/jimatproof/blob/main/docs/switchback-plan.md">different test</a> is planned for it.
+                    </div>
+                  ) : (
+                    <p>How it will be checked: {plan.output.howToVerify}</p>
+                  )}
+                  <p className="muted">The {plan.output.reductionPct}% is Gemini&apos;s assumption, not a measurement and not an official figure. So is the current setting: nobody had told it. Nobody knows yet what 25 °C would save here.</p>
+                  {state.planCheck?.power && !refusedPlan && (
                     <div className="conflict" style={{ borderColor: "var(--line)" }}>
                       <b>Code checks the plan:</b>{" "}
                       {(() => {
@@ -722,7 +737,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
               </ul>
             </div>
             <div className="card">
-              <b>Gemini does the judgement</b>
+              <b>The AI (Gemini) reads, chooses and explains</b>
               <ul>
                 <li>Names the appliance from its power signature.</li>
                 <li>Checks what people say against the meter, and asks when they disagree.</li>
@@ -754,7 +769,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
 
         <details className="audit">
           <summary>
-            For auditors: every day, every rejected AI answer, the full log
+            For auditors: the published days, every rejected AI answer, the full log
             <small>Raw evidence behind this page. Nothing here is needed to use it.</small>
           </summary>
         <section className="block">
@@ -1158,7 +1173,7 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
         )}
       </details>
       )}
-      {sim && (
+      {sim && !earlier && (
         <div className="card sim" style={{ marginTop: 10 }}>
           <span className="simtag">SIMULATION — not a saving</span>
           <b>What a real change would look like</b>

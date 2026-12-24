@@ -8,6 +8,9 @@ import { useEffect, useRef, useState } from "react";
 import type { Audit, EveryTime, PauseTest, HeldOut, Round } from "@/lib/audit";
 import type { OtherUnits } from "@/lib/earlier";
 
+type Vote = "real" | "luck" | "early";
+/** With under a week on each side nobody can know, so "too early" is right, and so is a guess that happens to be true. */
+const isRight = (a: Vote, r: Round) => (r.days < 7 ? a !== "real" : a === (r.truth === "cut" ? "real" : "luck"));
 const span = (d: number) => (d === 1 ? "day" : d === 7 ? "week" : `${d} days`);
 /** What a plain comparison would say: 10% less or more counts as a saving. */
 const plainSays = (r: Round) => r.plainPct >= 10;
@@ -16,39 +19,45 @@ const provedIt = (r: Round) => r.verdict === "verified";
 const chance = (p: number | null) => (p === null ? "" : p < 0.01 ? "almost never" : `about 1 time in ${Math.round(1 / p)}`);
 const drop = (r: Round) => Math.abs(Math.round(r.usePct ?? 0));
 
-function why(r: Round): { title: string; text: string; checker: string } {
+function why(r: Round, a: Vote): { title: string; text: string; checker: string } {
   if (r.truth === "cut")
     return {
-      title: `It changed. Its power was cut by ${r.cutPct}%.`,
+      title: `${a === "early" ? "A week on each side is enough here. " : ""}It changed: its power was cut by ${r.cutPct}%.`,
       text: r.plainPct < 10 ? "People also ran it for longer, so the total hid the change." : `People also ran it for less time, so the total made a ${r.cutPct}% cut look like ${r.plainPct}%.`,
       checker: `While running it drew ${drop(r)}% less power. That ${chance(r.p)} happens by itself.`,
     };
+  if (r.days < 7)
+    return {
+      title: a === "early" ? "That is the honest answer." : "It was just used less.",
+      text: `Nothing was changed: ${r.days === 1 ? "it was one quiet day after a busy one" : "people ran it for less time"}. But ${r.days === 1 ? "one day" : `${r.days} days`} cannot show that.`,
+      checker: "Too early to tell. It needs 7 days before and 7 days after.",
+    };
   return {
-    title: "It was just used less. Nothing was changed.",
-    text: r.days === 1 ? "It was one quiet day after a busy one." : "People ran it for less time. The air conditioner itself was no better, and next time they may run it more.",
-    checker: r.days < 7 ? "Too early to tell. It needs 7 days before and 7 days after." : `No saving found. While running it drew only ${drop(r)}% less power, and that happens by itself ${chance(r.p)}.`,
+    title: `${a === "early" ? "A week on each side is enough here. " : ""}It was just used less. Nothing was changed.`,
+    text: "People ran it for less time. The air conditioner itself was no better, and next time they may run it more.",
+    checker: `No saving found. While running it drew only ${drop(r)}% less power, and that happens by itself ${chance(r.p)}.`,
   };
 }
 
 /** The second clue: what the machine drew while it was running, which is what JimatProof looks at. */
 const clueFor = (r: Round) =>
-  r.usePct === null ? "Clue: there is only one day of data. That is too little to say anything about the machine." : `Clue: while it was running, it drew ${drop(r)}% less power than before. (A few percent up or down is normal.)`;
+  r.usePct === null ? "Clue: there is only one day of data. That is too little to say anything about the machine." : `Clue: while it was running, it drew ${drop(r)}% less power than before. (Under 10% up or down is normal.)`;
 
 export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Round[]; audit: Audit; totalDays: number }) {
   const [i, setI] = useState(0);
-  const [answers, setAnswers] = useState<("real" | "luck")[]>([]);
+  const [answers, setAnswers] = useState<(Vote)[]>([]);
   const next = useRef<HTMLButtonElement>(null);
   /** The "next" button appears where the answer button was, so a double click would skip the answer. */
   const shownAt = useRef(0);
   const [clue, setClue] = useState(false);
-  const vote = (a: "real" | "luck") => {
+  const vote = (a: Vote) => {
     shownAt.current = Date.now();
     setAnswers([...answers, a]);
   };
   const done = i >= rounds.length;
   const r = rounds[Math.min(i, rounds.length - 1)];
   const answered = answers.length > i;
-  const right = (a: "real" | "luck", x: Round) => (a === "real") === (x.truth === "cut");
+  const right = isRight;
   const score = answers.filter((a, k) => right(a, rounds[k])).length;
   useEffect(() => {
     if (answered) next.current?.focus({ preventScroll: true });
@@ -56,8 +65,7 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
 
   const plainScore = rounds.filter((x) => plainSays(x) === (x.truth === "cut")).length;
   const tooEarly = rounds.filter((x) => x.days < 7).length;
-  const checkerWrong = rounds.filter((x) => x.days >= 7 && provedIt(x) !== (x.truth === "cut")).length;
-  const checkerScore = rounds.filter((x) => x.days >= 7 && provedIt(x) === (x.truth === "cut")).length;
+  const checkerScore = rounds.filter((x) => x.days < 7 || provedIt(x) === (x.truth === "cut")).length;
 
   return (
     <section className="game card" aria-label="Real saving or luck? A five-round game with real meter readings">
@@ -89,7 +97,7 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
             {!answered ? (
               <>
                 <p className="muted">
-                  {i === 0 ? "Five tricky ones, picked because the total is misleading. In some, a computer then cut the power by 20%, to copy a better machine. " : ""}Did the air conditioner change, or was it just used less?
+                  {i === 0 ? "Five tricky ones, picked because the total is misleading. In some, a computer then cut the power by 20%, to copy a better machine. " : ""}What happened to the air conditioner?
                 </p>
                 {clue && <p className="clue">{clueFor(r)}</p>}
                 <div className="btns">
@@ -98,6 +106,9 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
                   </button>
                   <button className="btn big" onClick={() => vote("luck")}>
                     Just used less
+                  </button>
+                  <button className="btn big" onClick={() => vote("early")}>
+                    Too early to tell
                   </button>
                   {!clue && (
                     <button className="btn link" onClick={() => setClue(true)}>
@@ -110,13 +121,13 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
               <>
                 <p className={`reveal ${right(answers[i], r) ? "ok-t" : "bad-t"}`}>
                   {right(answers[i], r) ? "✓ Right. " : "✗ Wrong. "}
-                  <span>{why(r).title}</span>
+                  <span>{why(r, answers[i]).title}</span>
                 </p>
-                <p>{why(r).text}</p>
+                <p>{why(r, answers[i]).text}</p>
                 <p className="says">
-                  <b>The total says:</b> {plainSays(r) ? `“You saved ${r.plainPct}%!”` : "“Hardly any saving.”"} {plainSays(r) !== (r.truth === "cut") ? "✗" : r.plainPct > 1.5 * (r.cutPct ?? 100) ? "✓ but twice too much" : "✓"}
+                  <b>The total says:</b> {plainSays(r) ? `“You saved ${r.plainPct}%!”` : "“Hardly any saving.”"} {plainSays(r) !== (r.truth === "cut") ? "✗" : r.plainPct > 1.5 * (r.cutPct ?? 100) ? "✓ a change, but half that size" : "✓"}
                   <br />
-                  <b>JimatProof:</b> {why(r).checker} {r.days < 7 ? "" : provedIt(r) === (r.truth === "cut") ? "✓" : "✗"}
+                  <b>JimatProof:</b> {why(r, answers[i]).checker} {r.days < 7 || provedIt(r) === (r.truth === "cut") ? "✓" : "✗"}
                 </p>
                 <button ref={next} className="btn primary big" onClick={() => Date.now() - shownAt.current > 450 && (setClue(false), setI(i + 1))}>
                   {i + 1 < rounds.length ? "Next one →" : "See the score →"}
@@ -138,7 +149,7 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
             </div>
             <div className="best">
               <b>{checkerScore}/{rounds.length}</b>
-              <span>JimatProof: {checkerWrong} wrong{tooEarly ? `, ${tooEarly} “too early”` : ""}</span>
+              <span>JimatProof{tooEarly ? ` (${tooEarly} of them “too early”)` : ""}</span>
             </div>
           </div>
           <p>
@@ -263,7 +274,7 @@ export function MethodBars({ audit, everyTime, pauses, totalDays, heldOut, other
           <Bar name="Total electricity" n={week.plainFalse} of={week.comparisons} cls="bad" />
           <Bar name="JimatProof" n={week.checkerFalse} of={week.comparisons} cls="good" />
           <p className="muted">
-            {totalDays} days of real readings. Each week is compared with the week before, so the {week.comparisons} overlap (about two separate pairs of weeks). “A saving” means at least 10% less. I changed nothing, but a housemate could have moved the thermostat without telling me.
+            {totalDays} days of real readings. Each week is compared with the week before, so the {week.comparisons} overlap (about two separate pairs of weeks). “A saving” means at least 10% less. I changed nothing, but a housemate could have moved the thermostat without telling me. JimatProof has not judged a real saving yet: nobody has changed this machine.
           </p>
         </div>
         <div className="card">
@@ -284,7 +295,7 @@ export function MethodBars({ audit, everyTime, pauses, totalDays, heldOut, other
       </div>
       <p className="trick">
         <b>Two habits do most of the work, and you can copy them.</b> Look at the power it draws while it runs, not at the total: people change how long they run things, a better machine draws less power. And wait a week before
-        and a week after. <a href="/teach">Teach it in 10 minutes: a class sheet to print →</a>
+        and a week after. With both, a plain average does as well as JimatProof on this machine: the habits are the point. <a href="/teach">Teach it in 10 minutes: a class sheet to print →</a>
       </p>
       <details className="math card">
         <summary>Does it hold elsewhere? Simulated cuts, older days, and air conditioners that are not mine</summary>

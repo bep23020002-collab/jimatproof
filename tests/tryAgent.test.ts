@@ -1,5 +1,6 @@
+import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { kindMismatch, parseTryInput, readChange, readHours, runTryAgent } from "@/lib/agent/tryAgent";
+import { kindMismatch, parseTryInput, readChange, readHours, otherMachine, runTryAgent } from "@/lib/agent/tryAgent";
 import { analyse, claimTimeShare, timeShare } from "@/lib/claims";
 import { type Reading, localTime } from "@/lib/readings";
 import { takeLiveRun, tryKey } from "@/lib/tryStore";
@@ -239,5 +240,42 @@ describe("readHours, for when Gemini is not available", () => {
   });
   it("leaves claims about savings, causes and unclear sentences alone", () => {
     for (const q of ["Running it at night saves money", "It uses 20% less in the evening", "My aunt likes it", "It has 2 to 3 stars", "It uses less since we sleep earlier", "They leave it on all night while everyone is asleep.", "the bill is high because we leave the aircon on all night", "weekend use more than the working day"]) expect(readHours(q)).toBeNull();
+  });
+});
+
+import { filledIn, whyReplaced } from "@/lib/agent/words";
+describe("who did what in a run", () => {
+  it("says what Gemini filled in", () => {
+    expect(filledIn({ at: "2026-12-14 08:00", claimedPct: 30, about: "power" })).toEqual(["14 Dec 2026, 08:00", "30%", "about its power"]);
+    expect(filledIn({ fromHour: 9, toHour: 17, kind: "never" })).toEqual(["9:00 to 17:00", "“never”"]);
+    expect(filledIn({ cutPct: 20 })).toEqual(["20%"]);
+  });
+  it("gives the reason code had for replacing the advice, or none", () => {
+    const check = { id: "change", claim: "c", verdict: "false" as const, evidence: "Any cut of 10% or more would have shown; a smaller one could still be hidden.", rule: "r" };
+    const answer = { appliance: "", claimTested: "", basedOn: "check_change" as const, explanation: "e", nextStep: "n" };
+    expect(whyReplaced({ answer, check, trace: [], nextStepWas: "Since the device did not reduce the power draw, remove it." })).toContain("only rules out a cut of 10% or more");
+    expect(whyReplaced({ answer, check, trace: [], nextStepWas: "Log for 5 more days." })).toContain("no test had given");
+    expect(whyReplaced({ answer, check, trace: [] })).toBeNull();
+    expect(whyReplaced({ answer: { ...answer, basedOn: "days_to_prove" }, check: null, trace: [], nextStepWas: "14 days" })).toBeNull();
+  });
+  it("every recorded run that is shown has a reason that fits it", () => {
+    const runs = JSON.parse(fs.readFileSync("data/try-ai-recorded.json", "utf8")) as { result: import("@/lib/agent/tryAgent").TryResult }[];
+    const seller = runs.find((r) => r.result.question?.startsWith("The seller says"))?.result;
+    if (seller?.nextStepWas) expect(whyReplaced(seller)).not.toBe("It used a number that no test had given.");
+  });
+});
+
+import { deniesChange } from "@/lib/claims";
+describe("sentences that must not get a verdict", () => {
+  it("knows another machine when it is named", () => {
+    expect(otherMachine("My new fridge uses 40% less power since 10 Dec")).toBe("fridge");
+    expect(otherMachine("I set the fan speed to low on 10 Dec")).toBeNull();
+    expect(otherMachine("Since 10 Dec the lights in the aircon display are off")).toBeNull();
+    expect(otherMachine("I cleaned the filter on 10 Dec and now it uses 15% less power.")).toBeNull();
+  });
+  it("knows a claim that nothing changed", () => {
+    expect(deniesChange("Setting it to 25 instead of 23 since 10 Dec did not cut its power by 20%")).toBe(true);
+    expect(deniesChange("The filter I changed on 10 Dec made no difference")).toBe(true);
+    for (const x of ["The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.", "My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.", "Nobody runs it during office hours, 9 to 5.", "I cleaned the filter on 10 Dec and now it uses 15% less power."]) expect(deniesChange(x)).toBe(false);
   });
 });

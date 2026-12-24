@@ -3,11 +3,14 @@
 // come from code; Gemini only picks the check, fills in its parameters and writes the words, and
 // its words must pass the number guard.
 
-import { type ChangeAbout, type ChangeFacts, type ClaimInput, type ClaimResult, type ShareKind, type Verdict, changeAbout, changeFacts, fromTable, judgeChange, judgeNotPower, noteHour, claimHotter, claimInverter, claimNightOnly, claimTimeShare } from "../claims";
+import { type ChangeAbout, type ChangeFacts, type ClaimInput, type ClaimResult, type ShareKind, type Verdict, changeAbout, changeFacts, deniesChange, fromTable, judgeChange, judgeNotPower, noteHour, claimHotter, claimInverter, claimNightOnly, claimTimeShare } from "../claims";
 import { type EarlierSummary, proofFor } from "../earlier";
 import { powerCurve } from "../validate";
 import { type FunctionDeclaration, type ToolCallTrace, geminiConfigured, runAgent } from "./gemini";
 import { allowedNumbers, checkObject } from "./guard";
+import { GENERIC_ADVICE, saysNoEffect, unbackedDays } from "./words";
+
+export { saysNoEffect, unbackedDays };
 
 export const TRY_TOOLS = ["check_time_share", "check_night_only", "check_inverter", "check_hotter", "check_change", "days_to_prove"] as const;
 export type TryTool = (typeof TRY_TOOLS)[number];
@@ -121,6 +124,7 @@ function tools(a: ClaimInput, long?: LongRecord, question: string | null = null)
         const facts = ready ?? changeFacts(a.uses, t);
         const about = changeAbout(question) ?? (["running_time", "bill_or_total", "thermostat_setting"].includes(String(x.about)) ? (x.about as ChangeAbout) : "power");
         const r = about === "power" ? judgeChange(facts, "avgW", size) : judgeNotPower(facts, about, size, long?.timeSeen);
+        if (claimed > 0 && claimed < 10) r.evidence += ` (You said ${claimed}%. A change under 10% is too small for this test.)`;
         // Only worth saying when the visitor named an hour.
         return /\d\s*(am|pm)\b|\d:\d\d|\bnoon\b/i.test(question ?? "") ? noteHour(r, ready, t) : r;
       },
@@ -203,32 +207,12 @@ export const PLAN_TEST = "Log one full week as normal, make the change, then log
 export const ASK_CHANGE = "This only says when it runs. To test a change, say what was done, on which date, and how much power it should have cut.";
 export const ASK_DAYS = 'Keep logging. To see how long a fair test takes on this meter, ask "How many days would I need to prove a 20% cut?"';
 
-/**
- * A number of days in the next step must come from days_to_prove. The number guard cannot see this: "you would need
- * 5 days" passes it when the check happened to count 5 uses. Gemini wrote exactly that, twice, with 12 and with 5.
- */
-export function unbackedDays(nextStep: string, trace: ToolCallTrace[]): boolean {
-  const said = [...nextStep.matchAll(/(\d+)\s*(?:more |full |normal |extra |-)?\s*days?\b/gi)].map((m) => Number(m[1]));
-  if (said.length === 0) return false;
-  const known = new Set<number>();
-  for (const t of trace)
-    if (t.name === "days_to_prove") {
-      const r = t.result as { daysNeeded?: number | null; points?: { days: number }[] } | null;
-      if (r?.daysNeeded) known.add(r.daysNeeded);
-      for (const p of r?.points ?? []) known.add(p.days);
-    }
-  return said.some((d) => !known.has(d));
-}
-
-/** "Not 30%" is not "nothing": the check rules out cuts above a size, never every cut. */
-export function saysNoEffect(text: string): boolean {
-  return /\b(no|zero|without( any)?) (real |actual |measurable |meaningful |significant )?(effect|difference|impact|benefit|savings?)\b|\b(does|did|do) (nothing|not (work|reduce|cut|save|lower))\b|\b(doesn't|didn't) (work|reduce|cut|save|lower|do anything)\b/i.test(text);
-}
-
 export async function runTryAgent(a: ClaimInput, question: string | null, long?: LongRecord): Promise<TryResult> {
   const at = new Date().toISOString();
   const q = question?.trim() || null;
   if (!geminiConfigured()) return withoutGemini(a, q, "The AI is switched off on this public copy.", long);
+  // Two kinds of sentence that no model should answer here: about another machine, and about a change that did not happen.
+  if (q && ((long && otherMachine(q)) || deniesChange(q))) return withoutGemini(a, q, "Read by code.", long);
   const facts = tryFacts(a, long);
   const prompt = q
     ? `Meter summary (computed by code): ${JSON.stringify(facts)}
@@ -265,7 +249,7 @@ No claim was typed. Read this meter for a non-engineer:
     // Gemini answered this one with "14 days" and nothing else.
     if (answer.basedOn === "days_to_prove") return { source: "gemini", question: q, answer: { ...answer, nextStep: PLAN_TEST }, nextStepWas: answer.nextStep, verdict: null, check: null, model, trace, at };
     // Shifting use to another hour or to solar power is generic advice, and no check here says it would save anything.
-    if ((answer.basedOn === "check_time_share" || answer.basedOn === "check_night_only") && /\b(solar|off-?peak|peak|tariffs?|shift(ing)?|rates?)\b/i.test(answer.nextStep))
+    if ((answer.basedOn === "check_time_share" || answer.basedOn === "check_night_only") && GENERIC_ADVICE.test(answer.nextStep))
       return { source: "gemini", question: q, answer: { ...answer, nextStep: ASK_CHANGE }, nextStepWas: answer.nextStep, verdict: check?.verdict ?? null, check, model, trace, at };
     // Sending people back to the bill is the very habit this page argues against.
     if (unbackedDays(answer.nextStep, trace) || (answer.basedOn === "check_change" && (check?.id === "change-other" || /\bbills?\b/i.test(answer.nextStep))))
@@ -332,6 +316,12 @@ export function readHours(question: string): { fromHour: number; toHour: number;
   return { fromHour: hours[0], toHour: hours[1], kind };
 }
 
+/** The sample is an air conditioner: a claim about a fridge must not be answered from it. */
+export function otherMachine(question: string): string | null {
+  if (/\b(air ?con\w*|air[- ]?conditioners?|a\/?c|aircond?)\b/i.test(question)) return null;
+  return question.match(/\b(fridge|refrigerator|freezer|washing machine|washer|dryer|kettle|rice cooker|oven|microwave|tv|television|computer|laptop|lamps?|lights?|bulbs?|water heater|shower|fan(?! speed))\b/i)?.[0].toLowerCase() ?? null;
+}
+
 /** With Gemini busy, capped or missing, code can still read the simplest claims. No AI words, and the page says so. */
 export function withoutGemini(a: ClaimInput, question: string | null, reason: string, long?: LongRecord): TryResult {
   const at = new Date().toISOString();
@@ -339,8 +329,11 @@ export function withoutGemini(a: ClaimInput, question: string | null, reason: st
   if (!question || a.uses.length === 0) return none;
   const change = readChange(question, long ? Date.parse(`${long.days.last}T23:59:00+08:00`) : Math.max(...a.uses.map((u) => u.end)));
   const hours = readHours(question);
+  const other = long ? otherMachine(question) : null;
+  if (other) return { ...none, info: `This sample is an air conditioner, so it has no answer about your ${other}. To check that, load a file from a meter on it.` };
   const run = (name: TryTool, args: Record<string, unknown>) => tools(a, long, question).find((t) => t.decl.name === name)!.run(args) as ClaimResult;
   const check = change ? run("check_change", { at: change.at, claimedPct: change.claimedPct ?? undefined }) : /\binverter\b/i.test(question) ? run("check_inverter", {}) : /\b(hotter|hot days?|warmer)\b/i.test(question) ? run("check_hotter", {}) : hours ? run("check_time_share", { ...hours }) : null;
+  if (check && change && deniesChange(question)) return { ...none, info: `Your sentence says that it did not change. The test only checks claims that something got lower, so there is no True or False. What the meter saw: ${check.evidence}` };
   // The question most visitors really have. No test here can answer it, so say what is known and what would.
   const gadget = /\b(savers?|saving (device|gadget|plug|box)|energy[- ]sav\w*|gadgets?|stabili[sz]ers?)\b/i.test(question);
   if (!check && gadget)

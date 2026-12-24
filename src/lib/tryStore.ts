@@ -32,6 +32,11 @@ export function loadRecorded(): RecordedRun[] {
   }
 }
 
+/** The recorded run shown on both pages to say who does what: the made-up seller, where code threw out the AI's advice. */
+export function exampleRun(): TryResult | null {
+  return loadRecorded().find((r) => r.question?.startsWith("The seller says") && r.result.nextStepWas)?.result ?? null;
+}
+
 export function findRecorded(key: string): RecordedRun | undefined {
   return loadRecorded().find((r) => r.key === key);
 }

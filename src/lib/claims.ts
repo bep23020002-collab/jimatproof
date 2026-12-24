@@ -235,7 +235,7 @@ export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedP
       id: "change",
       claim,
       verdict: "too_early",
-      evidence: `The readings cover ${f.daysBefore} day${f.daysBefore === 1 ? "" : "s"} before the change and ${f.daysAfter} after it. It needs ${WEEK_DAYS} days on each side, because a few cool or quiet days look just like a saving.`,
+      evidence: f.daysBefore === 0 || f.daysAfter === 0 ? `There are no readings ${f.daysBefore === 0 ? "before" : "after"} that date, so there is nothing to compare.` : `The readings cover ${f.daysBefore} day${f.daysBefore === 1 ? "" : "s"} before the change and ${f.daysAfter} after it. It needs ${WEEK_DAYS} days on each side, because a few cool or quiet days look just like a saving.`,
       rule,
     };
   if (f.unsteady)
@@ -279,7 +279,7 @@ export type ChangeAbout = "power" | "running_time" | "bill_or_total" | "thermost
 const POWER_WORDS = /\b(power|watts?|wattage|draws?|drawing)\b/i;
 const TIME_WORDS = /\b(timers?|schedules?|scheduled|(switch|turn)(es|ed|ing)?( \w+)? off|shorter|fewer hours|less time|hours? (a|per) day|(runs?|ran|running|on for) (for )?(less|fewer))\b/i;
 /** On a fixed-speed unit a warmer setting changes how long the compressor runs, not how hard: the blind spot in audit.ts (pauseTest). */
-const SETTING_WORDS = /\b(thermostat|set ?point|temperature|(eco|sleep) mode|set (it |the \w+ )?(to|at) \d{2}|\d{2} ?(°|degrees?\b|deg\b|c\b)|degrees? (warmer|cooler|higher|lower))|°c/i;
+const SETTING_WORDS = /\b(thermostat|set ?point|temperature|(eco|sleep) mode|set(ting)? (it |the \w+ )?(to|at) \d{2}|\d{2} ?(°|degrees?\b|deg\b|c\b)|degrees? (warmer|cooler|higher|lower))|°c/i;
 const TOTAL_WORDS = /\b(sav(e|es|ed|ing|ings)|bills?|ringgit|costs?|money|kwh|electricity|energy|usage|total|units|uses? less|used less)\b|\bRM ?\d/i;
 
 /**
@@ -312,6 +312,11 @@ export function judgeNotPower(f: ChangeFacts, about: Exclude<ChangeAbout, "power
         ? "A warmer setting does not make the machine draw less while it runs. It makes it stop sooner and for longer, and this test can miss that. So it cannot say yes or no."
         : "A bill also depends on how long people run it, so this meter cannot say yes or no.";
   return { id: "change-other", claim, verdict: "not_proven", evidence: why + power, rule };
+}
+
+/** "It did not cut the power": the tests check that something fell, so True or False would answer the opposite claim. */
+export function deniesChange(question: string): boolean {
+  return /\b(did ?n[o']?t|does ?n[o']?t|do ?n[o']?t|has ?n[o']?t|not|never|no)\b[^.]{0,60}\b(cut|reduc\w*|sav\w*|lower\w*|drop\w*|fall|fell|chang\w*|help\w*|work\w*|less|difference)\b/i.test(question);
 }
 
 /** The judgement for the hour closest to `actionAt` in a ready-made table (the sample house: all 29 days), or null. */
