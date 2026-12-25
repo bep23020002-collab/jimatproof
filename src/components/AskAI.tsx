@@ -2,7 +2,9 @@
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { TryResult } from "@/lib/agent/tryAgent";
+import { TEST_WORDS } from "@/lib/agent/words";
 import { type ClaimInput, VERDICT_LABEL, type Verdict } from "@/lib/claims";
+import { EXAMPLES } from "@/lib/examples";
 import { oneLine } from "@/lib/short";
 import AiSteps from "./AiSteps";
 import { Asker } from "./Room";
@@ -14,11 +16,7 @@ export const moodFor = (r: Pick<TryResult, "verdict" | "check">) =>
   r.verdict === "false" || r.verdict === "unlikely" ? "worry" : (r.verdict === "true" || r.verdict === "likely") && r.check?.id === "change" ? "hope" : "flat";
 
 /** Short labels on the buttons; the full sentence is what is asked, and it is shown with the answer. */
-export const EXAMPLES = [
-  { label: "A plug saves 30%", q: "The seller says the plug-in saver I fitted on 14 Dec cuts my electricity by 30%.", madeUp: true },
-  { label: "A timer cut the bill", q: "My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.", madeUp: true },
-  { label: "It's off from 9 to 5", q: "Nobody runs it during office hours, 9 to 5.", madeUp: false },
-];
+export { EXAMPLES };
 
 /** Enter sends the claim; Shift+Enter makes a new line. */
 export function onEnter(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -81,6 +79,8 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
   // The grey sentence in an empty box is one of the examples, and the button checks what the box shows.
   const shown = examples[0].q;
   const line = r ? oneLine(r) : "";
+  /** The test the AI chose, in words; nothing when simple rules chose it. */
+  const picked = r?.answer && !r.pickedByCode ? TEST_WORDS[r.answer.basedOn] : undefined;
   return (
     <>
       <form
@@ -133,6 +133,13 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
                 <p className="muted">Add it to your sentence, for example “on 10 July”.</p>
               )}
             </div>
+          )}
+          {picked && r.verdict && (
+            <p className="did2">
+              <span className="who ai">AI</span> picked “{picked}”
+              <br />
+              <span className="who code">Code</span> ran it and decided.
+            </p>
           )}
           <p className="muted">{sourceText(r)}</p>
           <details className="fold">

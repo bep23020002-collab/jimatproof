@@ -8,6 +8,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { VERDICT_LABEL } from "@/lib/claims";
+import { HELP_HER } from "@/lib/examples";
 import { clue, deal, type SellerGame, type Slip } from "@/lib/hands";
 import Room, { BUYS, pose } from "./Room";
 import { BILL_TOP, HIGH, pic, WIDE } from "./stage/cast";
@@ -279,8 +280,8 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
                     <span key={x}>{x} </span>
                   ))}
                 </p>
-                <a ref={next} className="btn primary big" href="/try" onClick={(e) => performance.now() - doneAt.current < 500 && e.preventDefault()}>
-                  Let AI check a claim
+                <a ref={next} className="btn primary big" href={HELP_HER} onClick={(e) => performance.now() - doneAt.current < 500 && e.preventDefault()}>
+                  Let AI help her
                 </a>
                 <button className="quiet" onClick={again}>
                   {hidden.length > 2 ? "Play again: 2 tries is possible" : "Play again"}

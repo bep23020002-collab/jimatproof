@@ -28,6 +28,7 @@
 .try .ai-answer > .asker { float: right; width: 118px; height: 112px; overflow: hidden; margin: 0 0 8px 10px; border-bottom: 2.5px solid #5c3e2c; border-radius: 0 0 40% 60% / 0 0 3px 2px; }
 .try main.simple .bigverdict { font-size: 42px; line-height: 1; margin: 6px 0 8px; }
 .try main.simple .explain { font-size: 19px; line-height: 1.3; letter-spacing: -0.015em; }
+.try .did2 { margin: 2px 0 8px; font-size: 16px; line-height: 27px; }
 .try .bigverdict.muted { color: var(--text); }
 .try .bigverdict.bad-t { color: var(--hurt); }
 .try .bigverdict.ok-t { color: var(--good); }
