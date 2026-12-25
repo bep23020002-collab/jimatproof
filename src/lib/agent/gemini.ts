@@ -69,7 +69,7 @@ class GeminiError extends Error {
   }
 }
 
-async function call(model: string, body: Record<string, unknown>): Promise<GeminiContent> {
+async function call(model: string, body: Record<string, unknown>, timeoutMs = 20_000): Promise<GeminiContent> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not set");
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -79,10 +79,10 @@ async function call(model: string, body: Record<string, unknown>): Promise<Gemin
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
-    throw new GeminiError(`${model} did not answer in 20 s (${e instanceof Error ? e.name : "error"})`, 504);
+    throw new GeminiError(`${model} did not answer in ${Math.round(timeoutMs / 1000)} s (${e instanceof Error ? e.name : "error"})`, 504);
   }
   if (!res.ok) {
     const text = await res.text();
@@ -103,6 +103,10 @@ async function call(model: string, body: Record<string, unknown>): Promise<Gemin
   return { role: "model", parts: content.parts };
 }
 
+/** A visitor is waiting on /try: past this, the page shows what code alone can say. */
+const QUICK_BUDGET_MS = 30_000;
+const QUICK_CALL_MS = 14_000;
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -111,12 +115,15 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 export async function runAgent<T>(opts: Parameters<typeof runAgentOn>[1]): Promise<{ answer: T; trace: ToolCallTrace[]; model: string }> {
   const errors: string[] = [];
+  const deadline = opts.quick ? Date.now() + QUICK_BUDGET_MS : Infinity;
   for (const model of geminiModels()) {
     for (let attempt = 0; attempt < 2; attempt++) {
+      if (Date.now() >= deadline) throw new Error(`Gemini took too long: ${errors.join(" | ")}`);
       try {
-        return await runAgentOn<T>(model, opts);
+        return await runAgentOn<T>(model, opts, deadline);
       } catch (e) {
-        if (e instanceof GeminiError && e.retryable) {
+        // 400: this model may not know the "think less" setting; the next one may.
+        if (e instanceof GeminiError && (e.retryable || (opts.quick && e.status === 400))) {
           errors.push(e.message);
           if (e.status !== 404) busyUntil.set(model, Date.now() + Math.max(BUSY_MS, e.retryAfterMs));
           if (e.status === 503 && attempt === 0 && errors.length === 1) {
@@ -143,7 +150,11 @@ async function runAgentOn<T>(model: string, opts: {
   schema: Record<string, unknown>;
   images?: { mimeType: string; data: string }[];
   maxToolCalls?: number;
-}): Promise<{ answer: T; trace: ToolCallTrace[]; model: string }> {
+  /** Someone is waiting: think less, and answer right after the checks have run. */
+  quick?: boolean;
+}, deadline = Infinity): Promise<{ answer: T; trace: ToolCallTrace[]; model: string }> {
+  const thinking = opts.quick ? { thinkingConfig: { thinkingLevel: "LOW" } } : {};
+  const ask = (body: Record<string, unknown>) => call(model, body, opts.quick ? Math.max(1_000, Math.min(QUICK_CALL_MS, deadline - Date.now())) : undefined);
   const trace: ToolCallTrace[] = [];
   const userParts: GeminiPart[] = [{ text: opts.prompt }];
   for (const img of opts.images ?? []) userParts.push({ inlineData: img });
@@ -154,11 +165,11 @@ async function runAgentOn<T>(model: string, opts: {
 
   if (tools.length > 0) {
     for (let round = 0; round < max; round++) {
-      const reply = await call(model, {
+      const reply = await ask({
         systemInstruction: system,
         contents,
         tools: [{ functionDeclarations: tools.map((t) => t.decl) }],
-        generationConfig: { temperature: 0.2 },
+        generationConfig: { temperature: 0.2, ...thinking },
       });
       contents.push(reply);
       const calls = reply.parts.filter((p) => p.functionCall);
@@ -179,14 +190,15 @@ async function runAgentOn<T>(model: string, opts: {
       }
       contents.push({ role: "user", parts: responses });
       if (trace.length >= max) break;
+      if (opts.quick && !trace.slice(-calls.length).some((t) => typeof t.result === "object" && t.result !== null && "error" in t.result)) break;
     }
     contents.push({ role: "user", parts: [{ text: "Now give your final answer as JSON matching the schema. Quote only numbers you were given." }] });
   }
 
-  const final = await call(model, {
+  const final = await ask({
     systemInstruction: system,
     contents,
-    generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseSchema: opts.schema },
+    generationConfig: { temperature: 0.2, ...thinking, responseMimeType: "application/json", responseSchema: opts.schema },
   });
   const text = final.parts.map((p) => p.text ?? "").join("").trim();
   let answer: T;
