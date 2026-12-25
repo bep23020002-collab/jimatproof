@@ -16,9 +16,18 @@ export interface HomeProps {
   aiOn: boolean;
 }
 
+/** One mark for each comparison; the filled ones were taken for a saving. */
+const Weeks = ({ of, hit }: { of: number; hit: number }) => (
+  <span className="weeks" aria-hidden="true">
+    {Array.from({ length: of }, (_, k) => (
+      <i key={k} className={k < hit ? "hit" : undefined} />
+    ))}
+  </span>
+);
+
 export default function Home({ game, days, week, run, aiOn }: HomeProps) {
   return (
-    <>
+    <div className="home">
       <header className="top">
         <div className="wrap simple">
           <div className="brand">
@@ -28,25 +37,29 @@ export default function Home({ game, days, week, run, aiOn }: HomeProps) {
         </div>
       </header>
       <main className="wrap simple">
-        <h1>
-          This plug does nothing. <em>Can you sell it?</em>
-        </h1>
-        <p className="lead">Pick days until the number looks good. Then JimatProof checks you.</p>
-
-        <SellIt game={game} />
-        <p className="muted source">Made-up plug, real meter readings from one air conditioner.</p>
+        <SellIt game={game}>
+          <div className="pitch">
+            <h1>
+              This plug does nothing. <em>Can you sell it?</em>
+            </h1>
+            <p className="lead">Pick days until the number looks good. Then JimatProof checks you.</p>
+          </div>
+          <p className="source">Drawn scene, real meter readings.</p>
+        </SellIt>
 
         <section>
           <h2>Even a full week can be luck</h2>
           <div className="two">
-            <div>
-              <b className="bad-t">
+            <div className="fooled">
+              <Weeks of={week.comparisons} hit={week.total} />
+              <b>
                 {week.total} of {week.comparisons}
               </b>
               looked like savings
             </div>
             <div>
-              <b className="ok-t">
+              <Weeks of={week.comparisons} hit={week.jimatproof} />
+              <b>
                 {week.jimatproof} of {week.comparisons}
               </b>
               fooled JimatProof
@@ -104,6 +117,6 @@ export default function Home({ game, days, week, run, aiOn }: HomeProps) {
           A student project. <a href="https://github.com/bep23020002-collab/jimatproof">Code on GitHub</a>
         </div>
       </footer>
-    </>
+    </div>
   );
 }

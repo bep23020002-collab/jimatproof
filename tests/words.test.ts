@@ -28,8 +28,8 @@ const week = e.audit.totals.rows.find((r) => r.days === 7)!;
 const home = (aiOn: boolean) => renderToStaticMarkup(createElement(Home, { game, days: e.days.total, week: { comparisons: week.comparisons, total: week.plainFalse, jimatproof: week.checkerFalse }, run: exampleRun(), aiOn }));
 
 describe("few words on screen", () => {
-  it.each([true, false])("the front page stays under 180 words (AI on: %s)", (aiOn) => {
-    expect(seen(home(aiOn)).length).toBeLessThanOrEqual(180);
+  it.each([true, false])("the front page stays under 175 words (AI on: %s)", (aiOn) => {
+    expect(seen(home(aiOn)).length).toBeLessThanOrEqual(175);
   });
   it.each([true, false])("/try stays under 100 words before the first question (AI on: %s)", (aiOn) => {
     const page = renderToStaticMarkup(createElement(TryIt, { aiOn } as never));
@@ -40,7 +40,9 @@ describe("few words on screen", () => {
     const text = seen(home(false)).join(" ");
     expect(text).toContain("it has not judged a real saving yet");
     expect(text).toContain("Live AI is off here");
-    expect(text).toContain("real meter readings from one air conditioner");
+    // The caption says what is drawn and what is real; the bill in the picture says whose electricity it is.
+    expect(text).toContain("Drawn scene, real meter readings.");
+    expect(text).toContain("One air conditioner");
     expect(seen(renderToStaticMarkup(createElement(TryIt, { aiOn: false } as never))).join(" ")).toContain("one sample air conditioner, not yours");
   });
   it("each step of who does what is 12 words or fewer", () => {
