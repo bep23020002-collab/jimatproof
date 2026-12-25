@@ -12,7 +12,9 @@ export function shortAnswer(c: Pick<ClaimResult, "id" | "claim" | "verdict" | "e
     if (c.id === "change-other") {
       if (c.claim.startsWith("The new temperature setting")) return "This test cannot judge a temperature setting.";
       if (c.claim.includes("made it run less")) return "People run it longer some weeks than others, so this meter cannot say.";
-      return "A bill also depends on how long people run it, so this meter cannot say.";
+      // "It uses 25% less electricity": the power is known, the total is not. Say the known part first.
+      const out = c.evidence.match(/rule out a cut of (\d+)% or more/)?.[1];
+      return out ? `While it runs, its power did not drop by ${out}% or more. A bill also depends on running time.` : "A bill also depends on how long people run it, so this meter cannot say.";
     }
     const pct = c.claim.match(/by (\d+)%/)?.[1];
     if (c.verdict === "true") {
@@ -38,10 +40,12 @@ export function shortAnswer(c: Pick<ClaimResult, "id" | "claim" | "verdict" | "e
 /**
  * Is this the visitor's own claim about a change, asked of the sample? Nothing was changed on that meter, so a true claim
  * ("my new air conditioner uses 25% less") would get the same "False" as a made-up one. It gets no verdict then.
- * "Too early" stays: that is about the dates, and it holds for any machine.
+ * "Too early" stays: that is about the dates, and it holds for any machine. So do the answers about a timer or a temperature
+ * setting: this test cannot judge those on any meter.
  */
 export function notTheirs(r: Pick<TryResult, "check" | "verdict">, sample: boolean, madeUp: boolean): boolean {
-  return sample && !madeUp && r.check?.id === "change" && r.verdict !== "too_early";
+  const aboutTheChange = r.check?.id === "change" || (r.check?.id === "change-other" && r.check.claim.includes("cut the bill or the total"));
+  return sample && !madeUp && aboutTheChange && r.verdict !== "too_early";
 }
 
 /** What is said instead of a verdict. */

@@ -91,7 +91,7 @@ describe("the one sentence under a verdict", () => {
   it("False is about the power it draws, never about the bill", () => {
     expect(say("The seller says this plug I fitted on 14 Dec saves 30% electricity.")).toBe("While it runs, its power did not drop by 30%.");
     expect(say("My landlord says a timer I set on 5 Dec cut the bill by 40%.")).toMatch(/cannot say/);
-    expect(say("The bill fell 20% since 5 Dec.")).toMatch(/cannot say/);
+    expect(say("The bill fell 20% since 5 Dec.")).toMatch(/^While it runs, its power did not drop by \d+% or more\. A bill also depends on running time\.$/);
     expect(say("I set 25 degrees on 5 Dec and saved 20%")).toBe("This test cannot judge a temperature setting.");
     expect(say("since 20 Dec this plug cuts power 30%")).toMatch(/needs a week/);
   });
@@ -101,10 +101,15 @@ describe("the one sentence under a verdict", () => {
 });
 
 describe("a visitor's own claim about a change, asked of the sample", () => {
-  const r = (verdict: string, id = "change") => ({ verdict, check: { id } }) as never;
+  const r = (verdict: string, id = "change", claim = "") => ({ verdict, check: { id, claim } }) as never;
   // A strict reviewer typed "I replaced my old aircon with a new one on 12 Dec and it uses 25% less power" and got "False".
   it("gets no verdict, true or false: nothing was changed on that meter", () => {
     for (const v of ["false", "true", "likely", "not_proven"]) expect(notTheirs(r(v), true, false)).toBe(true);
+  });
+  // "I cleaned the filter on 10 Dec and it uses 25% less electricity" is read as a total, and must not get "Not proven" either.
+  it("treats less electricity and a lower bill the same way, but keeps the answer about a timer", () => {
+    expect(notTheirs(r("not_proven", "change-other", "The change made on 10 Dec cut the bill or the total electricity by 25%."), true, false)).toBe(true);
+    expect(notTheirs(r("not_proven", "change-other", "The change made on 5 Dec made it run less by 40%."), true, false)).toBe(false);
   });
   it("still says too early when the dates are too short", () => expect(notTheirs(r("too_early"), true, false)).toBe(false));
   it("leaves the made-up examples, the visitor's own file and claims about hours alone", () => {
