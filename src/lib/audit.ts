@@ -84,7 +84,7 @@ export interface HeldOut {
   firstRun: { rulesCommit: string; total: number; jimatproof: number; comparisons: number; ofWhichUnderAWeek: number };
 }
 
-/** One round of "real saving or luck?" on the front page. Percentages only: no dates, no readings. */
+/** One round of "real saving or luck?" on /details and /teach. Percentages only: no dates, no readings. */
 export interface Round {
   /** Days on each side of the comparison. */
   days: number;
@@ -309,7 +309,7 @@ export function pauseTest(a: Pick<Analysis, "days" | "uses">, runs: Run[], weath
 }
 
 /**
- * Rounds for the front page, picked by a fixed rule rather than by hand: with nothing changed, the comparison that
+ * Rounds for the class game on /details and /teach, picked by a fixed rule rather than by hand: with nothing changed, the comparison that
  * shows the biggest drop for 3 days and for 1 day, and the second biggest for a week (the biggest is the page's
  * headline, which would give the answer away); with a 20% cut in power put in by code, the week-against-week
  * comparisons that show the smallest and the biggest drop.

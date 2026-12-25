@@ -1,4 +1,4 @@
-// The front-page rounds for the ESP32 display in firmware/verdict_display. Percentages only.
+// The five class rounds (shown on /details) for the ESP32 display in firmware/verdict_display. Percentages only.
 import { NextResponse } from "next/server";
 import { loadEarlier } from "@/lib/earlier";
 

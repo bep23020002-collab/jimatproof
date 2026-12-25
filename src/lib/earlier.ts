@@ -44,7 +44,7 @@ export interface EarlierSummary {
   everyTime: EveryTime;
   /** The 20% cut made as a thermostat makes it: extra pauses, or stopping early. */
   pauses: PauseTest;
-  /** Rounds of the front-page game (undated percentages). */
+  /** The five class rounds on /details and /teach (undated percentages). */
   rounds: Round[];
   checker: {
     window: string;

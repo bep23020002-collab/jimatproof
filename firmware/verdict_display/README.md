@@ -1,7 +1,7 @@
 # Verdict display
 
 "Real saving, or luck?" on an ESP32 and a 128×64 I2C OLED, made during GenHacks (Dec 2026). It shows the same five
-rounds as the front page of the site: a drop in total electricity, then what really happened and what JimatProof says.
+rounds as the class game on the site's details page: a drop in total electricity, then what really happened and what JimatProof says.
 It runs from USB power, needs no network, and is separate from the GridGuard meter (it never touches mains wiring).
 
 | | ESP32 DevKit (ESP32 Dev Module) | ESP32-C3 SuperMini |
