@@ -33,7 +33,7 @@ export default function HowItWorks({ days, week, aiOn }: { days: number; week: {
         </ol>
         {!aiOn && <p className="muted">Live AI is off here. Examples show its recorded answers.</p>}
         <p>
-          <a href="/try">Check what you were told</a>
+          <a href="/try">Let AI check a claim</a>
         </p>
       </section>
       <section className="block">

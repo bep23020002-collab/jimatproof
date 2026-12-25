@@ -80,7 +80,7 @@ export default function SpotTheSaving({ rounds }: { rounds: Round[] }) {
         </p>
         <div className="btns">
           <a className="btn primary big" href="/try">
-            Check what you were told
+            Let AI check a claim
           </a>
           <button
             className="btn big"

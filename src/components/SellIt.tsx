@@ -280,7 +280,7 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
                   ))}
                 </p>
                 <a ref={next} className="btn primary big" href="/try" onClick={(e) => performance.now() - doneAt.current < 500 && e.preventDefault()}>
-                  Check what you were told
+                  Let AI check a claim
                 </a>
                 <button className="quiet" onClick={again}>
                   {hidden.length > 2 ? "Play again: 2 tries is possible" : "Play again"}
