@@ -18,14 +18,18 @@
 .paint img { display: block; user-select: none; -webkit-user-drag: none; }
 .paint canvas { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
 .paint .hang { overflow: hidden; }
-.sell[data-live] .still { visibility: hidden; }
+.sell[data-live] .still, .sell:not([data-live]) canvas { visibility: hidden; }
 .paint p { position: absolute; left: 0; top: 0; margin: 0; text-align: center; white-space: nowrap; color: var(--ink); font-family: var(--hand); line-height: 0.96; pointer-events: none; }
 .paint .saves { font-size: 4.4cqw; }
-.paint .saves b { display: block; font-size: 7.6cqw; line-height: 0.92; font-weight: inherit; color: var(--red); }
+.paint .saves b { display: block; font-size: 7.1cqw; line-height: 0.92; font-weight: inherit; color: var(--red); }
 .paint .billhead { font-size: 3.15cqw; white-space: normal; width: 4.9em; line-height: 1; }
 .sell:not([data-live]) .billhead { padding: 0.5em 0 0.35em; margin-top: -0.55em; background: #f6e6c2; }
 .paint .notes { font-size: 4.9cqw; color: #234b45; }
 .sell:not([data-live])[data-stage="stamped"] .paint :is(.saves, .notes) { opacity: 0; }
+
+/* without the moving scene a new face still comes with a small spring */
+.sell:not([data-live]) .still .her { transform-origin: 50% 100%; animation: spring 0.24s ease-out; }
+@keyframes spring { from { transform: scale(1.03, 0.93); } 55% { transform: scale(0.99, 1.02); } }
 
 /* what she says, on the empty wall between the window and the air conditioner */
 .home .bubble { position: absolute; left: 40.5%; top: 11%; translate: -50% -50%; margin: 0; padding: 0.85em 1.05em 0.9em; background: url(/art/bubble.webp) center / 100% 100%; color: var(--ink); font-family: var(--hand); font-size: 5.3cqw; line-height: 0.98; text-align: center; width: max-content; max-width: 8.4em; text-wrap: balance; transform-origin: 90% 130%; animation: speak 0.2s var(--in); }
@@ -80,12 +84,14 @@
 .home .ghost .into { stroke-dasharray: none; }
 .home .bin.open .slips { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 5px; margin-top: 0; min-height: 60px; }
 .home .bin.open .slips:has(> :nth-child(5)) { gap: 3px; }
+/* two rows of slips: all of them shorter by the same share, so the way on stays on the first screen */
+.home .bin.open .slips:has(> :nth-child(6)) { --long: 20px; }
 .home .bin.open .slips:has(> :nth-child(5)) > * { font-size: 11.5px; }
 .home .bin.open .slips:has(> :nth-child(5)) i { padding: 0 4px; }
 .home .bin.open s { text-decoration: none; }
 .home .pocket.leaving { position: absolute; left: 0; right: 0; top: 60px; bottom: 0; animation: leave 0.3s var(--out) 0.7s forwards; }
 /* As long as the electricity those days used, in the same proportion as the bill in her hands. */
-.home .bin.open i { height: calc(var(--use) * 30px); line-height: 18px; border-radius: 3px 4px 5px 3px / 4px 3px 4px 5px; background: linear-gradient(#fff6e2 19px, transparent 19px), repeating-linear-gradient(#fff6e2 0 5px, #b79a78 5px 6.4px); animation: burst 0.5s cubic-bezier(0.25, 1.5, 0.45, 1) backwards; animation-delay: calc(0.62s + var(--k) * 60ms); }
+.home .bin.open i { height: calc(var(--use) * var(--long, 30px)); line-height: 18px; border-radius: 3px 4px 5px 3px / 4px 3px 4px 5px; background: linear-gradient(#fff6e2 19px, transparent 19px), repeating-linear-gradient(#fff6e2 0 5px, #b79a78 5px 6.4px); animation: burst 0.5s cubic-bezier(0.25, 1.5, 0.45, 1) backwards; animation-delay: calc(0.62s + var(--k) * 60ms); }
 .home main.simple .lesson { margin: 4px 0 7px; font-family: var(--hand); font-size: clamp(14.5px, 4.35vw, 18px); line-height: 20px; text-wrap: balance; color: var(--ink); }
 .home .after .btn { scroll-margin-bottom: 5px; }
 .home .after { padding-bottom: 3px; transition: opacity 0.2s ease-out; }

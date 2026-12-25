@@ -57,16 +57,16 @@ export default function Room({ opening, mood, sold, stamped }: { opening: number
       <div className="still">
         <Img name="room" style={put([0, 0, WIDE, HIGH])} />
         {face === "hope" && <Img name="arm" style={put(arm(ARM, ARM_X.tease))} />}
-        <Img name={`aunty-${face}`} cls="her" style={put(her)} />
+        <Img key={`b-${face}`} name={`aunty-${face}`} cls="her" style={put(her)} />
         <Img name="room" style={put([0, 0, WIDE, HIGH], { clipPath: `inset(${pc(TABLE, HIGH)} 0 0 0)` })} />
-        {front > 0 && <Img name={`aunty-${face}`} cls="her" style={put(her, { clipPath: only(0, 1310, front, 1480) })} />}
+        {front > 0 && <Img key={`f-${face}`} name={`aunty-${face}`} cls="her" style={put(her, { clipPath: only(0, 1310, front, 1480) })} />}
         <Img name="mug" style={put(MUG)} />
         {sold ? !stamped && <Img name="hand" style={put(arm(OPEN_HAND, ARM_X.open))} /> : face !== "hope" && <Img name="arm" style={put(arm(ARM, ARM_X.offer))} />}
         {!stamped && <Img name="tag" style={put([tag[0] - (face === "hope" ? ARM_X.offer - ARM_X.tease : 0) - TAG.ring[0], tag[1], TAG.w, TAG.h])} />}
         <div className="hang" style={put([BILL_TOP[0] - 100, BILL_TOP[1], 190, PAPER])}>
           <Img name="bill" p="paper" style={{ width: "100%", height: "100%", ...start.paper }} />
         </div>
-        <Img name={`aunty-${face}`} cls="her" style={put(her, { clipPath: only(...HOLDS.clip) })} />
+        <Img key={`h-${face}`} name={`aunty-${face}`} cls="her" style={put(her, { clipPath: only(...HOLDS.clip) })} />
         {sold && !stamped && <Img name="note" style={put([PALM[0] - NOTE.w / 2, PALM[1] - NOTE.h / 2, NOTE.w, NOTE.h])} />}
       </div>
       <canvas style={{ height: `${((HIGH + SPILL) / HIGH) * 100}%` }} aria-hidden="true" />

@@ -91,10 +91,13 @@ const bend = (pins: Pin[], x: number, y: number): [number, number] => {
 interface Sheet { box: Box; m: M; pins?: Pin[]; hold?: boolean; boil?: number; clip?: readonly [number, number, number, number]; alpha?: number; shadow?: [number, number, number]; pose?: PoseName }
 
 export function play(canvas: HTMLCanvasElement, root: HTMLElement, value: () => number, first: Beat): Play | null {
-  const opts = { alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: "low-power" as const };
+  const opts = { failIfMajorPerformanceCaveat: true, alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: "low-power" as const };
   const gl2 = canvas.getContext("webgl2", opts) as WebGL2RenderingContext | null;
   const gl = (gl2 ?? canvas.getContext("webgl", opts)) as WebGLRenderingContext | null;
   if (!gl) return null;
+  // No graphics chip: every frame would take the processor a fifth of a second. The still pictures are better there.
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) return null;
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   // ---------- drawing ----------
@@ -217,7 +220,7 @@ export function play(canvas: HTMLCanvasElement, root: HTMLElement, value: () => 
   // ---------- acting ----------
   let beat = first;
   let shown: PoseName = "worry", next: PoseName | null = null;
-  let t = 0, moodAt = 0, last = 0, raf = 0, off = false, live = false;
+  let t = 0, moodAt = 0, last = 0, raf = 0, off = false, live = false, slow = 0, fine = 1;
   let plans: { at: number; go: () => void }[] = [];
   const plan = (after: number, go: () => void) => { if (calm.matches) go(); else plans.push({ at: t + after, go }); };
   const s = {
@@ -353,7 +356,7 @@ export function play(canvas: HTMLCanvasElement, root: HTMLElement, value: () => 
 
   const paint = () => {
     const w = canvas.clientWidth, dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    const px = Math.min(1500, Math.round(w * dpr)), py = Math.round((px * (HIGH + SPILL)) / WIDE);
+    const px = Math.round(Math.min(1500, w * dpr) * fine), py = Math.round((px * (HIGH + SPILL)) / WIDE);
     if (!px) return;
     if (canvas.width !== px || canvas.height !== py) { canvas.width = px; canvas.height = py; }
     gl.viewport(0, 0, px, py);
@@ -527,6 +530,9 @@ export function play(canvas: HTMLCanvasElement, root: HTMLElement, value: () => 
   const frame = (now: number) => {
     raf = 0;
     const dt = Math.min(0.1, last ? (now - last) / 1000 : 0.016);
+    // A device that cannot keep up gets a coarser picture, and the still ones if even that is too much.
+    if (last && !off) slow = now - last > 40 ? slow + (now - last > 150 ? 3 : 1) : Math.max(0, slow - 0.5);
+    if (slow > 24) { slow = 0; if (fine > 0.55) fine -= 0.25; else return give(); }
     last = now;
     const sub = Math.max(1, Math.ceil(dt / 0.006));
     for (let i = 0; i < sub; i++) {
@@ -545,8 +551,9 @@ export function play(canvas: HTMLCanvasElement, root: HTMLElement, value: () => 
     if (!live) { live = true; root.dataset.live = ""; }
     if (!off && !calm.matches) raf = requestAnimationFrame(frame);
   };
+  const give = () => { shut = true; delete root.dataset.live; root.querySelectorAll<HTMLElement>("[data-t]").forEach((el) => el.style.removeProperty("opacity")); };
   const wake = () => { if (!raf && !shut) { last = 0; raf = requestAnimationFrame(frame); } };
-  const lost = (e: Event) => { e.preventDefault(); shut = true; cancelAnimationFrame(raf); delete root.dataset.live; };
+  const lost = (e: Event) => { e.preventDefault(); cancelAnimationFrame(raf); give(); };
   canvas.addEventListener("webglcontextlost", lost);
   window.addEventListener("resize", wake);
   calm.addEventListener("change", wake);
