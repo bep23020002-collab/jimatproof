@@ -99,7 +99,7 @@ export interface Round {
   p: number | null;
 }
 
-const pctLess = (before: number[], after: number[]) => (1 - mean(after) / mean(before)) * 100;
+export const pctLess = (before: number[], after: number[]) => (1 - mean(after) / mean(before)) * 100;
 
 export function auditMethods(a: Pick<Analysis, "days" | "uses">): Audit {
   const all = a.days.map((d) => d.day);

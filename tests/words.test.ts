@@ -9,6 +9,7 @@ import { withoutGemini } from "@/lib/agent/tryAgent";
 import { loadEarlier } from "@/lib/earlier";
 import { oneLine } from "@/lib/short";
 import { exampleRun, loadRecorded } from "@/lib/tryStore";
+import game from "../data/seller-game.json";
 import everyday from "./fixtures/everyday-claims.json";
 
 // The user's rule for the two public pages: little to read. What is inside a closed "Details" does not count.
@@ -24,11 +25,11 @@ function seen(html: string): string[] {
 
 const e = loadEarlier()!;
 const week = e.audit.totals.rows.find((r) => r.days === 7)!;
-const home = (aiOn: boolean) => renderToStaticMarkup(createElement(Home, { rounds: e.rounds, days: e.days.total, week: { comparisons: week.comparisons, total: week.plainFalse, jimatproof: week.checkerFalse }, run: exampleRun(), aiOn }));
+const home = (aiOn: boolean) => renderToStaticMarkup(createElement(Home, { game, days: e.days.total, week: { comparisons: week.comparisons, total: week.plainFalse, jimatproof: week.checkerFalse }, run: exampleRun(), aiOn }));
 
 describe("few words on screen", () => {
-  it.each([true, false])("the front page stays under 250 words (AI on: %s)", (aiOn) => {
-    expect(seen(home(aiOn)).length).toBeLessThanOrEqual(250);
+  it.each([true, false])("the front page stays under 180 words (AI on: %s)", (aiOn) => {
+    expect(seen(home(aiOn)).length).toBeLessThanOrEqual(180);
   });
   it.each([true, false])("/try stays under 100 words before the first question (AI on: %s)", (aiOn) => {
     const page = renderToStaticMarkup(createElement(TryIt, { aiOn } as never));

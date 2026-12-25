@@ -13,7 +13,7 @@ export default function Teach() {
   return (
     <main className="wrap teach">
       <p className="noprint">
-        <Link href="/">← Play it on screen</Link>
+        <Link href="/details#rounds">← Play it on screen</Link>
       </p>
       <h1>Real saving, or luck?</h1>
       <p className="lead">A 10-minute class activity about claims that something “worked”. You need this page and raised hands. No meter, no AI, no login.</p>

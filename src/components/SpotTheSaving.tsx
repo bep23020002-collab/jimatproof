@@ -1,6 +1,6 @@
 "use client";
 
-// The front page: five before/after comparisons built from real readings. Is it a real saving, or luck?
+// Five rounds for a class (on /details; /teach is the printed version): before/after comparisons built from real readings. Is it a real saving, or luck?
 // In two of them the saving was put in by code (20% less power in every later use), and the page says so.
 // Every number comes from data/earlier-readings-summary.json (scripts/earlier-readings.ts); no dates are shown.
 
@@ -79,7 +79,7 @@ export default function SpotTheSaving({ rounds }: { rounds: Round[] }) {
           Picked to be tricky. In {simulated === 2 ? "two" : simulated} rounds, the cut was simulated.
         </p>
         <div className="btns">
-          <a className="btn primary big" href="#claim">
+          <a className="btn primary big" href="/#claim">
             Check what you were told
           </a>
           <button

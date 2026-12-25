@@ -4,20 +4,19 @@
 // fails if it grows. Everything behind it is on /details.
 
 import type { TryResult } from "@/lib/agent/tryAgent";
-import type { Round } from "@/lib/audit";
 import { RunCard } from "./AiSteps";
 import { EXAMPLES, onEnter } from "./AskAI";
-import SpotTheSaving from "./SpotTheSaving";
+import SellIt, { type SellerGame } from "./SellIt";
 
 export interface HomeProps {
-  rounds: Round[];
+  game: SellerGame;
   days: number;
   week: { comparisons: number; total: number; jimatproof: number };
   run: TryResult | null;
   aiOn: boolean;
 }
 
-export default function Home({ rounds, days, week, run, aiOn }: HomeProps) {
+export default function Home({ game, days, week, run, aiOn }: HomeProps) {
   return (
     <>
       <header className="top">
@@ -30,29 +29,30 @@ export default function Home({ rounds, days, week, run, aiOn }: HomeProps) {
       </header>
       <main className="wrap simple">
         <h1>
-          “It used {rounds[0]?.plainPct}% less electricity.” <em>Real saving, or luck?</em>
+          This plug does nothing. <em>Can you sell it?</em>
         </h1>
-        <p className="lead">Told that something saves power? JimatProof checks it against real meter readings from one air conditioner.</p>
+        <p className="lead">Pick days until the number looks good. Then JimatProof checks you.</p>
 
-        <SpotTheSaving rounds={rounds} />
+        <SellIt game={game} />
+        <p className="muted source">Made-up plug, real meter readings from one air conditioner.</p>
 
         <section>
-          <h2>No change on record in {days} days. False savings found:</h2>
+          <h2>Even a full week can be luck</h2>
           <div className="two">
             <div>
               <b className="bad-t">
                 {week.total} of {week.comparisons}
               </b>
-              by the total
+              looked like savings
             </div>
             <div>
               <b className="ok-t">
                 {week.jimatproof} of {week.comparisons}
               </b>
-              by JimatProof
+              fooled JimatProof
             </div>
           </div>
-          <p className="muted">In {week.comparisons} overlapping week-to-week comparisons.</p>
+          <p className="muted">Week against week, overlapping. No change on record in {days} days.</p>
         </section>
 
         <section id="claim">

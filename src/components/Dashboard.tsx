@@ -10,7 +10,7 @@ import type { StepResult } from "@/lib/agent/steps";
 import { WINDOWS, windowById } from "@/lib/days";
 import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import type { AppState } from "@/lib/state";
-import { GuardCard, MethodBars } from "./SpotTheSaving";
+import SpotTheSaving, { GuardCard, MethodBars } from "./SpotTheSaving";
 import { DayChart, DayStrip, type Phase, STRIP_TICKS, UseScatter } from "./charts";
 import type { EarlierSummary } from "@/lib/earlier";
 import type { Validation } from "@/lib/validate";
@@ -188,6 +188,10 @@ export default function Dashboard({ state, run }: { state: AppState; run: TryRes
             )}
             <MethodBars audit={state.earlier.audit} everyTime={state.earlier.everyTime} pauses={state.earlier.pauses} totalDays={state.earlier.days.total} heldOut={state.heldOut} others={state.others} />
             <GuardCard log={exp.guardLog ?? []} />
+            <section className="block simple-game" id="rounds">
+              <h2>Five rounds: real saving, or luck?</h2>
+              <SpotTheSaving rounds={state.earlier.rounds} />
+            </section>
             <section className="block" style={{ marginBottom: 0 }}>
               <h2>The real house behind it</h2>
               <p style={{ margin: "0 0 4px", maxWidth: 760 }}>
