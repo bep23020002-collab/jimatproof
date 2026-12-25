@@ -31,8 +31,8 @@ export function geminiConfigured(): boolean {
 /**
  * Models to try, best first. Checked on 21 Dec 2026 with this project's key: gemini-2.5-flash is
  * closed to new users, the newest Flash models are often busy (503), Pro is not in the free tier.
- * On 25 Dec, live on the public site, 3-flash-preview gave all three answers after the first model
- * in the old order (3.8-flash) had failed, so it now goes first.
+ * On 25 Dec, on the public site, 3-flash-preview gave both answers we traced, although 3.8-flash was
+ * asked first; the waiting time suggests 3.8-flash timed out. So 3-flash-preview now goes first.
  * GEMINI_MODEL, if set, is tried first.
  */
 export const MODEL_CHAIN = ["gemini-3-flash-preview", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
