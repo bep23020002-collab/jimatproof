@@ -61,6 +61,8 @@ describe("few words on screen", () => {
     const text = seen(how(false)).join(" ");
     for (const s of ["it has not judged a real saving yet. No change to this air conditioner is on record.", "Live AI is off here. Examples show its recorded answers.", "6 of 16 looked like savings", "0 of 16 fooled JimatProof", "Week against week, overlapping. No change on record in 29 days."]) expect(text).toContain(s);
     expect(text).toContain("The plug, its “saves 30%”, the customer, her room and the RM200 are made up.");
+    // The game is arranged, and it says so (what it says is tested in hands.test.ts).
+    for (const x of ["The clue on each slip is real too, but rough", "The hands are arranged", "the first cannot sell, every later one holds a sale", "It compares the power drawn in each use"]) expect(text).toContain(x);
   });
   it("each step of who does what is 12 words or fewer", () => {
     const steps = how(true).match(/<ol class="flow">[\s\S]*?<\/ol>/)![0].match(/<li>[\s\S]*?<\/li>/g)!;

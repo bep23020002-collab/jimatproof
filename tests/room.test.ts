@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { moodFor } from "@/components/AskAI";
-import { odds } from "@/components/HowItWorks";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Room, { BUYS, pose, reach } from "@/components/Room";
@@ -68,16 +67,5 @@ describe("one button: she decides, by a fixed limit", () => {
     }
     expect(new Set(seen("joy", true))).toEqual(new Set(["aunty-joy", "hand", "note"]));
     expect(new Set(seen("shock", true, true))).toEqual(new Set(["aunty-shock"]));
-  });
-  it("the tries stated on /details are what every order of the real numbers gives", () => {
-    const o = odds();
-    expect([o.results, o.rest, o.good]).toEqual([23, 22, 7]);
-    // Checked against counting: the chance that the first yes comes at try t, over all places the 7 can take among 22.
-    const c = (n: number, k: number): number => (k === 0 ? 1 : n < k ? 0 : (c(n - 1, k - 1) * n) / k);
-    const at = Array.from({ length: 16 }, (_, k) => c(22 - k - 1, 6) / c(22, 7));
-    expect(at.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
-    expect(at.reduce((a, b, k) => a + b * (k + 1), 0)).toBeCloseTo(o.mean, 9);
-    expect(at.slice(0, 5).reduce((a, b) => a + b, 0)).toBeCloseTo(o.within[4], 9);
-    expect(o.within.at(-1)).toBeCloseTo(1, 9);
   });
 });

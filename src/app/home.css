@@ -55,8 +55,33 @@
 .home .per.cash { font-family: var(--hand); font-size: 19px; color: var(--leaf); animation: speak 0.22s var(--in); }
 .home .slot { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 206px; margin: 6px 0 0; }
 .home .slot .btn.big { width: 100%; min-height: 60px; }
-.home [data-stage="sold"] .go { opacity: 0.35; transition: opacity 0.16s ease-out; }
-.home .days { position: absolute; left: 27%; top: 23%; width: 20%; height: 21%; border: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* three slips to pick from: the drawn clue is how long the air conditioner ran, before and after */
+.home [data-stage="sold"] .cue { opacity: 0; }
+.home .cue { margin: 0; font-family: var(--hand); font-size: 19px; line-height: 22px; color: var(--ink); }
+.home .hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 3px; position: relative; z-index: 2; }
+.home .pick { display: block; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; transition: transform 0.14s var(--in); }
+.home .pick:nth-child(1) { rotate: -1.6deg; }
+.home .pick:nth-child(3) { rotate: 1.4deg; }
+.home .pick:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; border-radius: 10px; }
+.home .pick .paper { display: block; border: 8px solid transparent; border-image: url(/art/btn-pale.webp) 40 fill / 18px; filter: drop-shadow(0 3px 0 rgb(58 36 24 / 0.2)); animation: dealt 0.34s var(--in) 0.16s backwards; }
+.home .pick:nth-child(2) .paper { animation-delay: 0.22s; }
+.home .pick:nth-child(3) .paper { animation-delay: 0.28s; }
+.home .pick svg { display: block; width: 100%; height: var(--slip, 72px); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.home .pick .ac { stroke: #6a4d3b; stroke-width: 1.7; }
+.home .pick .ac .box { fill: #fffaf0; }
+.home .slot svg :is(.was, .ran) { fill: none; stroke-linecap: round; stroke-width: 9.5; }
+.home .slot svg :is(.was, .ran) path { stroke-opacity: 0.62; stroke-dasharray: 1 1.4; }
+.home .slot svg :is(.was, .ran) path + path { stroke-width: 6.6; stroke-opacity: 0.5; }
+.home .slot svg .was { stroke: #b98f5e; }
+.home .slot svg .ran { stroke: #1f6470; }
+.home .pick .ran path { animation: draw 0.3s ease-out 0.4s backwards; }
+@media (hover: hover) { .home .pick:not([aria-disabled="true"]):hover { transform: translateY(-6px) scale(1.03); } }
+.home .pick:not([aria-disabled="true"]):active { transform: translateY(-5px) scale(1.04); }
+/* the slip that was picked goes up to her; the other two are put away */
+.home .pick[data-taken="true"] { z-index: 1; }
+.home .pick[data-taken="true"] .paper { animation: give 0.36s cubic-bezier(0.3, 0, 0.5, 1) forwards; }
+.home .pick[data-taken="false"] .paper { animation: away 0.2s var(--out) forwards; }
 .home .quiet { display: grid; place-items: center; min-height: 42px; font-size: 15.5px; font-weight: 600; color: var(--ink-2); text-underline-offset: 3px; }
 .home button.quiet { width: 100%; padding: 0; border: 0; background: none; font-family: inherit; text-decoration: underline; cursor: pointer; }
 
@@ -73,8 +98,11 @@
 /* Only the last three can be read here; the rest is a stack of edges until the stamp is down. */
 .home .pocket .slips > :not(:nth-last-child(-n + 3)) { max-width: 13px; min-width: 0; }
 .home .pocket .slips > :not(:nth-last-child(-n + 3)) i { color: transparent; padding: 0; overflow: hidden; }
+.home .pocket .slips > :not(:nth-last-child(-n + 3)) svg { visibility: hidden; }
 .home .pocket .slips > * + * { margin-left: -2px; }
-.home .pocket .slips i { height: 62px; text-decoration: line-through; text-decoration-thickness: 1.6px; }
+.home .pocket .slips i { height: 62px; line-height: 22px; }
+.home .pocket .slips span { text-decoration: line-through; text-decoration-thickness: 1.6px; }
+.home .pocket .slips svg { display: block; width: 58px; height: 16.4px; margin: 0 auto; }
 .home .pocket .slips > :nth-child(odd) { transform: rotate(-3deg); }
 .home .pocket .slips > :nth-child(3n + 2) { transform: translateY(3px) rotate(2.5deg); }
 .home .pocket s:last-child i { animation: tuck 0.36s cubic-bezier(0.5, 0, 0.9, 0.6), squash 0.2s ease-out 0.36s; transform-origin: 50% 100%; }
@@ -85,20 +113,23 @@
 .home .bin.open .slips { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 5px; margin-top: 0; min-height: 60px; }
 .home .bin.open .slips:has(> :nth-child(5)) { gap: 3px; }
 /* two rows of slips: all of them shorter by the same share, so the way on stays on the first screen */
-.home .bin.open .slips:has(> :nth-child(6)) { --long: 20px; }
+.home .bin.open .slips:has(> :nth-child(6)) { --long: 16px; }
 .home .bin.open .slips:has(> :nth-child(5)) > * { font-size: 11.5px; }
 .home .bin.open .slips:has(> :nth-child(5)) i { padding: 0 4px; }
 .home .bin.open s { text-decoration: none; }
-.home .pocket.leaving { position: absolute; left: 0; right: 0; top: 60px; bottom: 0; animation: leave 0.3s var(--out) 0.7s forwards; }
+.home .pocket.leaving { position: absolute; left: 0; right: 0; top: 113px; bottom: 0; animation: leave 0.3s var(--out) 0.7s forwards; }
 /* As long as the electricity those days used, in the same proportion as the bill in her hands. */
 .home .bin.open i { height: calc(var(--use) * var(--long, 30px)); line-height: 18px; border-radius: 3px 4px 5px 3px / 4px 3px 4px 5px; background: linear-gradient(#fff6e2 19px, transparent 19px), repeating-linear-gradient(#fff6e2 0 5px, #b79a78 5px 6.4px); animation: burst 0.5s cubic-bezier(0.25, 1.5, 0.45, 1) backwards; animation-delay: calc(0.62s + var(--k) * 60ms); }
 .home main.simple .lesson { margin: 4px 0 7px; font-family: var(--hand); font-size: clamp(14.5px, 4.35vw, 18px); line-height: 20px; text-wrap: balance; color: var(--ink); }
+.home .lesson span { display: block; }
 .home .after .btn { scroll-margin-bottom: 5px; }
 .home .after { padding-bottom: 3px; transition: opacity 0.2s ease-out; }
 .home .sell:not([data-done]) .after { opacity: 0; pointer-events: none; }
 
 /* ---------- movement outside the painting ---------- */
-[data-fresh] .go { animation: hop 0.62s ease-out 1.6s, hop 0.62s ease-out 5s; }
+[data-fresh] .pick .paper { animation: dealt 0.34s var(--in) backwards, wiggle 0.6s ease-in-out 1.3s, wiggle 0.6s ease-in-out 4.6s; }
+[data-fresh] .pick:nth-child(2) .paper { animation-delay: 60ms, 1.42s, 4.72s; }
+[data-fresh] .pick:nth-child(3) .paper { animation-delay: 120ms, 1.54s, 4.84s; }
 .home [data-mood="glare"] .quake { animation: quake 0.3s linear 0.16s; }
 .home .num[data-tone="less"] .reel { animation: pop 0.36s ease-out; }
 
@@ -116,7 +147,11 @@
 @keyframes settle { 40% { transform: translateY(2px); } }
 @keyframes tuck { from { transform: translateY(-128px) rotate(-13deg) scale(1.35); } }
 @keyframes squash { 40% { transform: translateY(5px) scaleY(0.86); } }
-@keyframes hop { 30% { transform: translateY(-11px) rotate(-0.6deg); } 52% { transform: translateY(2px) scaleY(0.95); } 72% { transform: translateY(-3px); } }
+@keyframes dealt { from { transform: translateY(46px) rotate(5deg) scale(0.9); opacity: 0; } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes wiggle { 20% { transform: translateY(-8px) rotate(-2.6deg); } 45% { transform: translateY(-6px) rotate(2.4deg); } 65% { transform: translateY(1px) rotate(-1deg); } 82% { transform: translateY(-2px); } }
+@keyframes give { 78% { opacity: 1; } to { transform: translate(var(--fx, 0), var(--fy, -300px)) rotate(7deg) scale(0.5); opacity: 0; } }
+@keyframes away { to { transform: translateY(16px) scale(0.94); opacity: 0; } }
 @keyframes pop { 35% { scale: 1.14; } }
 @keyframes leave { to { transform: translateY(110%); } }
 @keyframes burst { from { transform: translateY(130px) rotate(calc((var(--k) - 1) * 24deg)) scale(0.5); } }
@@ -137,7 +172,7 @@
 }
 /* a short phone: the button stays on the first screen */
 @media (max-width: 599px) and (max-height: 700px) {
-  .home .scene { width: 92%; justify-self: center; }
+  .home .scene { width: 88%; justify-self: center; }
 }
 
 /* ---------- wide screens: the seller on the left, the painting on the right ---------- */
@@ -158,6 +193,8 @@
   .home .per.cash { font-size: 24px; }
   .home .slot { margin-top: 16px; min-height: 290px; }
   .home .slot .btn.big { max-width: 380px; min-height: 68px; font-size: 25px; }
+  .home .cue { font-size: 24px; line-height: 30px; }
+  .home .hand { --slip: 88px; max-width: 400px; gap: 12px; margin-top: 5px; }
   .home .quiet { max-width: 380px; font-size: 17px; }
   .home .bin.open .slips { justify-content: flex-start; }
   .home .slips > * { font-size: 15px; }

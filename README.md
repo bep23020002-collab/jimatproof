@@ -2,7 +2,7 @@
 
 **Play it: https://jimatproof.vercel.app** (no login, works on a phone) · [Check a claim](https://jimatproof.vercel.app/try) · [Details and evidence](https://jimatproof.vercel.app/details) · [10-minute class sheet](https://jimatproof.vercel.app/teach)
 
-**The front page is a game: sell a "power-saving" plug that does nothing.** Keep trying other days until the customer buys (from 20% less on, in random order, nothing steered). In 8 of 23 real comparisons of 3 days against 3 days, the total fell by 10% or more (46% at most) with no change on record. Then JimatProof checks you: too early to tell.
+**The front page is a game: sell a "power-saving" plug that does nothing.** Pick 3 days to show the customer until she buys (from 20% less on). Each slip shows one real, rough clue: how long the air conditioner ran, before and after. Days when it ran less used less, so there is a trick to learn, and the hands are arranged for that: the first cannot sell, every later one holds a sale. In 8 of 23 real comparisons of 3 days against 3 days, the total fell by 10% or more (46% at most) with no change on record. Then JimatProof checks you: too early to tell. That is why it never judges a claim by the total: it compares the power drawn in each use, and counts the outdoor temperature when the readings show a link.
 
 **29 days, no change on record, each week against the week before: the total looked like a saving of 10% or more in 6 of 16 overlapping comparisons. JimatProof: 0.** It does not call luck a saving, and it says so when it cannot judge. The 16 overlap: 29 days hold about two separate pairs of weeks. No change to this unit is on record yet, so every "cut" below is simulated by code.
 
@@ -47,7 +47,7 @@ Air conditioners are now in 68.8% of Malaysian homes ([DOSM Basic Amenities Surv
 - About 3.57 kWh a day (107 kWh a month at that pace): 37% in the daytime, 28% in the evening, 36% late at night, at about 879 W while running.
 - About RM14.46–27.31 a month on the landlord's SEB bill; RM37.49 on the tenants' 35 sen/kWh sub-meter rate.
 - Weeks rebuilt from the real days: a 20% cut in power is caught every time with 14 days (a week before, a week after). A 10% cut cannot be proven within four weeks.
-- Readings finer than the hour, and all readings before 19 Dec, stay private; only aggregates in `data/earlier-readings-summary.json` are published, made by `scripts/earlier-readings.ts`. The game uses `data/seller-game.json` (`scripts/seller-game.ts`): 23 percentages sorted by size, no dates.
+- Readings finer than the hour, and all readings before 19 Dec, stay private; only aggregates in `data/earlier-readings-summary.json` are published, made by `scripts/earlier-readings.ts`. The game uses `data/seller-game.json` (`scripts/seller-game.ts`): 23 percentages sorted by size, each with one rough clue (how the running time changed, in fifths of the longest 3 days), no dates and no hours.
 - **No change was made during the hackathon** (the owner chose not to ask his housemates to change the shared air conditioner), **so no saving is claimed.**
 
 ## What is real
