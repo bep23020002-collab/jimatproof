@@ -74,6 +74,107 @@ const Leaf = ({ n }: { n: number }) => {
   );
 };
 
+/** The customer on her sofa. Not a real person. Her face follows data-mood (look.css); a new "refused" shakes her head. */
+const Customer = ({ refused = 0 }: { refused?: number }) => (
+  <>
+    {/* sofa */}
+    <g>
+      <rect x="172" y="160" width="246" height="150" rx="16" fill={WOOD} />
+      <rect x="182" y="168" width="110" height="140" rx="14" fill="#2b8272" />
+      <rect x="296" y="168" width="112" height="140" rx="14" fill="#2b8272" />
+      <rect x="164" y="226" width="24" height="90" rx="10" fill="#7e4724" />
+      <rect x="402" y="226" width="24" height="90" rx="10" fill="#7e4724" />
+    </g>
+
+    {/* the customer */}
+    <g className="aunty">
+      <path d="M250 154c-22 4-44 8-49 30-5 26-7 78-7 126h136c0-48-2-100-7-126-5-22-27-26-49-30z" fill={BLOUSE} />
+      <Flower x={222} y={252} /><Flower x={300} y={262} s={1.1} /><Flower x={262} y={286} s={0.9} /><Flower x={236} y={222} s={0.8} /><Flower x={290} y={222} s={0.8} /><Flower x={222} y={290} s={0.8} /><Flower x={262} y={244} s={0.85} />
+      <path d="M248 138h28v18c0 9-6 17-14 17s-14-8-14-17z" fill={SHADE} />
+      <path d="M246 154c2 12 8 20 16 20s14-8 16-20" fill="none" stroke="#ffe0bd" strokeWidth="3.500" strokeLinecap="round" />
+
+      <g className="head" key={refused}>
+        <circle cx="262" cy="67" r="15" fill={HAIR2} />
+        <path d="M252 62c4-5 14-6 19-1" fill="none" stroke={HAIR} strokeWidth="3" strokeLinecap="round" />
+        <path d="M225 118c-5-30 10-46 37-46s42 16 37 46c-1 8-4 12-7 14h-60c-3-2-6-6-7-14z" fill={HAIR2} />
+        <circle cx="229" cy="117" r="7" fill={SHADE} /><circle cx="295" cy="117" r="7" fill={SHADE} />
+        <circle cx="228" cy="127" r="3" fill="#ffc233" /><circle cx="296" cy="127" r="3" fill="#ffc233" />
+        <path d="M231 108c0-18 12-28 31-28s31 10 31 28v10c0 19-14 32-31 32s-31-13-31-32z" fill={SKIN} />
+        <path d="M228 113c-2-26 12-39 35-39 22 0 35 13 33 39-4-12-12-19-22-23-13 8-34 6-46 23z" fill={HAIR} />
+        <path d="M274 90c-7-6-9-11-9-15M246 97c5-4 10-6 16-7" fill="none" stroke={HAIR2} strokeWidth="2" strokeLinecap="round" />
+        <g className="face">
+          <ellipse cx="241" cy="130" rx="6.500" ry="4.500" fill="#ea6a4b" opacity="0.35" />
+          <ellipse cx="283" cy="130" rx="6.500" ry="4.500" fill="#ea6a4b" opacity="0.35" />
+          <g className="eyes">
+            <ellipse cx="249" cy="117" rx="3.500" ry="4.400" fill={INK} /><ellipse cx="275" cy="117" rx="3.500" ry="4.400" fill={INK} />
+            <circle className="spark" cx="250.300" cy="115.300" r="1.300" fill="#fff" /><circle className="spark" cx="276.300" cy="115.300" r="1.300" fill="#fff" />
+          </g>
+          <g className="shut" fill="none" stroke={INK} strokeWidth="2.600" strokeLinecap="round">
+            <path d="M244.500 118q4.500 3 9 0M270.500 118q4.500 3 9 0" />
+          </g>
+          <g className="happy" fill="none" stroke={INK} strokeWidth="2.800" strokeLinecap="round">
+            <path d="M244 119q5-7 10 0M270 119q5-7 10 0" />
+          </g>
+          <g fill="#fff" fillOpacity="0.16" stroke="#6b3f26" strokeWidth="2">
+            <circle cx="249" cy="117" r="10.500" /><circle cx="275" cy="117" r="10.500" />
+            <path d="M259.500 115.500q2.500-2 5 0M238.500 115l-6-1.500M285.500 115l6-1.500" fill="none" />
+          </g>
+          <path className="brow l" d="M242 101q7-4 14 0" fill="none" stroke="#857b88" strokeWidth="3.400" strokeLinecap="round" />
+          <path className="brow r" d="M268 101q7-4 14 0" fill="none" stroke="#857b88" strokeWidth="3.400" strokeLinecap="round" />
+          <path d="M260 126q3 3 6 0" fill="none" stroke={SHADE} strokeWidth="2.400" strokeLinecap="round" />
+          <g fill="none" stroke="#7a2e1f" strokeWidth="2.800" strokeLinecap="round">
+            <path className="m worry" d="M254 140q8-7 16 0" />
+            <path className="m flat" d="M255 138h13" />
+            <path className="m hope" d="M253 135q9 8 18 0" />
+            <path className="m no" d="M254 139q6-5 15-1" />
+          </g>
+          <g className="m joy"><path d="M250 133.500q12 3 24 0-1 13-12 13t-12-13z" fill="#7a2e1f" /><path d="M252.500 134.800q9.500 1.800 19 0l-.8 3q-8.700 1.500-17.400 0z" fill="#fff" /></g>
+          <ellipse className="m shock" cx="262" cy="139.500" rx="4.600" ry="5.600" fill="#7a2e1f" />
+        </g>
+      </g>
+
+    {/* arms */}
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M210 184l-20 53M314 184l20 53" stroke={BLOUSE2} strokeWidth="26" />
+        <path d="M190 238l23-46M334 238l-23-46" stroke={SKIN} strokeWidth="16" />
+        <path d="M190 238l8.500-17M334 238l-8.500-17" stroke="#e0603f" strokeWidth="22" />
+        <path d="M189.500 211l19 9.500M334.500 211l-19 9.500" stroke="#ffe0bd" strokeWidth="4" />
+      </g>
+      <circle cx="213" cy="190" r="10" fill={SKIN} /><circle cx="311" cy="190" r="10" fill={SKIN} />
+    </g>
+  </>
+);
+
+/** Her hands on the top corners of a sheet of paper. */
+const Thumbs = () => (
+  <g className="thumbs" strokeLinecap="round">
+    <path d="M212 193l12-5M312 193l-12-5" stroke={SHADE} strokeWidth="9" />
+    <path d="M212 192l12-5M312 192l-12-5" stroke={SKIN} strokeWidth="8" />
+  </g>
+);
+
+/** Her with a bill, small, for the pages where someone asks. Decoration: it says nothing the words beside it do not say. */
+export function Asker({ mood }: { mood: "worry" | "flat" | "hope" | "look" }) {
+  return (
+    <span className="asker" data-mood={mood} aria-hidden="true">
+      <svg className="room" viewBox="166 42 192 186" focusable="false">
+        <Customer />
+        <path d="M216 175q0-5 5-5h82q5 0 5 5v80h-92z" fill={PAPERC} />
+        <rect x="229" y="181" width="66" height="20" rx="5" fill="#d9ceb8" />
+        <rect x="229" y="179" width="66" height="19" rx="5" fill="#fffdf6" />
+        <rect x="235" y="190" width="54" height="4" rx="2" fill="#27463f" />
+        {[210, 221].map((y) => (
+          <g key={y}>
+            <rect x="225" y={y} width="42" height="4" rx="2" fill="#dccba6" />
+            <rect x="285" y={y} width="14" height="4" rx="2" fill="#c7b288" />
+          </g>
+        ))}
+        <Thumbs />
+      </svg>
+    </span>
+  );
+}
+
 export default function Room({ opening, n, cash, refused }: { opening: number; n: number; cash: boolean; refused: number }) {
   const p = pose(opening);
   const part = (name: string) => ({ "data-p": name, style: p[name] });
@@ -186,71 +287,7 @@ export default function Room({ opening, n, cash, refused }: { opening: number; n
         <rect x="47" y="196" width="10" height="5.500" rx="1.500" fill="#27463f" />
       </g>
 
-      {/* sofa */}
-      <g>
-        <rect x="172" y="160" width="246" height="150" rx="16" fill={WOOD} />
-        <rect x="182" y="168" width="110" height="140" rx="14" fill="#2b8272" />
-        <rect x="296" y="168" width="112" height="140" rx="14" fill="#2b8272" />
-        <rect x="164" y="226" width="24" height="90" rx="10" fill="#7e4724" />
-        <rect x="402" y="226" width="24" height="90" rx="10" fill="#7e4724" />
-      </g>
-
-      {/* the customer */}
-      <g className="aunty">
-        <path d="M250 154c-22 4-44 8-49 30-5 26-7 78-7 126h136c0-48-2-100-7-126-5-22-27-26-49-30z" fill={BLOUSE} />
-        <Flower x={222} y={252} /><Flower x={300} y={262} s={1.1} /><Flower x={262} y={286} s={0.9} /><Flower x={236} y={222} s={0.8} /><Flower x={290} y={222} s={0.8} /><Flower x={222} y={290} s={0.8} /><Flower x={262} y={244} s={0.85} />
-        <path d="M248 138h28v18c0 9-6 17-14 17s-14-8-14-17z" fill={SHADE} />
-        <path d="M246 154c2 12 8 20 16 20s14-8 16-20" fill="none" stroke="#ffe0bd" strokeWidth="3.500" strokeLinecap="round" />
-
-        <g className="head" key={refused}>
-          <circle cx="262" cy="67" r="15" fill={HAIR2} />
-          <path d="M252 62c4-5 14-6 19-1" fill="none" stroke={HAIR} strokeWidth="3" strokeLinecap="round" />
-          <path d="M225 118c-5-30 10-46 37-46s42 16 37 46c-1 8-4 12-7 14h-60c-3-2-6-6-7-14z" fill={HAIR2} />
-          <circle cx="229" cy="117" r="7" fill={SHADE} /><circle cx="295" cy="117" r="7" fill={SHADE} />
-          <circle cx="228" cy="127" r="3" fill="#ffc233" /><circle cx="296" cy="127" r="3" fill="#ffc233" />
-          <path d="M231 108c0-18 12-28 31-28s31 10 31 28v10c0 19-14 32-31 32s-31-13-31-32z" fill={SKIN} />
-          <path d="M228 113c-2-26 12-39 35-39 22 0 35 13 33 39-4-12-12-19-22-23-13 8-34 6-46 23z" fill={HAIR} />
-          <path d="M274 90c-7-6-9-11-9-15M246 97c5-4 10-6 16-7" fill="none" stroke={HAIR2} strokeWidth="2" strokeLinecap="round" />
-          <g className="face">
-            <ellipse cx="241" cy="130" rx="6.500" ry="4.500" fill="#ea6a4b" opacity="0.35" />
-            <ellipse cx="283" cy="130" rx="6.500" ry="4.500" fill="#ea6a4b" opacity="0.35" />
-            <g className="eyes">
-              <ellipse cx="249" cy="117" rx="3.500" ry="4.400" fill={INK} /><ellipse cx="275" cy="117" rx="3.500" ry="4.400" fill={INK} />
-              <circle className="spark" cx="250.300" cy="115.300" r="1.300" fill="#fff" /><circle className="spark" cx="276.300" cy="115.300" r="1.300" fill="#fff" />
-            </g>
-            <g className="shut" fill="none" stroke={INK} strokeWidth="2.600" strokeLinecap="round">
-              <path d="M244.500 118q4.500 3 9 0M270.500 118q4.500 3 9 0" />
-            </g>
-            <g className="happy" fill="none" stroke={INK} strokeWidth="2.800" strokeLinecap="round">
-              <path d="M244 119q5-7 10 0M270 119q5-7 10 0" />
-            </g>
-            <g fill="#fff" fillOpacity="0.16" stroke="#6b3f26" strokeWidth="2">
-              <circle cx="249" cy="117" r="10.500" /><circle cx="275" cy="117" r="10.500" />
-              <path d="M259.500 115.500q2.500-2 5 0M238.500 115l-6-1.500M285.500 115l6-1.500" fill="none" />
-            </g>
-            <path className="brow l" d="M242 101q7-4 14 0" fill="none" stroke="#857b88" strokeWidth="3.400" strokeLinecap="round" />
-            <path className="brow r" d="M268 101q7-4 14 0" fill="none" stroke="#857b88" strokeWidth="3.400" strokeLinecap="round" />
-            <path d="M260 126q3 3 6 0" fill="none" stroke={SHADE} strokeWidth="2.400" strokeLinecap="round" />
-            <g fill="none" stroke="#7a2e1f" strokeWidth="2.800" strokeLinecap="round">
-              <path className="m worry" d="M254 140q8-7 16 0" />
-              <path className="m flat" d="M255 138h13" />
-              <path className="m hope" d="M253 135q9 8 18 0" />
-              <path className="m no" d="M254 139q6-5 15-1" />
-            </g>
-            <g className="m joy"><path d="M250 133.500q12 3 24 0-1 13-12 13t-12-13z" fill="#7a2e1f" /><path d="M252.500 134.800q9.500 1.800 19 0l-.8 3q-8.700 1.500-17.400 0z" fill="#fff" /></g>
-            <ellipse className="m shock" cx="262" cy="139.500" rx="4.600" ry="5.600" fill="#7a2e1f" />
-          </g>
-        </g>
-
-        {/* arms */}
-        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M210 184l-20 53M314 184l20 53" stroke={BLOUSE2} strokeWidth="26" />
-          <path d="M190 238l23-46M334 238l-23-46" stroke={SKIN} strokeWidth="16" />
-          <path d="M190 238l8.500-17M334 238l-8.500-17" stroke="#e0603f" strokeWidth="22" />
-          <path d="M189.500 211l19 9.500M334.500 211l-19 9.500" stroke="#ffe0bd" strokeWidth="4" />
-        </g>
-        <circle cx="213" cy="190" r="10" fill={SKIN} /><circle cx="311" cy="190" r="10" fill={SKIN} />
-      </g>
+      <Customer refused={refused} />
 
       {/* table and a glass of tea */}
       <g>
@@ -285,20 +322,31 @@ export default function Room({ opening, n, cash, refused }: { opening: number; n
         <path d="M216 175q0-5 5-5h82q5 0 5 5v38h-92z" fill={PAPERC} />
         <rect x="216" y="211" width="92" height="1.500" fill="#dccba6" />
         <text x="230" y="191" className="billhead"><tspan x="230">One air</tspan> <tspan x="230" dy="14">conditioner</tspan></text>
-        <g className="thumbs" strokeLinecap="round">
-          <path d="M212 193l12-5M312 193l-12-5" stroke={SHADE} strokeWidth="9" />
-          <path d="M212 192l12-5M312 192l-12-5" stroke={SKIN} strokeWidth="8" />
-        </g>
+        <Thumbs />
       </g>
 
-      {/* the money */}
+      {/* the money, and the seller's other hand that takes it */}
       {cash && (
-        <g className="cash">
-          <rect x="136" y="298" width="62" height="31" rx="3" fill="#6fae7b" transform="rotate(-7 167 313)" />
-          <rect x="136" y="298" width="62" height="31" rx="3" fill="#8fcf98" />
-          <rect x="140" y="302" width="54" height="23" rx="2" fill="none" stroke="#5e9c6b" strokeWidth="1.500" />
-          <text x="167" y="319" textAnchor="middle" className="notes">RM200</text>
-        </g>
+        <>
+          <g className="take" fill="#8f5a38">
+            <path d="M136 372l3-46h42l3 46z" />
+            <rect x="133" y="296" width="54" height="44" rx="16" />
+            {[137, 149.500, 162, 174.500].map((x) => (
+              <rect key={x} x={x} y="277" width="11" height="26" rx="5.500" stroke="#6f4226" strokeWidth="1.600" fill="#a0683f" />
+            ))}
+          </g>
+          <g className="cash">
+            <rect x="129" y="284" width="62" height="31" rx="3" fill="#6fae7b" transform="rotate(-7 160 299)" />
+            <rect x="129" y="284" width="62" height="31" rx="3" fill="#8fcf98" />
+            <rect x="133" y="288" width="54" height="23" rx="2" fill="none" stroke="#5e9c6b" strokeWidth="1.500" />
+            <text x="160" y="305" textAnchor="middle" className="notes">RM200</text>
+          </g>
+          <g className="take">
+            <rect x="121" y="308" width="38" height="14" rx="7" transform="rotate(-24 140 315)" stroke="#6f4226" strokeWidth="1.600" fill="#a0683f" />
+            <path d="M129 331h62l3 60h-68z" fill="#fffaf0" />
+            <path d="M128 339h64l3 60h-70z" fill="#1d3470" />
+          </g>
+        </>
       )}
 
       {/* the seller's hand with the plug */}

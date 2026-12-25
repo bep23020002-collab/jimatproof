@@ -13,6 +13,7 @@ import { STEADY_SPREAD_PCT, powerBand } from "@/lib/mvUses";
 import type { WeatherData } from "@/lib/weather";
 import type { SwitchReport } from "@/lib/switchback";
 import AskAI from "./AskAI";
+import { Asker } from "./Room";
 import SwitchCard from "./SwitchCard";
 import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
 
@@ -176,14 +177,17 @@ export default function TryIt({ sampleDays, earlier, switchTest, landlordRm, aiO
         </div>
       </header>
       <main className="wrap simple">
-        <h1>What were you told?</h1>
-        <p className="lead">
-          {isSample || !a
-            ? "Checked on one sample air conditioner, not yours."
-            : isPublic
-              ? "Checked on an office air conditioner in Bangkok, from public data."
-              : "Checked on the file you loaded."}
-        </p>
+        <div className="band">
+          <h1>What were you told?</h1>
+          <p className="lead">
+            {isSample || !a
+              ? "Checked on one sample air conditioner, not yours."
+              : isPublic
+                ? "Checked on an office air conditioner in Bangkok, from public data."
+                : "Checked on the file you loaded."}
+          </p>
+          <Asker mood="flat" />
+        </div>
         {isPublic && band && band.spreadPct >= STEADY_SPREAD_PCT && <p className="limit">Its power is not steady, so JimatProof will not judge a change on it.</p>}
         {a ? <AskAI key={source} input={a} sample={isSample} aiOn={aiOn} first={isSample ? askFirst : null} /> : <p className="muted">{error ? "" : "Loading…"}</p>}
         {error && <p className="err">{error}</p>}

@@ -1,52 +1,5 @@
-/* The front page: one evening living room, one bold green, one marigold accent. Only transform and opacity move. */
-.home {
-  --wall: #14564c;
-  --deep: #0b332d;
-  --cream: #fff6e2;
-  --gold: #ffc233;
-  --gold-edge: #c98a10;
-  --coral: #ff9070;
-  --mint: #86e8bd;
-  --soft: #bfd8cf;
-  --page: #fbf5e8;
-  --page-2: #f1e7d1;
-  --text: #17322d;
-  --text-2: #48605a;
-  --field: #fffdf7;
-  --hurt: #c8321f;
-  --good: #14564c;
-  --in: cubic-bezier(0.22, 1, 0.36, 1);
-  --out: cubic-bezier(0.3, 0, 1, 1);
-  --move: cubic-bezier(0.2, 0, 0, 1);
-  background: var(--page);
-  color: var(--text);
-  font-family: var(--face), ui-sans-serif, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  .home {
-    --page: #101d1a;
-    --page-2: #1a2d28;
-    --text: #f5ecd9;
-    --text-2: #b4c6bf;
-    --field: #16261f;
-    --hurt: #ff9070;
-    --good: #86e8bd;
-  }
-}
-.home a:focus-visible, .home button:focus-visible, .home summary:focus-visible, .home textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+/* The front page: one evening living room. Colours, type, buttons and her face are in look.css. Only transform and opacity move. */
 .home main > section:not(.sell) a:focus-visible, .home main > section:not(.sell) button:focus-visible, .home textarea:focus-visible, .home summary:focus-visible, .home .links a:focus-visible { outline-color: var(--text); }
-
-.home header.top { background: var(--wall); border: 0; color: var(--cream); position: relative; z-index: 2; }
-.home header.top .wrap { max-width: 1200px; padding-top: 6px; padding-bottom: 2px; flex-wrap: nowrap; }
-.home header.top .brand b { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
-.home header.top a { color: var(--soft); font-size: 14.5px; font-weight: 600; text-underline-offset: 3px; padding: 9px 0; }
-
-/* buttons with a thick lower edge, like a real key */
-.home .btn { position: relative; border: 0; border-radius: 14px; font-weight: 750; letter-spacing: -0.01em; transition: transform 0.12s ease-out; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
-.home .btn.big { min-height: 52px; padding: 8px 10px 10px; font-size: 17.5px; justify-content: center; text-align: center; }
-.home .btn, .home .btn:hover:not(:disabled) { background: var(--cream); color: #17322d; box-shadow: 0 4px 0 #cdbf9f; }
-.home .btn.primary, .home .btn.primary:hover:not(:disabled) { background: var(--gold); color: #2b1d00; box-shadow: 0 4px 0 var(--gold-edge); filter: none; }
-.home .btn:active:not([aria-disabled="true"]) { transform: translateY(3px); }
 
 /* ---------- the game ---------- */
 .home main.simple { max-width: none; padding: 0 0 36px; }
@@ -106,6 +59,10 @@
 .home .pocket .slips > :nth-child(odd) { transform: rotate(-2.5deg); }
 .home .pocket .slips > :nth-child(3n + 2) { transform: translateY(3px) rotate(2deg); }
 .home .pocket s:last-child i { animation: tuck 0.28s var(--in); }
+/* an empty pocket shows what goes in: a struck-out slip */
+.home .ghost { position: absolute; left: 50%; top: 0; width: 92px; margin-left: -39px; fill: none; stroke: #e6edff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 4 5; opacity: 0.55; }
+.home .ghost .gone { stroke-dasharray: none; stroke-width: 3; }
+.home .ghost .into { stroke-dasharray: none; }
 .home .cloth { position: absolute; inset: 38px 26px 16px; border-radius: 0 0 30px 30px; background: #2b4b90; box-shadow: inset 0 9px 0 #3a5fae; color: #e6edff; padding: 20px 0 0; font-weight: 650; }
 .home .cloth::before { content: ""; position: absolute; inset: 13px 6px 6px; border: 1.5px dashed rgb(223 231 255 / 0.4); border-top: 0; border-radius: 0 0 24px 24px; }
 .home .bin.open .slips { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 6px; margin-top: 2px; min-height: 61px; }
@@ -134,34 +91,6 @@
 .room .leaf { transform-origin: 185px 77px; transform: scaleY(0); animation: flip 0.32s var(--out); }
 [data-away] .room *, [data-away] .room { animation-play-state: paused !important; }
 
-/* her face */
-.room .eyes, .room .shut, .room .happy, .room .m, .room .brow, .room .face { transition: transform 0.16s ease-out, opacity 0.08s linear; }
-.room .eyes { transform-origin: 262px 117px; }
-.room .eyes ellipse { transform-origin: 262px 117px; animation: blink 4.6s linear infinite; }
-.room .shut, .room .happy, .room .m { opacity: 0; }
-.room .brow.l { transform-origin: 249px 99px; }
-.room .brow.r { transform-origin: 275px 99px; }
-.room .head { transform-origin: 262px 150px; }
-[data-mood="worry"] .m.worry, [data-mood="flat"] .m.flat, [data-mood="look"] .m.flat, [data-mood="hope"] .m.hope, [data-mood="no"] .m.no, [data-mood="joy"] .m.joy, [data-mood="shock"] .m.shock { opacity: 1; }
-[data-mood="worry"] .eyes { transform: translateY(2px); }
-[data-mood="worry"] .brow.l { transform: translateY(1px) rotate(-15deg); }
-[data-mood="worry"] .brow.r { transform: translateY(1px) rotate(15deg); }
-[data-mood="look"] .eyes { transform: translate(-4px, -1px); }
-[data-mood="look"] .face { transform: translateX(-3px); }
-[data-mood="look"] .brow { transform: translateY(-2px); }
-[data-mood="flat"] .brow.r { transform: translateY(-3px); }
-[data-mood="hope"] .brow { transform: translateY(-4px); }
-[data-mood="no"] .eyes, [data-mood="joy"] .eyes { opacity: 0; }
-[data-mood="no"] .shut, [data-mood="joy"] .happy { opacity: 1; }
-[data-mood="no"] .brow.l { transform: translateY(3px) rotate(10deg); }
-[data-mood="no"] .brow.r { transform: translateY(3px) rotate(-10deg); }
-[data-mood="joy"] .brow { transform: translateY(-5px); }
-[data-mood="shock"] .eyes { transform: scale(1.06) translateY(-1px); }
-[data-mood="shock"] .brow { transform: translateY(-6px); }
-[data-mood="no"] .head { animation: nope-head 0.26s ease-in-out; }
-[data-mood="no"] .face { animation: nope 0.26s ease-in-out; }
-[data-mood="joy"] .head { animation: perk 0.3s var(--in); }
-
 /* sold: the plug goes in, its light comes on, the money crosses the table */
 .room .led { opacity: 0; transition: opacity 0.1s linear; }
 .room .pins { transition: opacity 0.1s linear; }
@@ -169,14 +98,16 @@
 :is([data-stage="sold"], [data-stage="stamped"]) .pins { opacity: 0; transition-delay: 0.24s; }
 :is([data-stage="sold"], [data-stage="stamped"]) .led { opacity: 1; transition-delay: 0.36s; }
 :is([data-stage="sold"], [data-stage="stamped"]) .grip { transform: translate(-40px, 150px); animation: place 0.68s; }
-.room .cash { animation: pay 0.38s var(--move) 0.4s backwards; }
+.room .cash { animation: pay 0.38s var(--move) 0.46s backwards; }
+.room .take { animation: reach 0.3s var(--in) 0.42s backwards; }
 
 /* the one big moment: the bill comes to the front, the stamp lands, the money goes back */
 .room .bill { transform-origin: 262px 200px; }
 [data-stage="stamped"] .bill { transform: translate(-74px, 10px) rotate(-3deg) scale(1.86); animation: front 0.28s var(--move); }
 .room .thumbs { transition: opacity 0.1s linear; }
 [data-stage="stamped"] .thumbs { opacity: 0; }
-[data-stage="stamped"] .room .cash { transform: translate(127px, 3px); animation: refund 0.42s var(--move) 0.78s backwards; }
+[data-stage="stamped"] .room .cash { transform: translate(134px, 17px); animation: refund 0.42s var(--move) 0.78s backwards; }
+[data-stage="stamped"] .room .take { transform: translateY(100px); animation: letgo 0.3s var(--out) 0.84s backwards; }
 /* She stops saying "I’ll take it" when the stamp lands. */
 [data-stage="stamped"] .bubble { opacity: 0; transition: opacity 0.12s linear 0.36s; }
 [data-stage="stamped"] .quake { animation: quake 0.3s linear 0.42s; }
@@ -193,13 +124,11 @@
 @keyframes gust { 0% { transform: translateY(-10px); opacity: 0; } 30%, 60% { opacity: 1; } 100% { transform: translateY(16px); opacity: 0; } }
 @keyframes spin { to { transform: translateX(42px); } }
 @keyframes flip { from { transform: none; } }
-@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.1); } }
-@keyframes nope { 20% { transform: translateX(-6px); } 55% { transform: translateX(6px); } 80% { transform: translateX(-3px); } }
-@keyframes nope-head { 20% { transform: translateX(-2px) rotate(-2deg); } 55% { transform: translateX(2px) rotate(2deg); } 80% { transform: translateX(-1px); } }
-@keyframes perk { 40% { transform: translateY(-7px); } }
 @keyframes plugin { from { transform: none; } }
 @keyframes place { 0% { transform: none; animation-timing-function: cubic-bezier(0.2, 0, 0, 1); } 50%, 58% { transform: translate(-68.5px, -54px); animation-timing-function: cubic-bezier(0.3, 0, 1, 1); } 100% { transform: translate(-40px, 150px); } }
-@keyframes pay { from { transform: translate(96px, -34px) rotate(8deg); opacity: 0; } 30% { opacity: 1; } }
+@keyframes pay { from { transform: translate(100px, -20px) rotate(8deg); opacity: 0; } 30% { opacity: 1; } }
+@keyframes reach { from { transform: translateY(100px); } }
+@keyframes letgo { from { transform: none; } }
 @keyframes refund { from { transform: none; } }
 @keyframes front { from { transform: none; } }
 @keyframes print { from { transform: rotate(-5deg) scale(1.07); opacity: 0; } 20% { opacity: 1; } }
@@ -207,7 +136,7 @@
 @keyframes quake { 0% { transform: translate(0, 7px); } 25% { transform: translate(-3px, -4px); } 50% { transform: translate(3px, 3px); } 75% { transform: translate(-1px, -1px); } }
 
 /* a tap during the big moment goes straight to its end */
-[data-done="skipped"] :is(.bill, .room .cash, .plug, .grip, .quake, .stamp, .stamper), [data-done="skipped"] .bin.open i, [data-done="skipped"] .quake { animation: none !important; }
+[data-done="skipped"] :is(.bill, .room .cash, .room .take, .plug, .grip, .quake, .stamp, .stamper), [data-done="skipped"] .bin.open i, [data-done="skipped"] .quake { animation: none !important; }
 [data-done="skipped"] .bubble { transition: none; }
 
 @media (max-width: 350px) {
@@ -227,23 +156,12 @@
 .weeks { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .weeks i { aspect-ratio: 1; border-radius: 3px; background: rgb(255 246 226 / 0.24); }
 .weeks i.hit { background: #ffc233; }
-.home main.simple .ask { gap: 12px; margin: 0 0 12px; }
-.home main.simple .ask textarea { font-family: inherit; font-size: 19px; font-weight: 500; line-height: 1.35; border: 2.5px solid var(--text); border-radius: 14px; padding: 13px 15px; background: var(--field); color: var(--text); resize: none; }
-.home .ask textarea::placeholder { color: var(--text-2); }
-.home .ask .btn { flex: 1 1 100%; }
-.home main.simple .chip { border: 0; background: var(--page-2); color: var(--text); font-weight: 600; font-size: 15px; letter-spacing: -0.01em; min-height: 44px; }
 .home .flow { display: grid; gap: 4px; }
 .home .flow li, .home .flow li + li { margin: 0; border: 0; border-radius: 14px; background: var(--page-2); padding: 13px 15px; font-size: 16.5px; line-height: 1.35; }
 .home .flow li + li::before { content: none; }
-.home .who { font-size: 14px; font-weight: 750; line-height: 22px; border-radius: 7px; padding: 0 9px; margin-right: 3px; }
-.home .who.ai { background: #ffc233; color: #2b1d00; }
-.home .who.code { background: #14564c; color: #fff6e2; }
-.home .fold > summary { color: var(--text); text-decoration: underline; text-underline-offset: 3px; padding: 12px 0; min-height: 44px; }
 .home main.simple > .limit { border: 0; border-radius: 16px; background: #ffc233; color: #2b1d00; padding: 15px 17px; font-size: 17px; line-height: 1.35; margin-bottom: 20px; width: calc(100% - 32px); }
 .home .links { padding: 0 16px; }
 .home .links a { color: var(--text); padding: 10px 0; text-underline-offset: 3px; }
-.home footer { margin: 0; border: 0; background: #0b332d; color: #bfd8cf; padding: 20px 0 30px; }
-.home footer a { color: #fff6e2; }
 
 @media (min-width: 600px) and (max-width: 899px) {
   .home .pocket.leaving { left: 0; right: 0; }
@@ -285,6 +203,7 @@
   .home .pocket .slips { left: 14px; right: 150px; top: 22px; }
   .home .pocket::after { content: ""; position: absolute; right: 92px; top: 62px; width: 13px; height: 13px; border-radius: 50%; background: #101f4a; box-shadow: 0 62px 0 #101f4a; }
   .home .cloth { inset: 52px 134px 56px 0; text-align: center; }
+  .home .ghost { left: 193px; top: 14px; }
   .home main > section:not(.sell), .home .limit, .home .links { max-width: none; }
   .home main.simple > section:not(.sell) { grid-column: 2; margin: 0 0 60px; padding: 0; }
   .home main.simple > #claim { grid-column: 3; padding-left: 52px; }

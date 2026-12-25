@@ -5,8 +5,13 @@ import type { TryResult } from "@/lib/agent/tryAgent";
 import { type ClaimInput, VERDICT_LABEL, type Verdict } from "@/lib/claims";
 import { oneLine } from "@/lib/short";
 import AiSteps from "./AiSteps";
+import { Asker } from "./Room";
 
 const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted", too_early: "muted" };
+
+/** Her face beside the answer. Only a measured cut is good news to her; a "Not proven" or a missing test leaves her as she was. */
+export const moodFor = (r: Pick<TryResult, "verdict" | "check">) =>
+  r.verdict === "false" || r.verdict === "unlikely" ? "worry" : (r.verdict === "true" || r.verdict === "likely") && r.check?.id === "change" ? "hope" : "flat";
 
 /** Short labels on the buttons; the full sentence is what is asked, and it is shown with the answer. */
 export const EXAMPLES = [
@@ -101,6 +106,7 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
 
       {r && (
         <div className="card ai-answer" ref={answer}>
+          <Asker mood={moodFor(r)} />
           {r.question && r.question !== q.trim() && <p className="asked">“{r.question}”</p>}
           {r.pickedByCode && r.check && <p className="whose">Read as: “{r.check.claim}”</p>}
           {r.verdict && sample && <p className="whose">{example?.madeUp ? "Made-up example, on" : "On"} the sample air conditioner:</p>}

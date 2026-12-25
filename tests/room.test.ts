@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { moodFor } from "@/components/AskAI";
 import { pose } from "@/components/Room";
 import game from "../data/seller-game.json";
 
@@ -29,5 +30,15 @@ describe("the room follows the number, in proportion", () => {
     const wind = game.threeDays.map((p) => pose(p).wind.opacity as number);
     expect(wind).toEqual([...wind].sort((a, b) => b - a));
     expect(wind.at(-1)).toBe(0);
+  });
+});
+
+describe("her face beside an answer follows the verdict", () => {
+  const face = (verdict: string | null, id = "change") => moodFor({ verdict, check: { id } } as never);
+  it("only a measured cut is good news", () => {
+    expect([face("true"), face("likely")]).toEqual(["hope", "hope"]);
+    expect([face("false"), face("unlikely")]).toEqual(["worry", "worry"]);
+    expect([face("not_proven"), face("too_early"), face(null)]).toEqual(["flat", "flat", "flat"]);
+    expect(face("true", "share-only-0-6")).toBe("flat");
   });
 });

@@ -285,6 +285,13 @@ const Pocket = ({ hidden, leaving }: { hidden: number[]; leaving?: boolean }) =>
           </Slip>
         ))}
       </div>
+      {!hidden.length && (
+        <svg className="ghost" viewBox="0 0 92 50" aria-hidden="true">
+          <path d="M8 49V8q0-5 5-5h52q5 0 5 5v41" />
+          <path className="gone" d="M17 17h44" />
+          <path className="into" d="M83 12v24m-6-6 6 6 6-6" />
+        </svg>
+      )}
       <div className="cloth">{hidden.length > 0 && !leaving && <span>Hidden:</span>}</div>
     </div>
   );
