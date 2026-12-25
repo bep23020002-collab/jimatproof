@@ -2,7 +2,7 @@
 
 // The front page game, with one action: you hold a "power-saving" plug that does nothing, and you pick the 3 days that sell it.
 // Every slip is a real comparison of 3 days with the 3 days before, with no change on record (data/seller-game.json,
-// scripts/seller-game.ts). It shows one clue, how long the air conditioner ran before and after, and the clue is the way to win: days
+// scripts/seller-game.ts). It shows one clue, whether the air conditioner ran longer or less than before, and the clue is the way to win: days
 // when it ran less used less. Which slips meet in a hand is arranged (lib/hands.ts). The plug, its claim, the customer, her room and
 // the price are made up. She buys from a fixed limit on (BUYS). The stamp is what JimatProof's own rules answer on 6 days: too early.
 
@@ -297,43 +297,40 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
   );
 }
 
-/** The clue on a slip: how long the air conditioner ran, before and after. The first bar is the same on every slip. */
-const BAR = 13;
-/** One stroke of a wet brush: a wide pale one, a narrower one a little off it. */
-const stroke = (n: number, y: number, off = 0) => `M${14 + off} ${y + off * 0.5}c${n * 4} ${n % 2 ? -1.8 : 1.6} ${n * 9} ${n % 2 ? 1.6 : -1.5} ${n * BAR - off * 1.6} ${off * 0.4}`;
-const Bars = ({ ran, y, gap }: { ran: number; y: number; gap: number }) => (
-  <>
-    {[["was", 3, y] as const, ["ran", 3 + ran, y + gap] as const].map(([name, n, at]) => (
-      <g key={name} className={name}>
-        <path pathLength={1} d={stroke(n, at)} />
-        <path pathLength={1} d={stroke(n, at, 1.4)} />
-      </g>
-    ))}
-  </>
-);
-const Clue = ({ ran }: { ran?: number }) => (
-  <svg viewBox="0 0 92 74" aria-hidden="true">
-    <g className="ac">
-      <path className="box" d="M23.500 4.500q22-1.800 45.500.300 2.300.200 2.200 2.500l-.400 12.700q-.200 2.300-2.500 2.300-22.500 1.300-44.500-.200-2.300-.200-2.300-2.400l-.300-12.700q0-2.300 2.300-2.500Z" />
-      <path d="M26.500 16.800q19 1.300 39.500 0M35.500 26.500q-3 2.600.200 5.600M46.300 26.800q-3 2.600.200 5.600M57 26.500q-3 2.600.200 5.600" />
-    </g>
-    {ran !== undefined && <Bars ran={ran} y={44} gap={17} />}
-  </svg>
-);
+/** The clue on a slip, in words and as the breeze: how many strokes, and how long. The more of it, the longer the air conditioner ran. */
+const BREEZE: Record<number, [number, number]> = { [-2]: [1, 9], [-1]: [2, 11], 0: [3, 15], 1: [5, 19], 2: [6, 23] };
+const Clue = ({ ran }: { ran?: number }) => {
+  const [n, long] = BREEZE[ran ?? 0];
+  return (
+    <>
+      <svg viewBox="0 0 92 50" aria-hidden="true">
+        <g className="ac">
+          <path className="box" d="M23.500 2.500q22-1.800 45.500.300 2.300.200 2.200 2.500l-.400 12.700q-.200 2.300-2.500 2.300-22.500 1.300-44.500-.200-2.300-.200-2.300-2.400l-.300-12.700q0-2.300 2.300-2.500Z" />
+          <path d="M26.500 14.800q19 1.300 39.500 0" />
+        </g>
+        {ran !== undefined && (
+          <g className="ran">
+            {Array.from({ length: n }, (_, k) => (
+              <path key={k} pathLength={1} d={`M${46 + (k - (n - 1) / 2) * 8.5} 25.500q-3.200 ${long / 4} 0 ${long / 2}t0 ${long / 2}`} />
+            ))}
+          </g>
+        )}
+      </svg>
+      <span className="says">{ran === undefined ? "\u00a0" : ran === 0 ? "about the same" : clue(ran)}</span>
+    </>
+  );
+};
 
-/** The results the seller put away, each with its clue, so that the rule can be read off them: slips in a jacket pocket. When the stamp is down the pocket goes and its slips unroll. */
+/** The results the seller put away: slips in a jacket pocket. When the stamp is down the pocket goes and its slips unroll. */
 const Pocket = ({ hidden, leaving }: { hidden: Slip[]; leaving?: boolean }) => {
   const Tag = leaving ? "b" : "s";
   return (
     <div className={`bin pocket ${leaving ? "leaving" : ""}`} aria-hidden={leaving}>
       <div className="slips">
-        {hidden.map(({ pct, ran }, k) => (
+        {hidden.map(({ pct }, k) => (
           <Tag key={k}>
             <i>
               <span>{say(pct)}</span>
-              <svg viewBox="0 10 92 26" aria-hidden="true">
-                <Bars ran={ran} y={17} gap={13} />
-              </svg>
             </i>
           </Tag>
         ))}

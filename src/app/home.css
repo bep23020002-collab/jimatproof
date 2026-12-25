@@ -67,14 +67,11 @@
 .home .pick .paper { display: block; border: 8px solid transparent; border-image: url(/art/btn-pale.webp) 40 fill / 18px; filter: drop-shadow(0 3px 0 rgb(58 36 24 / 0.2)); animation: dealt 0.34s var(--in) 0.16s backwards; }
 .home .pick:nth-child(2) .paper { animation-delay: 0.22s; }
 .home .pick:nth-child(3) .paper { animation-delay: 0.28s; }
-.home .pick svg { display: block; width: 100%; height: var(--slip, 72px); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.home .pick svg { display: block; width: 100%; height: calc(var(--slip, 72px) - 19px); fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .home .pick .ac { stroke: #6a4d3b; stroke-width: 1.7; }
 .home .pick .ac .box { fill: #fffaf0; }
-.home .slot svg :is(.was, .ran) { fill: none; stroke-linecap: round; stroke-width: 9.5; }
-.home .slot svg :is(.was, .ran) path { stroke-opacity: 0.62; stroke-dasharray: 1 1.4; }
-.home .slot svg :is(.was, .ran) path + path { stroke-width: 6.6; stroke-opacity: 0.5; }
-.home .slot svg .was { stroke: #b98f5e; }
-.home .slot svg .ran { stroke: #1f6470; }
+.home .pick .ran path { fill: none; stroke: #1f6470; stroke-width: 3; stroke-opacity: 0.8; stroke-dasharray: 1 1.4; }
+.home .pick .says { display: block; font-family: var(--hand); font-size: clamp(13px, 3.9vw, 15.5px); line-height: 19px; color: var(--ink); white-space: nowrap; text-align: center; margin: 0 -6px; }
 .home .pick .ran path { animation: draw 0.3s ease-out 0.4s backwards; }
 @media (hover: hover) { .home .pick:not([aria-disabled="true"]):hover { transform: translateY(-6px) scale(1.03); } }
 .home .pick:not([aria-disabled="true"]):active { transform: translateY(-5px) scale(1.04); }
@@ -98,11 +95,9 @@
 /* Only the last three can be read here; the rest is a stack of edges until the stamp is down. */
 .home .pocket .slips > :not(:nth-last-child(-n + 3)) { max-width: 13px; min-width: 0; }
 .home .pocket .slips > :not(:nth-last-child(-n + 3)) i { color: transparent; padding: 0; overflow: hidden; }
-.home .pocket .slips > :not(:nth-last-child(-n + 3)) svg { visibility: hidden; }
 .home .pocket .slips > * + * { margin-left: -2px; }
 .home .pocket .slips i { height: 62px; line-height: 22px; }
 .home .pocket .slips span { text-decoration: line-through; text-decoration-thickness: 1.6px; }
-.home .pocket .slips svg { display: block; width: 58px; height: 16.4px; margin: 0 auto; }
 .home .pocket .slips > :nth-child(odd) { transform: rotate(-3deg); }
 .home .pocket .slips > :nth-child(3n + 2) { transform: translateY(3px) rotate(2.5deg); }
 .home .pocket s:last-child i { animation: tuck 0.36s cubic-bezier(0.5, 0, 0.9, 0.6), squash 0.2s ease-out 0.36s; transform-origin: 50% 100%; }

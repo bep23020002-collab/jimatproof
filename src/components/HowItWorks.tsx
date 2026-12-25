@@ -60,7 +60,7 @@ export default function HowItWorks({ days, week, aiOn }: { days: number; week: {
         <h2>The game</h2>
         <div className="card">
           <p style={{ margin: 0 }}>
-            Its {game.threeDays.length} numbers are real: each compares 3 days of this air conditioner with the 3 days before, with no change on record. The clue on each slip is real too, but rough: how long the air conditioner ran, in fifths of the
+            Its {game.threeDays.length} numbers are real: each compares 3 days of this air conditioner with the 3 days before, with no change on record. The clue on each slip is real too, but rough: how the running time changed, in fifths of the
             longest 3 days. Where the clue says it ran less, the total always fell; where it says longer, the total always rose. The plug, its “saves 30%”, the customer, her room and the RM200 are made up. The hands are arranged, so you can learn this: the first cannot
             sell, every later one holds a sale. She buys at {BUYS}% less or more, always. The stamp is the answer JimatProof&apos;s own rules give for 3 days against 3 days: too early to tell.
           </p>
