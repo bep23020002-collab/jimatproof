@@ -57,21 +57,18 @@ export default function AiSteps({ r }: { r: TryResult }) {
   );
 }
 
-/** One recorded run shown before the visitor has typed anything. */
-export function OneRun({ r }: { r: TryResult }) {
+/** One recorded run, step by step. */
+export function RunCard({ r }: { r: TryResult }) {
   const at = new Date(r.at).toLocaleString("en-GB", { timeZone: "Asia/Kuching", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   return (
-    <section className="block" id="run">
-      <h2>What the AI does, and what code does: one real run</h2>
-      <div className="card">
-        <p style={{ margin: 0 }}>
-          <b>“{r.question}”</b>
-        </p>
-        <p className="muted" style={{ margin: "2px 0 0" }}>
-          Recorded on {at}, Google Gemini ({r.model}). I made up the claim; the readings and the AI&apos;s words are real.
-        </p>
-        <AiSteps r={r} />
-      </div>
-    </section>
+    <div className="card">
+      <p style={{ margin: 0 }}>
+        <b>“{r.question}”</b>
+      </p>
+      <p className="muted" style={{ margin: "2px 0 0" }}>
+        Recorded on {at}, Google Gemini ({r.model}). I made up the claim; the readings and the AI&apos;s words are real.
+      </p>
+      <AiSteps r={r} />
+    </div>
   );
 }

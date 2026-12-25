@@ -12,7 +12,6 @@ import { type EarlierSummary, onAllDays } from "@/lib/sample";
 import { STEADY_SPREAD_PCT, powerBand } from "@/lib/mvUses";
 import type { WeatherData } from "@/lib/weather";
 import type { SwitchReport } from "@/lib/switchback";
-import type { TryResult } from "@/lib/agent/tryAgent";
 import AskAI from "./AskAI";
 import SwitchCard from "./SwitchCard";
 import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
@@ -20,7 +19,7 @@ import { DayChart, DayStrip, STRIP_TICKS } from "./charts";
 const rm = (v: number) => `RM${v.toFixed(2)}`;
 const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted", too_early: "muted" };
 
-export default function TryIt({ sampleDays, earlier, switchTest, landlordRm, aiOn, run }: { sampleDays: string[]; earlier: EarlierSummary | null; switchTest: SwitchReport | null; landlordRm: [number, number] | null; aiOn: boolean; run: TryResult | null }) {
+export default function TryIt({ sampleDays, earlier, switchTest, landlordRm, aiOn }: { sampleDays: string[]; earlier: EarlierSummary | null; switchTest: SwitchReport | null; landlordRm: [number, number] | null; aiOn: boolean }) {
   const [readings, setReadings] = useState<Reading[] | null>(null);
   /** The published sample house: precomputed, use times rounded to the hour (no raw readings). */
   const [pre, setPre] = useState<{ analysis: Analysis; strips: DaySeries[] } | null>(null);
@@ -170,55 +169,54 @@ export default function TryIt({ sampleDays, earlier, switchTest, landlordRm, aiO
   return (
     <>
       <header className="top">
-        <div className="wrap">
-          <div className="brand">
+        <div className="wrap simple">
+          <Link className="brand" href="/">
             <b>JimatProof</b>
-            <span>check something you were told</span>
-          </div>
-          <Link className="badge" href="/">
-            ← Real saving, or luck?
           </Link>
         </div>
       </header>
-      <main className="wrap">
-        <div className="hero">
-          <h1>What did someone tell you about an appliance?</h1>
-          <p>
-            {isSample || !a
-              ? "Type it below. It is checked on real readings from one sample: the shared living-room air conditioner of a student house in Sibu, Malaysia. The answer is about that machine, not about your home."
-              : "Type it below. It is checked on the readings you loaded."}
-          </p>
-        </div>
-        {a ? <AskAI key={source} input={a} sample={isSample} aiOn={aiOn} run={isSample ? run : null} first={isSample ? askFirst : null} /> : <p className="muted">{error ? "" : "Loading the sample house…"}</p>}
+      <main className="wrap simple">
+        <h1>What were you told?</h1>
+        <p className="lead">
+          {isSample || !a
+            ? "Checked on one sample air conditioner, not yours."
+            : isPublic
+              ? "Checked on an office air conditioner in Bangkok, from public data."
+              : "Checked on the file you loaded."}
+        </p>
+        {isPublic && band && band.spreadPct >= STEADY_SPREAD_PCT && <p className="limit">Its power is not steady, so a change on it always gets “Not proven”.</p>}
+        {a ? <AskAI key={source} input={a} sample={isSample} aiOn={aiOn} first={isSample ? askFirst : null} /> : <p className="muted">{error ? "" : "Loading…"}</p>}
+        {error && <p className="err">{error}</p>}
 
-        <section className="block">
-          <h2>Use other readings</h2>
+        <details className="fold big">
+          <summary>Use your own meter</summary>
           <div className="card">
             <div className="btns" style={{ marginTop: 0 }}>
-              <button className="btn" disabled={busy} onClick={loadSample}>
-                {busy ? "Loading…" : "The sample house"}
-              </button>
+              <label className="btn primary">
+                My meter file (CSV)
+                <input type="file" accept=".csv,text/csv" hidden onChange={(e) => e.target.files?.[0] && loadFile(e.target.files[0])} />
+              </label>
               <button className="btn" disabled={busy} onClick={() => loadPublic(true)}>
                 An office air conditioner in Bangkok
               </button>
               <button className="btn" disabled={busy} onClick={() => loadPublic(false)}>
                 One it refuses to judge
               </button>
-              <label className="btn">
-                My own meter file (CSV)
-                <input type="file" accept=".csv,text/csv" hidden onChange={(e) => e.target.files?.[0] && loadFile(e.target.files[0])} />
-              </label>
+              <button className="btn" disabled={busy} onClick={loadSample}>
+                {busy ? "Loading…" : "Back to the sample"}
+              </button>
             </div>
-            {source && <p className="muted" style={{ marginBottom: 0 }}>Now using: {source}</p>}
-            {error && <p className="err">{error}</p>}
+            {source && <p className="muted">Now using: {source}</p>}
             <p className="muted" style={{ marginBottom: 0 }}>
               <b>A file from your own smart plug or meter</b> needs a time column and a power column in watts. It stays in your browser; only if you ask a question is a short summary sent, never the readings.
               <br />
               <b>No meter at home?</b> Then nobody can say what your gadget saves, and that includes the seller. Ask for power readings from the same appliance: a week before and a week after.
             </p>
           </div>
-        </section>
+        </details>
 
+        <details className="fold big">
+          <summary>More about this appliance</summary>
         {a && (
           <>
             <div className="summary">
@@ -414,10 +412,8 @@ Bill with it: ${rm(cost.billBefore.totalRm)}   Bill without it: ${rm(cost.billAf
             </section>}
           </>
         )}
+        </details>
       </main>
-      <footer>
-        <div className="wrap">JimatProof · the checks run in your browser · the AI reads, chooses and explains; code computes and decides</div>
-      </footer>
     </>
   );
 }

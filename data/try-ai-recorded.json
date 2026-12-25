@@ -1,5 +1,47 @@
 [
   {
+    "key": "bf00b9afdd5df8c02a6a1a54",
+    "question": "Nobody uses it after midnight",
+    "result": {
+      "source": "gemini",
+      "question": "Nobody uses it after midnight",
+      "answer": {
+        "appliance": "",
+        "claimTested": "Nobody uses it after midnight",
+        "basedOn": "check_time_share",
+        "explanation": "The meter shows that 21% of the electricity used by this appliance—about 0.74 kWh every day—is consumed between midnight and 6:00 AM. This confirms the appliance is active and drawing power during the hours when it was claimed to be off.",
+        "nextStep": "Since the appliance is running while everyone is asleep, check if it has a built-in timer or an 'Eco' mode that can be scheduled to turn it off or reduce its power during those early morning hours."
+      },
+      "verdict": "false",
+      "check": {
+        "id": "share-never-0-6",
+        "claim": "It never runs between 00:00 and 06:00.",
+        "verdict": "false",
+        "evidence": "In these 29 days of readings, 21% of its energy falls between 00:00 and 06:00: about 0.74 of its 3.57 kWh a day.",
+        "rule": "True if at most 2% of the energy falls in the window; false if more than 10%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+      },
+      "model": "gemini-3-flash-preview",
+      "trace": [
+        {
+          "name": "check_time_share",
+          "args": {
+            "fromHour": 0,
+            "toHour": 6,
+            "kind": "never"
+          },
+          "result": {
+            "id": "share-never-0-6",
+            "claim": "It never runs between 00:00 and 06:00.",
+            "verdict": "false",
+            "evidence": "In these 29 days of readings, 21% of its energy falls between 00:00 and 06:00: about 0.74 of its 3.57 kWh a day.",
+            "rule": "True if at most 2% of the energy falls in the window; false if more than 10%. Each hour is averaged over the days with readings for it (the same basis as the pace above); needs uses on at least 2 days and readings for every hour of the day."
+          }
+        }
+      ],
+      "at": "2026-12-25T07:02:21.272Z"
+    }
+  },
+  {
     "key": "0343be2d347cd3b657719b0e",
     "question": "The seller says the plug-in saver I fitted on 14 Dec cuts my electricity by 30%.",
     "result": {

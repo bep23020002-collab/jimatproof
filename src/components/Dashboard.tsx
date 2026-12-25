@@ -3,15 +3,14 @@
 import { useRouter } from "next/navigation";
 import { changeAbout } from "@/lib/claims";
 import type { TryResult } from "@/lib/agent/tryAgent";
-import { OneRun } from "./AiSteps";
+import { RunCard } from "./AiSteps";
 import { useMemo, useState } from "react";
 import type { ToolCallTrace } from "@/lib/agent/gemini";
 import type { StepResult } from "@/lib/agent/steps";
 import { WINDOWS, windowById } from "@/lib/days";
 import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import type { AppState } from "@/lib/state";
-import { EXAMPLES } from "./AskAI";
-import SpotTheSaving, { GuardCard, MethodBars } from "./SpotTheSaving";
+import { GuardCard, MethodBars } from "./SpotTheSaving";
 import { DayChart, DayStrip, type Phase, STRIP_TICKS, UseScatter } from "./charts";
 import type { EarlierSummary } from "@/lib/earlier";
 import type { Validation } from "@/lib/validate";
@@ -157,8 +156,8 @@ export default function Dashboard({ state, run }: { state: AppState; run: TryRes
             <span className="badge">
               {state.writable ? (state.gemini.configured ? "AI: Gemini (live)" : "AI offline: templates") : state.gemini.configured ? "AI: Gemini, live or recorded" : "AI: Gemini (recorded runs)"}
             </span>
-            <a className="badge" href="/try" style={{ textDecoration: "none" }}>
-              Check a claim →
+            <a className="badge" href="/" style={{ textDecoration: "none" }}>
+              ← Back to the game
             </a>
           </div>
         </div>
@@ -167,45 +166,27 @@ export default function Dashboard({ state, run }: { state: AppState; run: TryRes
       <main className="wrap">
         {state.earlier?.audit ? (
           <>
-            <div className="hero lead">
-              <h1>
-                “It used {state.earlier.rounds[0]?.plainPct}% less electricity.” <em>Real saving, or luck?</em>
-              </h1>
-              <p>
-People buy “power savers” because of numbers like this. But using less also cuts a bill, and proves nothing about the gadget. JimatProof, a student project, checks a power meter to tell the two
-                apart. {run ? <a href="#run">An AI picks the test, code does the numbers</a> : "An AI picks the test, code does the numbers"}, and when it is not sure, it says so.
-              </p>
+            <div className="hero">
+              <h1>Details and evidence</h1>
+              <p>Everything behind the front page: how the numbers were made, what went wrong on the way, and what it cannot do.</p>
             </div>
-            <SpotTheSaving rounds={state.earlier.rounds} audit={state.earlier.audit} totalDays={state.earlier.days.total} />
-            {run && <OneRun r={run} />}
-            <MethodBars audit={state.earlier.audit} everyTime={state.earlier.everyTime} pauses={state.earlier.pauses} totalDays={state.earlier.days.total} heldOut={state.heldOut} others={state.others} />
             <section className="block">
-              <h2>Now check a claim someone made to you</h2>
+              <h2>Why check?</h2>
               <div className="card">
-                <b>Type it in plain words, or tap an example.</b> It is checked on the sample house, one air conditioner in Sibu, Malaysia. Not on your home.
-                <form className="ask" action="/try" method="get">
-                  <textarea rows={2} name="claim" required maxLength={300} onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), e.currentTarget.form?.requestSubmit())} placeholder="I cleaned the filter on 10 Dec and now it uses 15% less power." aria-label="A claim about the sample air conditioner" />
-                  <button className="btn primary">Check it</button>
-                </form>
-                <p className="muted" style={{ margin: "0 0 8px" }}>
-                  {state.gemini.configured
-                    ? "An AI (Google Gemini) picks the test, and code runs it on the meter."
-                    : "The AI (Google Gemini) is switched off on this public copy: the examples show its recorded answers, and your own sentence is read by simple rules."}
-                </p>
-                <div className="claims-row">
-                  {EXAMPLES.map((q) => (
-                    <a key={q} href={`/try?claim=${encodeURIComponent(q)}`}>
-                      “{q}”
-                    </a>
-                  ))}
-                </div>
-                <p style={{ margin: "14px 0 0" }}>
-                  <b>Why check?</b> In 2025 the UK consumer group Which? tested eight plug-in “energy savers” and <a href="https://www.which.co.uk/policy-and-insight/article/illegal-and-potentially-dangerous-scam-eco-plugs-still-widely-available-to-buy-on-online-marketplaces-which-investigation-warns-a6edD7x0ZG5S">found no evidence that they worked</a>. Malaysia&apos;s Energy Commission has{" "}
+                <p style={{ margin: 0 }}>
+                  People buy “power savers” because a bill went down. But using less also cuts a bill, and proves nothing about the gadget. In 2025 the UK consumer group Which? tested eight plug-in “energy savers” and <a href="https://www.which.co.uk/policy-and-insight/article/illegal-and-potentially-dangerous-scam-eco-plugs-still-widely-available-to-buy-on-online-marketplaces-which-investigation-warns-a6edD7x0ZG5S">found no evidence that they worked</a>. Malaysia&apos;s Energy Commission has{" "}
                   <a href="https://www.st.gov.my/has-any-energy-saving-device-esd-been-approved-energy-commission">never approved one</a>. When UTeM researchers tested one that was advertised to save 15% to 40%, they <a href="https://ijeeas.utem.edu.my/ijeeas/article/view/6093">put the saving at about 3%</a>, or RM5.27 a month, for a device{" "}
                   <a href="https://www.thestar.com.my/news/true-or-not/2026/11/11/quickcheck-can-plug-in-energy-saving-devices-cut-your-electricity-bill">priced at RM200 to RM300</a>. If you buy one and then happen to use less, your bill says that it worked.
                 </p>
               </div>
             </section>
+            {run && (
+              <section className="block" id="run">
+                <h2>What the AI does, and what code does: one real run</h2>
+                <RunCard r={run} />
+              </section>
+            )}
+            <MethodBars audit={state.earlier.audit} everyTime={state.earlier.everyTime} pauses={state.earlier.pauses} totalDays={state.earlier.days.total} heldOut={state.heldOut} others={state.others} />
             <GuardCard log={exp.guardLog ?? []} />
             <section className="block" style={{ marginBottom: 0 }}>
               <h2>The real house behind it</h2>

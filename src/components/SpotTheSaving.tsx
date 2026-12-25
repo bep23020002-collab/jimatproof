@@ -19,35 +19,40 @@ const provedIt = (r: Round) => r.verdict === "verified";
 const chance = (p: number | null) => (p === null ? "" : p < 0.01 ? "almost never" : `about 1 time in ${Math.round(1 / p)}`);
 const drop = (r: Round) => Math.abs(Math.round(r.usePct ?? 0));
 
-function why(r: Round, a: Vote): { title: string; text: string; checker: string } {
+/** One line after the vote; the reasons are under "Why?". */
+function result(r: Round, a: Vote): string {
+  if (r.truth === "cut") return `The machine got better: a ${r.cutPct}% cut, simulated on real readings.`;
+  const n = r.days === 1 ? "One day is" : `${r.days} days are`;
+  if (r.days < 7) return a === "early" ? `${n} too few to tell.` : a === "luck" ? `It is true, but ${r.days === 1 ? "one day" : `${r.days} days`} cannot show it.` : `Nobody changed anything. And ${n.toLowerCase()} too few to tell.`;
+  return "Nobody changed anything. People just used it less.";
+}
+
+function why(r: Round): { text: string; checker: string } {
   if (r.truth === "cut")
     return {
-      title: `${a === "early" ? "A week on each side is enough here. " : ""}It changed: its power was cut by ${r.cutPct}%.`,
-      text: r.plainPct < 10 ? "People also ran it for longer, so the total hid the change." : `People also ran it for less time, so the total made a ${r.cutPct}% cut look like ${r.plainPct}%.`,
+      text: `A computer cut the power in the real readings by ${r.cutPct}%, to copy a better machine. ${r.plainPct < 10 ? "People also ran it for longer, so the total hid the change." : `People also ran it for less time, so the total made it look like ${r.plainPct}%.`}`,
       checker: `While running it drew ${drop(r)}% less power. That ${chance(r.p)} happens by itself.`,
     };
   if (r.days < 7)
     return {
-      title: a === "early" ? "That is the best answer." : a === "luck" ? "It happens to be true, but nobody could know it yet." : "It was just used less.",
-      text: `Nothing was changed: ${r.days === 1 ? "it was one quiet day after a busy one" : "people ran it for less time"}. But ${r.days === 1 ? "one day" : `${r.days} days`} cannot show that, so “too early to tell” is the best answer.`,
+      text: `${r.days === 1 ? "It was one quiet day after a busy one." : "People ran it for less time."} A few days cannot tell that from a better machine, so “too early to tell” is the best answer.`,
       checker: "Too early to tell. It needs 7 days before and 7 days after.",
     };
   return {
-    title: `${a === "early" ? "A week on each side is enough here. " : ""}It was just used less. Nothing was changed.`,
-    text: "People ran it for less time. The air conditioner itself was no better, and next time they may run it more.",
+    text: "The air conditioner itself was no better, and next time people may run it more.",
     checker: `No saving found. While running it drew only ${drop(r)}% less power, and that happens by itself ${chance(r.p)}.`,
   };
 }
 
 /** The second clue: what the machine drew while it was running, which is what JimatProof looks at. */
 const clueFor = (r: Round) =>
-  r.usePct === null ? "Clue: there is only one day of data. That is too little to say anything about the machine." : `Clue: while it was running, it drew ${drop(r)}% less power than before. (Under 10% up or down is normal.)`;
+  r.usePct === null ? "There is only one day of data." : `While running, it drew ${drop(r)}% less power. Under 10% is normal.`;
 
-export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Round[]; audit: Audit; totalDays: number }) {
+export default function SpotTheSaving({ rounds }: { rounds: Round[] }) {
   const [i, setI] = useState(0);
-  const [answers, setAnswers] = useState<(Vote)[]>([]);
+  const [answers, setAnswers] = useState<Vote[]>([]);
   const next = useRef<HTMLButtonElement>(null);
-  /** The "next" button appears where the answer button was, so a double click would skip the answer. */
+  /** The "next" button appears where the answer buttons were, so a double click would skip the answer. */
   const shownAt = useRef(0);
   const [clue, setClue] = useState(false);
   const vote = (a: Vote) => {
@@ -57,121 +62,107 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
   const done = i >= rounds.length;
   const r = rounds[Math.min(i, rounds.length - 1)];
   const answered = answers.length > i;
-  const right = isRight;
-  const score = answers.filter((a, k) => right(a, rounds[k])).length;
+  const ok = answered && isRight(answers[i], r);
+  const score = answers.filter((a, k) => isRight(a, rounds[k])).length;
+  const simulated = rounds.filter((x) => x.truth === "cut").length;
   useEffect(() => {
     if (answered) next.current?.focus({ preventScroll: true });
   }, [answered]);
 
-  const plainScore = rounds.filter((x) => plainSays(x) === (x.truth === "cut")).length;
-  const tooEarly = rounds.filter((x) => x.days < 7).length;
-  const checkerScore = rounds.filter((x) => x.days < 7 || provedIt(x) === (x.truth === "cut")).length;
+  if (done)
+    return (
+      <section className="game card" aria-live="polite">
+        <p className="score">
+          You got <b>{score} of {rounds.length}</b>.
+        </p>
+        <p>
+          Picked to be tricky. In {simulated === 2 ? "two" : simulated} rounds, the cut was simulated.
+        </p>
+        <div className="btns">
+          <a className="btn primary big" href="#claim">
+            Check what you were told
+          </a>
+          <button
+            className="btn big"
+            onClick={() => {
+              setAnswers([]);
+              setClue(false);
+              setI(0);
+            }}
+          >
+            Play again
+          </button>
+        </div>
+      </section>
+    );
 
   return (
     <section className="game card" aria-label="Real saving or luck? A five-round game with real meter readings">
       <div className="game-top">
-        <b>{done ? "Your score" : `Round ${i + 1} of ${rounds.length}`}</b>
-        <span className="dots" aria-label={`Round ${Math.min(i + 1, rounds.length)} of ${rounds.length}`}>
+        <span className="dots" aria-label={`Round ${i + 1} of ${rounds.length}`}>
           {rounds.map((x, k) => (
-            <i key={k} className={answers[k] ? (right(answers[k], x) ? "ok" : "no") : k === i ? "now" : ""} />
+            <i key={k} className={answers[k] ? (isRight(answers[k], x) ? "ok" : "no") : k === i ? "now" : ""} />
           ))}
         </span>
       </div>
-
-      {!done ? (
-        <div className="round">
-          <div className="bars" role="img" aria-label={`Electricity used: ${r.plainPct}% less in the ${span(r.days)} after than in the ${span(r.days)} before`}>
-            <div>
-              <span className="bar before" style={{ height: "100%" }} />
-              <small>{r.days === 1 ? "day" : span(r.days)} before</small>
-            </div>
-            <div>
-              <span className={`bar after ${answered ? (r.truth === "cut" ? "real" : "fake") : ""}`} style={{ height: `${Math.max(4, 100 - r.plainPct)}%` }} />
-              <small>{r.days === 1 ? "day" : span(r.days)} after</small>
-            </div>
+      <div className="round" key={i}>
+        <div className="bars" role="img" aria-label={`Electricity used: ${r.plainPct}% less in the ${span(r.days)} after than in the ${span(r.days)} before`}>
+          <div>
+            <span className="bar before" style={{ height: "100%" }} />
+            <small>{r.days === 1 ? "day" : span(r.days)} before</small>
           </div>
-          <div className="ask-side" aria-live="polite">
-            <p className="claim">
-              “It used <b>{r.plainPct}% less</b> electricity than the {span(r.days)} before.”
-            </p>
-            {!answered ? (
-              <>
-                <p className="muted">
-                  {i === 0 ? "Five tricky ones, picked because the total is misleading. In some, a computer then cut the power by 20%, to copy a better machine. " : ""}What happened to the air conditioner?
-                </p>
-                {clue && <p className="clue">{clueFor(r)}</p>}
-                <div className="btns">
-                  <button className="btn big" onClick={() => vote("real")}>
-                    It changed
-                  </button>
-                  <button className="btn big" onClick={() => vote("luck")}>
-                    Just used less
-                  </button>
-                  <button className="btn big" onClick={() => vote("early")}>
-                    Too early to tell
-                  </button>
-                  {!clue && (
-                    <button className="btn link" onClick={() => setClue(true)}>
-                      Give me a clue
-                    </button>
-                  )}
-                </div>
-              </>
-            ) : (
-              <>
-                <p className={`reveal ${right(answers[i], r) ? "ok-t" : "bad-t"}`}>
-                  {!right(answers[i], r) ? "✗ Wrong. " : r.days < 7 && answers[i] === "luck" ? "✓ A lucky guess. " : "✓ Right. "}
-                  <span>{why(r, answers[i]).title}</span>
-                </p>
-                <p>{why(r, answers[i]).text}</p>
+          <div>
+            <span className={`bar after ${answered ? (r.truth === "cut" ? "real" : "fake") : ""}`} style={{ height: `${Math.max(4, 100 - r.plainPct)}%` }} />
+            <small>{r.days === 1 ? "day" : span(r.days)} after</small>
+          </div>
+        </div>
+        <div className="ask-side" aria-live="polite">
+          <p className="claim">
+            <b>{r.plainPct}% less</b> electricity. What happened?
+          </p>
+          {!answered ? (
+            <>
+              <div className="votes">
+                <button className="btn big" onClick={() => vote("real")}>
+                  Better machine
+                </button>
+                <button className="btn big" onClick={() => vote("luck")}>
+                  Just used less
+                </button>
+                <button className="btn big" onClick={() => vote("early")}>
+                  Too early to tell
+                </button>
+              </div>
+              {clue ? (
+                <p className="clue">{clueFor(r)}</p>
+              ) : (
+                <button className="btn link" onClick={() => setClue(true)}>
+                  Give me a clue
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <p className={`reveal ${ok ? "ok-t" : "bad-t"}`}>
+                {!ok ? "✗ Wrong. " : r.days < 7 && answers[i] === "luck" ? "✓ Lucky guess. " : "✓ Right. "}
+                <span>{result(r, answers[i])}</span>
+              </p>
+              <details className="fold">
+                <summary>Why?</summary>
+                <p>{why(r).text}</p>
                 <p className="says">
                   <b>The total says:</b> {plainSays(r) ? `“You saved ${r.plainPct}%!”` : "“Hardly any saving.”"} {plainSays(r) !== (r.truth === "cut") ? "✗" : r.plainPct > 1.5 * (r.cutPct ?? 100) ? "✓ a change, but half that size" : "✓"}
                   <br />
-                  <b>JimatProof:</b> {why(r, answers[i]).checker} {r.days < 7 || provedIt(r) === (r.truth === "cut") ? "✓" : "✗"}
+                  <b>JimatProof:</b> {why(r).checker} {r.days < 7 || provedIt(r) === (r.truth === "cut") ? "✓" : "✗"}
                 </p>
-                <button ref={next} className="btn primary big" onClick={() => Date.now() - shownAt.current > 450 && (setClue(false), setI(i + 1))}>
-                  {i + 1 < rounds.length ? "Next one →" : "See the score →"}
-                </button>
-              </>
-            )}
-          </div>
+              </details>
+              <button ref={next} className="btn primary big" onClick={() => Date.now() - shownAt.current > 450 && (setClue(false), setI(i + 1))}>
+                {i + 1 < rounds.length ? "Next" : "See my score"}
+              </button>
+            </>
+          )}
         </div>
-      ) : (
-        <div className="final" aria-live="polite">
-          <div className="scores">
-            <div>
-              <b>{score}/{rounds.length}</b>
-              <span>You</span>
-            </div>
-            <div>
-              <b>{plainScore}/{rounds.length}</b>
-              <span>The total</span>
-            </div>
-            <div className="best">
-              <b>{checkerScore}/{rounds.length}</b>
-              <span>JimatProof{tooEarly ? ` (${tooEarly} of them “too early”)` : ""}</span>
-            </div>
-          </div>
-          <p>
-            These five are hard on purpose. But over {totalDays} days in which I changed nothing, week against week, the total still showed a saving that was not there in {weekOf(audit).plainFalse} of {weekOf(audit).comparisons} comparisons.
-          </p>
-          <div className="btns">
-            <a className="btn primary big" href="/try">
-              Check something you were told →
-            </a>
-            <button
-              className="btn big"
-              onClick={() => {
-                setAnswers([]);
-                setClue(false);
-                setI(0);
-              }}
-            >
-              Play again
-            </button>
-          </div>
-        </div>
-      )}
+      </div>
     </section>
   );
 }

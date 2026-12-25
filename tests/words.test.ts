@@ -1,0 +1,79 @@
+import fs from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import AskAI, { EXAMPLES } from "@/components/AskAI";
+import Home from "@/components/Home";
+import TryIt from "@/components/TryIt";
+import { withoutGemini } from "@/lib/agent/tryAgent";
+import { loadEarlier } from "@/lib/earlier";
+import { oneLine } from "@/lib/short";
+import { exampleRun, loadRecorded } from "@/lib/tryStore";
+import everyday from "./fixtures/everyday-claims.json";
+
+// The user's rule for the two public pages: little to read. What is inside a closed "Details" does not count.
+/** The words a visitor sees before opening anything. */
+function seen(html: string): string[] {
+  let h = html;
+  for (let last = ""; last !== h; ) {
+    last = h;
+    h = h.replace(/<details(?![^>]*\sopen)[^>]*>((?:(?!<details)[\s\S])*?)<\/details>/g, (_, body: string) => body.match(/<summary[^>]*>[\s\S]*?<\/summary>/)?.[0] ?? " ");
+  }
+  return h.replace(/<[^>]+>/g, " ").split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
+}
+
+const e = loadEarlier()!;
+const week = e.audit.totals.rows.find((r) => r.days === 7)!;
+const home = (aiOn: boolean) => renderToStaticMarkup(createElement(Home, { rounds: e.rounds, days: e.days.total, week: { comparisons: week.comparisons, total: week.plainFalse, jimatproof: week.checkerFalse }, run: exampleRun(), aiOn }));
+
+describe("few words on screen", () => {
+  it.each([true, false])("the front page stays under 250 words (AI on: %s)", (aiOn) => {
+    expect(seen(home(aiOn)).length).toBeLessThanOrEqual(250);
+  });
+  it.each([true, false])("/try stays under 100 words before the first question (AI on: %s)", (aiOn) => {
+    const page = renderToStaticMarkup(createElement(TryIt, { aiOn } as never));
+    const box = renderToStaticMarkup(createElement(AskAI, { input: {} as never, sample: true, aiOn }));
+    expect(seen(page).length + seen(box).length).toBeLessThanOrEqual(100);
+  });
+  it("the limit, the switched-off AI and whose machine it is stay visible", () => {
+    const text = seen(home(false)).join(" ");
+    expect(text).toContain("it has not judged a real saving yet");
+    expect(text).toContain("Live AI is off here");
+    expect(text).toContain("real meter readings from one air conditioner");
+    expect(seen(renderToStaticMarkup(createElement(TryIt, { aiOn: false } as never))).join(" ")).toContain("one sample air conditioner, not yours");
+  });
+  it("each step of who does what is 12 words or fewer", () => {
+    const steps = home(true).match(/<ol class="flow">[\s\S]*?<\/ol>/)![0].match(/<li>[\s\S]*?<\/li>/g)!;
+    expect(steps).toHaveLength(3);
+    for (const s of steps) expect(seen(s).length).toBeLessThanOrEqual(12);
+  });
+});
+
+describe("the one sentence under a verdict", () => {
+  const f = JSON.parse(fs.readFileSync("data/earlier-readings-summary.json", "utf8"));
+  const long = { changes: f.changes, provable: f.provable, record: f.record, days: f.days, timeSeen: f.audit.seenByMetric.minutes };
+  const day = Date.parse("2026-12-20T10:00:00+08:00");
+  const input = { ...f.record, uses: [{ start: day, end: day + 3_600_000, day: "2026-12-20", minutes: 60, onMinutes: 60, runs: 1, kwh: 0.88, avgW: 880, stepW: 879 }] };
+  const say = (q: string) => oneLine(withoutGemini(input as never, q, "x", long as never));
+  it("every example on the page has a recorded answer, with one short sentence", () => {
+    const rec = loadRecorded();
+    for (const x of EXAMPLES) {
+      const r = rec.find((k) => k.question === x.q)!.result;
+      expect(r.verdict).toBeTruthy();
+      expect(oneLine(r).split(" ").length).toBeLessThanOrEqual(20);
+    }
+  });
+  it("stays short for everyday sentences", () => {
+    for (const [q] of everyday.claims as [string, string][]) expect(say(q).split(" ").length).toBeLessThanOrEqual(20);
+  });
+  it("False is about the power it draws, never about the bill", () => {
+    expect(say("The seller says this plug I fitted on 14 Dec saves 30% electricity.")).toBe("While it runs, its power did not drop by 30%.");
+    expect(say("My landlord says a timer I set on 5 Dec cut the bill by 40%.")).toMatch(/cannot say/);
+    expect(say("The bill fell 20% since 5 Dec.")).toMatch(/cannot say/);
+    expect(say("I set 25 degrees on 5 Dec and saved 20%")).toBe("This test cannot judge a temperature setting.");
+    expect(say("since 20 Dec this plug cuts power 30%")).toMatch(/needs a week/);
+  });
+  it("a device nobody measured gets no verdict word", () => {
+    expect(say("This plug saves 30%")).toMatch(/^No meter has tested yours/);
+  });
+});

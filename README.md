@@ -1,6 +1,6 @@
 # JimatProof: real saving, or luck?
 
-**Play it: https://jimatproof.vercel.app** (no login, works on a phone) · [Check a claim](https://jimatproof.vercel.app/try) · [10-minute class sheet](https://jimatproof.vercel.app/teach)
+**Play it: https://jimatproof.vercel.app** (no login, works on a phone) · [Check a claim](https://jimatproof.vercel.app/try) · [Details and evidence](https://jimatproof.vercel.app/details) · [10-minute class sheet](https://jimatproof.vercel.app/teach)
 
 **"It used 46% less electricity." The owner had changed nothing.** That is three real days of one air conditioner against the three days before.
 

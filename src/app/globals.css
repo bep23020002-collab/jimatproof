@@ -316,3 +316,51 @@ details.audit > summary small { display: block; font-weight: 400; color: var(--i
 }
 /* On a phone the class votes by raising hands, so the empty boxes only squeeze the questions. They are there in print. */
 @media screen and (max-width: 760px) { .teach .box { display: none; } }
+
+/* ---------- the two short pages ( / and /try ) ---------- */
+.simple { max-width: 720px; }
+header.top .simple.wrap, header.top .simple { padding-top: 10px; padding-bottom: 10px; }
+header.top a.brand { text-decoration: none; color: var(--ink); }
+main.simple { font-size: 17px; padding-top: 18px; padding-bottom: 28px; }
+main.simple h1 { font-size: clamp(27px, 6.4vw, 46px); line-height: 1.08; letter-spacing: -0.03em; margin: 0 0 8px; }
+main.simple h1 em { font-style: normal; color: var(--bad); }
+main.simple .lead { font-size: 17px; color: var(--ink-2); margin: 0 0 14px; }
+main.simple section { margin: 0 0 30px; }
+main.simple h2 { font-size: 21px; line-height: 1.25; letter-spacing: -0.01em; text-transform: none; color: var(--ink); margin: 0 0 12px; }
+main.simple .muted { font-size: 15px; margin: 8px 0; }
+main.simple .game { padding: 16px 18px 18px; }
+main.simple .game .round { grid-template-columns: 200px 1fr; min-height: 210px; margin-top: 8px; gap: 26px; }
+main.simple .game .bars { height: 170px; }
+main.simple .ask-side .claim { font-size: 22px; margin-bottom: 12px; }
+main.simple .ask-side .reveal { font-size: 19px; line-height: 1.35; margin-bottom: 8px; }
+.votes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; }
+.votes .btn.big { padding: 10px 4px; font-size: 16px; min-height: 52px; }
+.votes + .btn.link { min-height: 40px; font-size: 15px; }
+.clue { margin: 10px 0 0; color: var(--ink-2); font-size: 16px; }
+.score { font-size: 26px; margin: 4px 0 6px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.two > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 12px; text-align: center; color: var(--ink-2); }
+.two b { display: block; font-size: 38px; letter-spacing: -0.03em; line-height: 1.15; }
+main.simple .ask { margin: 0 0 10px; }
+main.simple .ask textarea { flex: 1 1 100%; font-size: 17px; padding: 12px 14px; }
+main.simple .ask .btn { flex: 1 1 100%; }
+main.simple .chips { gap: 8px; margin: 0; }
+main.simple .chip { font-size: 15px; padding: 10px 14px; min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; background: var(--surface); }
+.flow { list-style: none; margin: 0; padding: 0; }
+.flow li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.flow li + li { margin-top: 22px; position: relative; }
+.flow li + li::before { content: "↓"; position: absolute; top: -24px; left: 50%; color: var(--ink-3); }
+.fold { margin-top: 10px; }
+.fold > summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 8px 0; min-height: 40px; }
+.fold.big { border-top: 1px solid var(--line); margin-top: 14px; }
+.fold.big > summary { font-size: 17px; padding: 12px 0; }
+.limit { border-left: 4px solid var(--warn); background: var(--surface); padding: 12px 14px; border-radius: 0 var(--radius) var(--radius) 0; margin: 0 0 20px; }
+.links { display: flex; gap: 20px; flex-wrap: wrap; font-weight: 600; margin: 0; }
+main.simple .explain { font-size: 19px; margin: 6px 0; }
+main.simple .ai-answer { margin-top: 14px; }
+main.simple .bigverdict { font-size: 40px; line-height: 1.1; margin: 4px 0; }
+@media (max-width: 760px) {
+  main.simple .game .round { grid-template-columns: 1fr; gap: 12px; }
+  main.simple .game .bars { height: 104px; }
+  footer { padding: 18px 0 28px; margin-top: 0; }
+}
