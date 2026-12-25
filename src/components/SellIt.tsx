@@ -1,26 +1,26 @@
 "use client";
 
-// The front page game: be the seller of a plug that does nothing. Every number is a real comparison of 3 days with the
-// 3 days before, with no change on record (data/seller-game.json, scripts/seller-game.ts); only the plug, the customer,
-// her room and the price are made up. The stamp is what JimatProof's own rules answer on 6 days: too early to tell.
+// The front page game, with one action: you hold a plug that does nothing, and you try other days until the number sells it.
+// Every number is a real comparison of 3 days with the 3 days before, with no change on record (data/seller-game.json,
+// scripts/seller-game.ts), drawn in random order without repeats; only the plug, the customer, her room and the price are
+// made up. She buys from a fixed limit on (BUYS). The stamp is what JimatProof's own rules answer on 6 days: too early to tell.
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { VERDICT_LABEL } from "@/lib/claims";
-import Room, { pose } from "./Room";
+import Room, { BUYS, pose, take } from "./Room";
 
 export interface SellerGame {
   /** How much less the total was, in whole percent; minus means more. Sorted by size, no dates. */
   threeDays: number[];
 }
 
-/** What the customer pays for: the same 10% that counts as a saving everywhere else on this site. */
-const BUYS = 10;
 const PRICE = 200;
-const LESSON = "3 days prove nothing. Your number was real, and a seller can do this to you.";
-/** Milliseconds: the number rolls, the sale is held, the stamp plays. */
-const ROLL = 800;
-const HOLD = 1100;
-const STAMP = 1700;
+const LESSON = "Real number. 3 days prove nothing.";
+/** Milliseconds: the number rolls, she takes the plug, the sale is held, the stamp plays. */
+const ROLL = 560;
+const TAKE = 420;
+const HOLD = 1350;
+const STAMP = 1500;
 
 const say = (p: number) => `${Math.abs(p)}% ${p < 0 ? "more" : "less"}`;
 const shuffle = <T,>(xs: T[]): T[] => {
@@ -33,43 +33,61 @@ const shuffle = <T,>(xs: T[]): T[] => {
 };
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** What she does about a number: her face and her words. */
+const REACTIONS: { from: number; mood: string; says: (p: number) => string }[] = [
+  { from: BUYS, mood: "joy", says: () => "I’ll take it!" },
+  { from: 10, mood: "hope", says: (p) => `${p}%? Almost…` },
+  { from: 0, mood: "flat", says: (p) => `Only ${p}%?` },
+  { from: -29, mood: "no", says: () => "That’s more. No!" },
+  { from: -Infinity, mood: "glare", says: () => "WAY more?!" },
+];
+export const reactionTo = (p: number) => REACTIONS.find((r) => p >= r.from)!;
+
 /** Moves the number and everything in the room that follows it from the old value to the new one, and never past it. */
-function useRoll(root: React.RefObject<HTMLElement | null>, opening: number, onLand: () => void) {
+function useRoll(root: React.RefObject<HTMLElement | null>, opening: number) {
   const at = useRef(opening);
   const frame = useRef(0);
-  const land = useRef(onLand);
-  land.current = onLand;
-  const show = (v: number) => {
-    at.current = v;
-    for (const [name, css] of Object.entries(pose(v)))
+  const put = (parts: Record<string, React.CSSProperties>) => {
+    for (const [name, css] of Object.entries(parts))
       root.current?.querySelectorAll<SVGElement | HTMLElement>(`[data-p="${name}"]`).forEach((el) => {
         for (const [k, x] of Object.entries(css)) el.style.setProperty(k, String(x));
       });
+  };
+  const show = (v: number) => {
+    at.current = v;
+    put(pose(v));
     // The meter turns as fast as the electricity used.
     root.current?.querySelector(".spin")?.getAnimations?.().forEach((a) => (a.playbackRate = (100 - v) / 100));
   };
   const stop = () => cancelAnimationFrame(frame.current);
   useEffect(() => stop, []);
-  return {
-    jump(to: number) {
-      stop();
-      show(to);
-      land.current();
-    },
-    roll(to: number) {
-      stop();
-      const from = at.current;
-      const t0 = performance.now();
-      const step = (now: number) => {
-        const t = Math.min(1, Math.max(0, (now - t0) / ROLL));
-        if (t === 1) {
-          show(to);
-          return land.current();
-        }
-        show(from + (to - from) * (1 - (1 - t) ** 3.4));
-        frame.current = requestAnimationFrame(step);
-      };
+  /** Runs draw(0..1) for so many milliseconds, then end(). With less motion it is at the end at once. */
+  const run = (ms: number, draw: (t: number) => void, end?: () => void) => {
+    stop();
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = still() ? 1 : Math.min(1, Math.max(0, (now - t0) / ms));
+      draw(t);
+      if (t === 1) return end?.();
       frame.current = requestAnimationFrame(step);
+    };
+    step(t0);
+  };
+  return {
+    roll(to: number, end: () => void) {
+      const from = at.current;
+      run(ROLL, (t) => show(t === 1 ? to : from + (to - from) * (1 - (1 - t) ** 3.4)), end);
+    },
+    /** Her hand is on the plug: she waits a moment, then takes it to her side. */
+    take() {
+      run(TAKE + 180, (t) => {
+        const k = Math.max(0, (t * (TAKE + 180) - 180) / TAKE);
+        put(take(k * k * (3 - 2 * k)));
+      });
+    },
+    taken() {
+      stop();
+      put(take(1));
     },
   };
 }
@@ -80,26 +98,25 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
   const [now, setNow] = useState(opening);
   const [hidden, setHidden] = useState<number[]>([]);
   const [rolling, setRolling] = useState(false);
-  const [stage, setStage] = useState<"pick" | "no" | "sold" | "stamped">("pick");
-  const [refused, setRefused] = useState(0);
+  const [stage, setStage] = useState<"pick" | "sold" | "stamped">("pick");
   // The stamp has landed and the way on is open. A tap or a key during the sale jumps there.
   const [done, setDone] = useState<false | "played" | "skipped">(false);
   const [away, setAway] = useState(false);
   const root = useRef<HTMLElement>(null);
   const deck = useRef<number[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const next = useRef<HTMLAnchorElement>(null);
+  const next = useRef<HTMLButtonElement>(null);
   const restart = useRef(false);
   const soldAt = useRef(0);
-  const reel = useRoll(root, opening, () => setRolling(false));
+  const reel = useRoll(root, opening);
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (done) {
       next.current?.focus({ preventScroll: true });
-      // On a short screen, or after many picks, the way on is just below the edge. Nothing moves when it already shows.
+      // On a short screen, or after many tries, the way on is just below the edge. Nothing moves when it already shows.
       next.current?.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
-    } else if (restart.current) root.current?.querySelector<HTMLButtonElement>(".two-btns button")?.focus({ preventScroll: true });
+    } else if (restart.current) root.current?.querySelector<HTMLButtonElement>(".go")?.focus({ preventScroll: true });
     restart.current = false;
   }, [done]);
   // Nothing keeps moving in a room nobody is looking at.
@@ -109,9 +126,11 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
     return () => eye.disconnect();
   }, []);
 
-  const sold = stage === "sold" || stage === "stamped";
-  function pick() {
-    if (sold) return;
+  const sold = stage !== "pick";
+  function pick(e?: React.MouseEvent) {
+    // A tap too many never throws away a number she is about to buy, and never skips the stamp.
+    e?.stopPropagation();
+    if (sold || now >= BUYS) return;
     if (!deck.current.length) {
       const rest = [...game.threeDays];
       rest.splice(rest.indexOf(now), 1);
@@ -120,30 +139,25 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
     const got = deck.current.pop()!;
     setHidden((h) => [...h, now]);
     setNow(got);
-    setStage("pick");
-    if (still()) return reel.jump(got);
     setRolling(true);
-    reel.roll(got);
-  }
-  function stamp() {
-    setStage("stamped");
-    timer.current = setTimeout(() => setDone("played"), still() ? 0 : STAMP);
+    reel.roll(got, () => {
+      setRolling(false);
+      if (got >= BUYS) sell();
+    });
   }
   function sell() {
-    if (sold) return;
-    if (rolling) reel.jump(now);
-    if (now < BUYS) {
-      setRefused((k) => k + 1);
-      return setStage("no");
-    }
     setStage("sold");
     soldAt.current = performance.now();
-    timer.current = setTimeout(stamp, HOLD);
+    reel.take();
+    timer.current = setTimeout(() => {
+      setStage("stamped");
+      timer.current = setTimeout(() => setDone("played"), still() ? 0 : STAMP);
+    }, HOLD);
   }
   function skip() {
-    // A double tap on "Sell it" is not a wish to skip.
-    if (!sold || done || performance.now() - soldAt.current < 500) return;
+    if (!sold || done || performance.now() - soldAt.current < 700) return;
     clearTimeout(timer.current);
+    reel.taken();
     setStage("stamped");
     setDone("skipped");
   }
@@ -156,9 +170,8 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
     setStage("pick");
     setDone(false);
     restart.current = true;
-    if (still()) return reel.jump(opening);
     setRolling(true);
-    reel.roll(opening);
+    reel.roll(opening, () => setRolling(false));
   }
   useEffect(() => {
     if (!sold || done) return;
@@ -171,9 +184,11 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
     return () => window.removeEventListener("keydown", key);
   });
 
-  const customer = rolling ? "…" : sold ? `${say(now)}? I’ll take it!` : stage === "no" ? (now < 0 ? "More? No thanks." : `Only ${now}%? No thanks.`) : "Does it save power?";
-  const mood = rolling ? "look" : stage === "stamped" ? "shock" : sold ? "joy" : stage === "no" ? "no" : now >= BUYS ? "hope" : now < 0 ? "worry" : "flat";
-  const picks = `${hidden.length} ${hidden.length === 1 ? "pick" : "picks"}`;
+  const fresh = !hidden.length && !rolling;
+  const reaction = reactionTo(now);
+  const customer = rolling ? "…" : fresh ? "Does it save power?" : reaction.says(now);
+  const mood = rolling ? "look" : stage === "stamped" ? "shock" : fresh ? "worry" : reaction.mood;
+  const tries = `Sold in ${hidden.length} ${hidden.length === 1 ? "try" : "tries"}.`;
   const start = pose(opening);
   const wheel = (name: string) => (
     <span className="wheel">
@@ -182,11 +197,12 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
   );
 
   return (
-    <section ref={root} className="sell" aria-label="Game: sell a plug that does nothing. The numbers are from one air conditioner." data-stage={stage} data-mood={mood} data-done={done || undefined} data-away={away || undefined} onClick={skip}>
+    <section ref={root} className="sell" aria-label="Game: sell a plug that does nothing. The numbers are from one air conditioner." data-stage={stage} data-mood={mood} data-fresh={fresh || undefined} data-done={done || undefined} data-away={away || undefined} onClick={skip}>
       {children}
       <div className="scene">
         <div className="quake">
-          <Room opening={opening} n={hidden.length} cash={sold} refused={refused} />
+          <Room opening={opening} n={hidden.length} cash={sold} />
+          <button className="days" onClick={pick} tabIndex={-1} aria-hidden="true" />
           <p className="bubble" aria-hidden="true" key={customer}>
             {customer}
           </p>
@@ -215,59 +231,34 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
             </span>
           </span>
         </p>
-        {sold ? (
-          <p className="per cash">
-            Sold for RM{PRICE} after {picks}!
-          </p>
-        ) : (
-          <p className="per">electricity than the 3 days before</p>
-        )}
+        {sold ? <p className="per cash">{tries}</p> : <p className="per">electricity than the 3 days before</p>}
         <div className="slot">
           {stage !== "stamped" ? (
             <>
-              <div className="two-btns">
-                <button className="btn big" onClick={pick} aria-disabled={sold}>
-                  Pick other days
-                </button>
-                <button className="btn primary big" onClick={sell} aria-disabled={sold}>
-                  Sell it
-                </button>
-              </div>
+              <button className="btn primary big go" onClick={pick} aria-disabled={sold}>
+                Try other days
+              </button>
               <Pocket hidden={hidden} />
             </>
           ) : (
             <>
               <Unrolled hidden={hidden} />
               {!done && <Pocket hidden={hidden} leaving />}
-            </>
-          )}
-          {stage === "stamped" && (
-            <div className="after">
-              <p className="lesson">{LESSON}</p>
-              <div className="two-btns">
-                <a ref={next} className="btn primary big" href="#claim">
-                  Check a claim
-                </a>
-                <button className="btn big" onClick={again}>
+              <div className="after">
+                <p className="lesson">{LESSON}</p>
+                <button ref={next} className="btn primary big" onClick={again}>
                   Play again
                 </button>
+                <a className="quiet" href="/try">
+                  Check a claim
+                </a>
               </div>
-            </div>
+            </>
           )}
         </div>
       </div>
       <p className="sr" role="status">
-        {rolling
-          ? ""
-          : stage === "stamped"
-            ? `JimatProof says: ${VERDICT_LABEL.too_early}. ${LESSON}`
-            : sold
-              ? `Sold for ${PRICE} ringgit after ${picks}.`
-              : stage === "no"
-                ? `Customer: ${customer}`
-                : hidden.length
-                  ? `${say(now)} electricity.`
-                  : ""}
+        {rolling || fresh ? "" : stage === "stamped" ? `JimatProof says: ${VERDICT_LABEL.too_early}. ${LESSON}` : `${say(now)} electricity. Customer: ${customer}${sold ? ` ${tries}` : ""}`}
       </p>
     </section>
   );
@@ -292,7 +283,7 @@ const Pocket = ({ hidden, leaving }: { hidden: number[]; leaving?: boolean }) =>
           <path className="into" d="M83 12v24m-6-6 6 6 6-6" />
         </svg>
       )}
-      <div className="cloth">{hidden.length > 0 && !leaving && <span>Hidden:</span>}</div>
+      <div className="cloth" />
     </div>
   );
 };
@@ -300,8 +291,7 @@ const Pocket = ({ hidden, leaving }: { hidden: number[]; leaving?: boolean }) =>
 /** The same results once the stamp is down: bills as long as the electricity those days used. */
 const Unrolled = ({ hidden }: { hidden: number[] }) =>
   hidden.length > 0 && (
-    <div className="bin open">
-      <span>You never showed them:</span>
+    <div className="bin open" role="group" aria-label="Results you did not show">
       <div className="slips">
         {hidden.map((p, k) => (
           <s key={k} style={{ "--k": Math.min(k, 7), "--use": (100 - p) / 100 } as React.CSSProperties}>

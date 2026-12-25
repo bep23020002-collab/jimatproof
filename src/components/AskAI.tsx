@@ -93,14 +93,17 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
         </button>
       </form>
       {q.length >= 300 && <p className="muted">Only the first 300 characters are read.</p>}
-      <div className="chips">
-        {EXAMPLES.filter((x) => sample || !/\d Dec/.test(x.q)).map((x) => (
-          <button key={x.label} type="button" className="chip" disabled={busy} onClick={() => (setQ(x.q), ask(x.q))}>
-            {x.label}
-          </button>
-        ))}
-      </div>
-      {!r && <p className="muted">{aiOn ? "An AI picks the test. Code decides." : "Live AI is off here. Examples show its recorded answers."}</p>}
+      <details className="fold">
+        <summary>Examples</summary>
+        <div className="chips">
+          {EXAMPLES.filter((x) => sample || !/\d Dec/.test(x.q)).map((x) => (
+            <button key={x.label} type="button" className="chip" disabled={busy} onClick={() => (setQ(x.q), ask(x.q))}>
+              {x.label}
+            </button>
+          ))}
+        </div>
+        <p className="muted">{aiOn ? "An AI picks the test. Code decides." : "Live AI is off here. Examples show its recorded answers."}</p>
+      </details>
       {error && <p className="err">{error}</p>}
       {busy && <p className="muted" aria-live="polite">{aiOn ? "This can take up to 30 seconds." : "Checking…"}</p>}
 

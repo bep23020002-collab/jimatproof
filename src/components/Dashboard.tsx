@@ -10,6 +10,7 @@ import type { StepResult } from "@/lib/agent/steps";
 import { WINDOWS, windowById } from "@/lib/days";
 import { TARIFF_LABEL, type TariffId, savingValue } from "@/lib/tariff";
 import type { AppState } from "@/lib/state";
+import HowItWorks from "./HowItWorks";
 import SpotTheSaving, { GuardCard, MethodBars } from "./SpotTheSaving";
 import { DayChart, DayStrip, type Phase, STRIP_TICKS, UseScatter } from "./charts";
 import type { EarlierSummary } from "@/lib/earlier";
@@ -35,6 +36,11 @@ function fmtTime(iso?: string) {
   return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} MYT`;
 }
 const rm = (v: number) => `RM${v.toFixed(2)}`;
+
+const weekFacts = (e: EarlierSummary) => {
+  const w = e.audit!.totals.rows.find((r) => r.days === 7)!;
+  return { comparisons: w.comparisons, total: w.plainFalse, jimatproof: w.checkerFalse };
+};
 
 export default function Dashboard({ state, run }: { state: AppState; run: TryResult | null }) {
   const router = useRouter();
@@ -167,9 +173,10 @@ export default function Dashboard({ state, run }: { state: AppState; run: TryRes
         {state.earlier?.audit ? (
           <>
             <div className="hero">
-              <h1>Details and evidence</h1>
-              <p>Everything behind the front page: how the numbers were made, what went wrong on the way, and what it cannot do.</p>
+              <h1>How it works</h1>
+              <p>Everything behind the game: how the numbers were made, what went wrong on the way, and what it cannot do.</p>
             </div>
+            <HowItWorks days={state.earlier.days.total} week={weekFacts(state.earlier)} aiOn={state.gemini.configured} />
             <section className="block">
               <h2>Why check?</h2>
               <div className="card">
@@ -905,6 +912,7 @@ ${measured ? `Projection (not measured): ${Math.abs(mvUse.changePct ?? 0)}% of $
       <footer>
         <div className="wrap">
           JimatProof · December 2026 · page computed {fmtTime(state.generatedAt)} · {state.writable ? "local mode" : "read-only public demo"}
+          <br />A student project. <a href="https://github.com/bep23020002-collab/jimatproof">Code on GitHub</a>
         </div>
       </footer>
     </>

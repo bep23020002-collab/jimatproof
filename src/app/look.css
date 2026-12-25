@@ -83,34 +83,50 @@
 .look footer a { color: #fff6e2; }
 
 /* ---------- the customer: her face follows data-mood, on the front page and beside an answer ---------- */
-.room .eyes, .room .shut, .room .happy, .room .m, .room .brow, .room .face { transition: transform 0.16s ease-out, opacity 0.08s linear; }
+.room .eyes, .room .shut, .room .happy, .room .m, .room .brow, .room .face, .room .head { transition: transform 0.16s ease-out, opacity 0.08s linear; }
 .room .eyes { transform-origin: 262px 117px; }
 .room .eyes ellipse { transform-origin: 262px 117px; animation: blink 4.6s linear infinite; }
 .room .shut, .room .happy, .room .m { opacity: 0; }
 .room .brow.l { transform-origin: 249px 99px; }
 .room .brow.r { transform-origin: 275px 99px; }
 .room .head { transform-origin: 262px 150px; }
-[data-mood="worry"] .m.worry, [data-mood="flat"] .m.flat, [data-mood="look"] .m.flat, [data-mood="hope"] .m.hope, [data-mood="no"] .m.no, [data-mood="joy"] .m.joy, [data-mood="shock"] .m.shock { opacity: 1; }
+.room .freearm { transform-origin: 190px 238px; }
+[data-mood="worry"] .m.worry, [data-mood="flat"] .m.flat, [data-mood="look"] .m.flat, [data-mood="hope"] .m.hope, [data-mood="no"] .m.no, [data-mood="joy"] .m.joy, [data-mood="shock"] .m.shock, [data-mood="glare"] .m.glare { opacity: 1; }
 [data-mood="worry"] .eyes { transform: translateY(2px); }
 [data-mood="worry"] .brow.l { transform: translateY(1px) rotate(-15deg); }
 [data-mood="worry"] .brow.r { transform: translateY(1px) rotate(15deg); }
 [data-mood="look"] .eyes { transform: translate(-4px, -1px); }
 [data-mood="look"] .face { transform: translateX(-3px); }
 [data-mood="look"] .brow { transform: translateY(-2px); }
-[data-mood="flat"] .brow.r { transform: translateY(-3px); }
-[data-mood="hope"] .brow { transform: translateY(-4px); }
+[data-mood="flat"] .brow.r { transform: translateY(-8px) rotate(6deg); }
+[data-mood="flat"] .brow.l { transform: translateY(3px) rotate(4deg); }
+[data-mood="flat"] .eyes { transform: translateX(-2px) scaleY(0.72); }
+/* far too much: she glares */
+[data-mood="glare"] .brow.l { transform: translate(2px, 7px) rotate(27deg) scaleY(1.5); }
+[data-mood="glare"] .brow.r { transform: translate(-2px, 7px) rotate(-27deg) scaleY(1.5); }
+[data-mood="glare"] .eyes { transform: scaleY(0.78); }
+[data-mood="glare"] .face { animation: rattle 0.42s linear; }
+[data-mood="glare"] .head { animation: loom 0.42s var(--in) forwards; }
+[data-mood="glare"] .steam path { animation: puff 0.75s ease-out 0.05s 2; }
+.room .steam path { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+[data-mood="hope"] .brow { transform: translateY(-9px); }
+[data-mood="hope"] .eyes { transform: scale(1.18) translateX(-2px); }
+[data-mood="hope"] .head { animation: perk 0.3s var(--in); }
 [data-mood="no"] .eyes, [data-mood="joy"] .eyes { opacity: 0; }
 [data-mood="no"] .shut, [data-mood="joy"] .happy { opacity: 1; }
 [data-mood="no"] .brow.l { transform: translateY(3px) rotate(10deg); }
 [data-mood="no"] .brow.r { transform: translateY(3px) rotate(-10deg); }
-[data-mood="joy"] .brow { transform: translateY(-5px); }
+[data-mood="joy"] .brow { transform: translateY(-9px); }
 [data-mood="shock"] .eyes { transform: scale(1.06) translateY(-1px); }
 [data-mood="shock"] .brow { transform: translateY(-6px); }
 [data-mood="no"] .head { animation: nope-head 0.26s ease-in-out; }
 [data-mood="no"] .face { animation: nope 0.26s ease-in-out; }
-[data-mood="joy"] .head { animation: perk 0.3s var(--in); }
+[data-mood="joy"] .head { animation: perk 0.3s var(--in) 2; }
 
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.1); } }
 @keyframes nope { 20% { transform: translateX(-6px); } 55% { transform: translateX(6px); } 80% { transform: translateX(-3px); } }
 @keyframes nope-head { 20% { transform: translateX(-2px) rotate(-2deg); } 55% { transform: translateX(2px) rotate(2deg); } 80% { transform: translateX(-1px); } }
-@keyframes perk { 40% { transform: translateY(-7px); } }
+@keyframes perk { 40% { transform: translateY(-9px); } }
+@keyframes rattle { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-2.5px); } 40%, 80% { transform: translateX(2.5px); } }
+@keyframes loom { from { transform: none; } 50% { transform: scale(1.14) translateY(3px); } to { transform: scale(1.08) translateY(2px); } }
+@keyframes puff { 0% { transform: translateY(6px) scale(0.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-20px) scale(1.7); opacity: 0; } }

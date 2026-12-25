@@ -5,10 +5,31 @@
 import type { CSSProperties } from "react";
 
 /** Length of the bill in her hands when the 3 days used exactly as much as the 3 days before, in drawing units. */
-const BILL = 80;
-const PAPER = 190;
+const BILL = 105;
+const PAPER = 226;
 /** How far the clock is swept for the same amount, in degrees. */
 const SWEEP = 165;
+
+/** From here on she buys: 20% less or better, the same for every number and every game. Stated on /details. */
+export const BUYS = 20;
+/** Her free hand swings from the bill to the plug around her elbow, in degrees. */
+const SWING = -107;
+const ELBOW = [190, 238];
+const HAND = [213, 190];
+const hand = (deg: number) => {
+  const a = (deg * Math.PI) / 180;
+  const [x, y] = [HAND[0] - ELBOW[0], HAND[1] - ELBOW[1]];
+  return [ELBOW[0] + x * Math.cos(a) - y * Math.sin(a), ELBOW[1] + x * Math.sin(a) + y * Math.cos(a)];
+};
+/** How far she reaches, 0 to 1: nothing for a clearly higher bill, almost there just below the limit, and she has it from the limit on. */
+export const reach = (p: number) => (p >= BUYS ? 1 : p > BUYS - 1 ? 0.8 + (p - BUYS + 1) * 0.2 : 0.8 * Math.max(0, (p + 15) / (BUYS + 14)));
+/** She takes the plug: k goes from 0 (her hand is on it) to 1 (it is with her). The plug moves exactly with her hand. */
+export function take(k: number): Record<string, CSSProperties> {
+  const deg = SWING * (1 - 0.72 * k);
+  const [x0, y0] = hand(SWING);
+  const [x, y] = hand(deg);
+  return { reach: { transform: `rotate(${deg}deg)` }, plug: { transform: `translate(${x - x0}px, ${y - y0}px)` } };
+}
 
 /** Where every moving part stands for a number (percent less; minus means more). Lengths and angles are in proportion. */
 export function pose(p: number): Record<string, CSSProperties> {
@@ -38,6 +59,9 @@ export function pose(p: number): Record<string, CSSProperties> {
     minute: { transform: `rotate(${turn * 6}deg)` },
     wind: { transform: `scaleY(${0.35 + wind * 0.65})`, opacity: wind === 0 ? 0 : 0.35 + wind * 0.65 },
     flap: { transform: `scaleY(${1 - wind * 0.68})` },
+    reach: { transform: `rotate(${SWING * reach(p)}deg)` },
+    thumb: { opacity: reach(p) > 0.02 ? 0 : 1 },
+    plug: { transform: "translate(0px, 0px)" },
   };
 }
 
@@ -74,8 +98,20 @@ const Leaf = ({ n }: { n: number }) => {
   );
 };
 
-/** The customer on her sofa. Not a real person. Her face follows data-mood (look.css); a new "refused" shakes her head. */
-const Customer = ({ refused = 0 }: { refused?: number }) => (
+/** The forearm that holds the bill or goes for the plug. It turns around her elbow. */
+const FreeArm = (moved: { style?: CSSProperties }) => (
+  <g {...moved} className="freearm">
+    <g fill="none" strokeLinecap="round">
+      <path d="M190 238l23-46" stroke={SKIN} strokeWidth="16" />
+      <path d="M190 238l8.500-17" stroke="#e0603f" strokeWidth="22" />
+      <path d="M189.500 211l19 9.500" stroke="#ffe0bd" strokeWidth="4" />
+    </g>
+    <circle cx="213" cy="190" r="10" fill={SKIN} />
+  </g>
+);
+
+/** The customer on her sofa. Not a real person. Her face follows data-mood (look.css). */
+const Customer = ({ arm = true }: { arm?: boolean }) => (
   <>
     {/* sofa */}
     <g>
@@ -93,7 +129,7 @@ const Customer = ({ refused = 0 }: { refused?: number }) => (
       <path d="M248 138h28v18c0 9-6 17-14 17s-14-8-14-17z" fill={SHADE} />
       <path d="M246 154c2 12 8 20 16 20s14-8 16-20" fill="none" stroke="#ffe0bd" strokeWidth="3.500" strokeLinecap="round" />
 
-      <g className="head" key={refused}>
+      <g className="head">
         <circle cx="262" cy="67" r="15" fill={HAIR2} />
         <path d="M252 62c4-5 14-6 19-1" fill="none" stroke={HAIR} strokeWidth="3" strokeLinecap="round" />
         <path d="M225 118c-5-30 10-46 37-46s42 16 37 46c-1 8-4 12-7 14h-60c-3-2-6-6-7-14z" fill={HAIR2} />
@@ -127,29 +163,40 @@ const Customer = ({ refused = 0 }: { refused?: number }) => (
             <path className="m flat" d="M255 138h13" />
             <path className="m hope" d="M253 135q9 8 18 0" />
             <path className="m no" d="M254 139q6-5 15-1" />
+            <path className="m glare" d="M250 142q12-10 24 0" strokeWidth="3.600" />
           </g>
           <g className="m joy"><path d="M250 133.500q12 3 24 0-1 13-12 13t-12-13z" fill="#7a2e1f" /><path d="M252.500 134.800q9.500 1.800 19 0l-.8 3q-8.700 1.500-17.400 0z" fill="#fff" /></g>
           <ellipse className="m shock" cx="262" cy="139.500" rx="4.600" ry="5.600" fill="#7a2e1f" />
         </g>
       </g>
 
+      {/* steam, when the bill is far too long */}
+      <g className="steam" fill="#fff6e2">
+        <path d="M214 104c-8 2-15-3-13-9 2-7 11-7 13-2 5-3 10 3 7 7-1 3-4 4-7 4z" /><path d="M310 104c8 2 15-3 13-9-2-7-11-7-13-2-5-3-10 3-7 7 1 3 4 4 7 4z" />
+      </g>
+
     {/* arms */}
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path d="M210 184l-20 53M314 184l20 53" stroke={BLOUSE2} strokeWidth="26" />
-        <path d="M190 238l23-46M334 238l-23-46" stroke={SKIN} strokeWidth="16" />
-        <path d="M190 238l8.500-17M334 238l-8.500-17" stroke="#e0603f" strokeWidth="22" />
-        <path d="M189.500 211l19 9.500M334.500 211l-19 9.500" stroke="#ffe0bd" strokeWidth="4" />
+        <path d="M334 238l-23-46" stroke={SKIN} strokeWidth="16" />
+        <path d="M334 238l-8.500-17" stroke="#e0603f" strokeWidth="22" />
+        <path d="M334.500 211l-19 9.500" stroke="#ffe0bd" strokeWidth="4" />
       </g>
-      <circle cx="213" cy="190" r="10" fill={SKIN} /><circle cx="311" cy="190" r="10" fill={SKIN} />
+      <circle cx="311" cy="190" r="10" fill={SKIN} />
+      {arm && <FreeArm />}
     </g>
   </>
 );
 
-/** Her hands on the top corners of a sheet of paper. */
-const Thumbs = () => (
+/** Her hands on the top corners of a sheet of paper; the left one lets go when she reaches for the plug. */
+const Thumbs = ({ free }: { free?: object }) => (
   <g className="thumbs" strokeLinecap="round">
-    <path d="M212 193l12-5M312 193l-12-5" stroke={SHADE} strokeWidth="9" />
-    <path d="M212 192l12-5M312 192l-12-5" stroke={SKIN} strokeWidth="8" />
+    <g {...free}>
+      <path d="M212 193l12-5" stroke={SHADE} strokeWidth="9" />
+      <path d="M212 192l12-5" stroke={SKIN} strokeWidth="8" />
+    </g>
+    <path d="M312 193l-12-5" stroke={SHADE} strokeWidth="9" />
+    <path d="M312 192l-12-5" stroke={SKIN} strokeWidth="8" />
   </g>
 );
 
@@ -175,7 +222,7 @@ export function Asker({ mood }: { mood: "worry" | "flat" | "hope" | "look" }) {
   );
 }
 
-export default function Room({ opening, n, cash, refused }: { opening: number; n: number; cash: boolean; refused: number }) {
+export default function Room({ opening, n, cash }: { opening: number; n: number; cash: boolean }) {
   const p = pose(opening);
   const part = (name: string) => ({ "data-p": name, style: p[name] });
   return (
@@ -191,7 +238,7 @@ export default function Room({ opening, n, cash, refused }: { opening: number; n
           <stop offset="0.55" stopColor="#8a4f7d" />
           <stop offset="1" stopColor="#f39a55" />
         </linearGradient>
-        <clipPath id="below"><rect x="200" y="172" width="124" height="200" /></clipPath>
+        <clipPath id="below"><rect x="200" y="172" width="124" height="240" /></clipPath>
         <clipPath id="half1"><rect x="108" y="130" width="40" height="70" /></clipPath>
         <clipPath id="half2"><rect x="68" y="130" width="40" height="70" /></clipPath>
         <clipPath id="disc"><rect x="27" y="153" width="34" height="11" rx="2" /></clipPath>
@@ -287,7 +334,7 @@ export default function Room({ opening, n, cash, refused }: { opening: number; n
         <rect x="47" y="196" width="10" height="5.500" rx="1.500" fill="#27463f" />
       </g>
 
-      <Customer refused={refused} />
+      <Customer arm={false} />
 
       {/* table and a glass of tea */}
       <g>
@@ -301,12 +348,30 @@ export default function Room({ opening, n, cash, refused }: { opening: number; n
         <path d="M360 289q10 1 8 10t-10 8" fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="3.500" />
       </g>
 
+      {/* the seller's hand with the plug, and her free hand that wants it */}
+      <g className="offer">
+        <g className="grip back">
+          <path d="M92 352l3-52h36l3 52z" fill="#8f5a38" />
+          <path d="M84 322h58l5 40H79z" fill="#fffaf0" />
+          <path d="M82 332h62l9 150H73z" fill="#1d3470" />
+          <rect x="85" y="248" width="56" height="58" rx="20" fill="#8f5a38" />
+        </g>
+        <g {...part("plug")} className="plug">
+          <g className="pins" fill="#d9ceb8"><rect x="109" y="210" width="7" height="14" rx="1.500" /><rect x="97" y="214" width="8" height="10" rx="1.500" /><rect x="120" y="214" width="8" height="10" rx="1.500" /></g>
+          <rect x="90" y="222" width="45" height="54" rx="9" fill="#e0a21c" />
+          <rect x="90" y="220" width="45" height="54" rx="9" fill="#ffc233" />
+          <path d="M115 238l-9 12h7l-2 9 9-12h-7z" fill="#fffaf0" />
+          <circle cx="112.500" cy="229" r="3.400" fill="#8a6410" />
+        </g>
+      </g>
+      <FreeArm {...part("reach")} />
+
       {/* the bill: this air conditioner only, as long as the electricity it used */}
       <g className="bill">
         <g clipPath="url(#below)">
           <g {...part("paper")} className="paper">
             <rect x="216" y="172" width="92" height={PAPER} fill={PAPERC} />
-            {Array.from({ length: 11 }, (_, k) => {
+            {Array.from({ length: 14 }, (_, k) => {
               const y = 172 + PAPER - 20 - k * 13;
               return (
                 <g key={k}>
@@ -322,7 +387,7 @@ export default function Room({ opening, n, cash, refused }: { opening: number; n
         <path d="M216 175q0-5 5-5h82q5 0 5 5v38h-92z" fill={PAPERC} />
         <rect x="216" y="211" width="92" height="1.500" fill="#dccba6" />
         <text x="230" y="191" className="billhead"><tspan x="230">One air</tspan> <tspan x="230" dy="14">conditioner</tspan></text>
-        <Thumbs />
+        <Thumbs free={part("thumb")} />
       </g>
 
       {/* the money, and the seller's other hand that takes it */}
@@ -349,22 +414,8 @@ export default function Room({ opening, n, cash, refused }: { opening: number; n
         </>
       )}
 
-      {/* the seller's hand with the plug */}
+      {/* the seller's fingers around the plug */}
       <g className="offer">
-        <g className="grip back">
-          <path d="M92 352l3-52h36l3 52z" fill="#8f5a38" />
-          <path d="M84 322h58l5 40H79z" fill="#fffaf0" />
-          <path d="M82 332h62l9 150H73z" fill="#1d3470" />
-          <rect x="85" y="248" width="56" height="58" rx="20" fill="#8f5a38" />
-        </g>
-        <g className="plug">
-          <g className="pins" fill="#d9ceb8"><rect x="109" y="210" width="7" height="14" rx="1.500" /><rect x="97" y="214" width="8" height="10" rx="1.500" /><rect x="120" y="214" width="8" height="10" rx="1.500" /></g>
-          <rect x="90" y="222" width="45" height="54" rx="9" fill="#e0a21c" />
-          <rect x="90" y="220" width="45" height="54" rx="9" fill="#ffc233" />
-          <path d="M115 238l-9 12h7l-2 9 9-12h-7z" fill="#fffaf0" />
-          <circle cx="112.500" cy="229" r="3.400" fill="#8a6410" />
-          <g className="led"><circle cx="112.500" cy="229" r="10" fill="#6dffb8" opacity="0.4" /><circle cx="112.500" cy="229" r="3.800" fill="#2fe08f" /></g>
-        </g>
         <g className="grip front" stroke="#6f4226" strokeWidth="1.600" fill="#a0683f">
           <rect x="118" y="244" width="29" height="13.500" rx="6.700" />
           <rect x="115" y="257" width="32" height="13.500" rx="6.700" />

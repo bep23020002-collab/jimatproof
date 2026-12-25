@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { moodFor } from "@/components/AskAI";
-import { pose } from "@/components/Room";
+import { odds } from "@/components/HowItWorks";
+import { BUYS, pose, reach, take } from "@/components/Room";
+import { reactionTo } from "@/components/SellIt";
 import game from "../data/seller-game.json";
 
 const n = (p: number, part: string) => Number(String(pose(p)[part].transform).match(/-?[\d.]+/)![0]);
@@ -40,5 +42,36 @@ describe("her face beside an answer follows the verdict", () => {
     expect([face("false"), face("unlikely")]).toEqual(["worry", "worry"]);
     expect([face("not_proven"), face("too_early"), face(null)]).toEqual(["flat", "flat", "flat"]);
     expect(face("true", "share-only-0-6")).toBe("flat");
+  });
+});
+
+describe("one button: she decides, by a fixed limit", () => {
+  it("she says yes to every number from the limit on, and to no other", () => {
+    for (const p of game.threeDays) expect(reactionTo(p).mood === "joy").toBe(p >= BUYS);
+  });
+  it("the real numbers give at least four clearly different faces besides the yes", () => {
+    expect(new Set(game.threeDays.map((p) => reactionTo(p).mood))).toEqual(new Set(["glare", "no", "flat", "hope", "joy"]));
+  });
+  it("her hand comes closer with every better number, and only touches the plug from the limit on", () => {
+    const r = game.threeDays.map(reach);
+    expect(r).toEqual([...r].sort((a, b) => a - b));
+    expect(reach(-15)).toBe(0);
+    for (const p of game.threeDays) expect(reach(p) === 1).toBe(p >= BUYS);
+    expect(reach(BUYS - 1)).toBeLessThan(0.85);
+  });
+  it("the plug leaves with her hand from where it was", () => {
+    expect(take(0).plug.transform).toBe("translate(0px, 0px)");
+    expect(take(0).reach.transform).toBe(pose(BUYS).reach.transform);
+  });
+  it("the tries stated on /details are what every order of the real numbers gives", () => {
+    const o = odds();
+    expect([o.results, o.rest, o.good]).toEqual([23, 22, 7]);
+    // Checked against counting: the chance that the first yes comes at try t, over all places the 7 can take among 22.
+    const c = (n: number, k: number): number => (k === 0 ? 1 : n < k ? 0 : (c(n - 1, k - 1) * n) / k);
+    const at = Array.from({ length: 16 }, (_, k) => c(22 - k - 1, 6) / c(22, 7));
+    expect(at.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
+    expect(at.reduce((a, b, k) => a + b * (k + 1), 0)).toBeCloseTo(o.mean, 9);
+    expect(at.slice(0, 5).reduce((a, b) => a + b, 0)).toBeCloseTo(o.within[4], 9);
+    expect(o.within.at(-1)).toBeCloseTo(1, 9);
   });
 });

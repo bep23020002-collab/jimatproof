@@ -4,11 +4,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import AskAI, { EXAMPLES } from "@/components/AskAI";
 import Home from "@/components/Home";
+import HowItWorks from "@/components/HowItWorks";
 import TryIt from "@/components/TryIt";
 import { withoutGemini } from "@/lib/agent/tryAgent";
 import { loadEarlier } from "@/lib/earlier";
 import { oneLine } from "@/lib/short";
-import { exampleRun, loadRecorded } from "@/lib/tryStore";
+import { loadRecorded } from "@/lib/tryStore";
 import game from "../data/seller-game.json";
 import everyday from "./fixtures/everyday-claims.json";
 
@@ -25,28 +26,33 @@ function seen(html: string): string[] {
 
 const e = loadEarlier()!;
 const week = e.audit.totals.rows.find((r) => r.days === 7)!;
-const home = (aiOn: boolean) => renderToStaticMarkup(createElement(Home, { game, days: e.days.total, week: { comparisons: week.comparisons, total: week.plainFalse, jimatproof: week.checkerFalse }, run: exampleRun(), aiOn }));
+const home = renderToStaticMarkup(createElement(Home, { game }));
+const how = (aiOn: boolean) => renderToStaticMarkup(createElement(HowItWorks, { days: e.days.total, week: { comparisons: week.comparisons, total: week.plainFalse, jimatproof: week.checkerFalse }, aiOn }));
 
 describe("few words on screen", () => {
-  it.each([true, false])("the front page stays under 175 words (AI on: %s)", (aiOn) => {
-    expect(seen(home(aiOn)).length).toBeLessThanOrEqual(175);
+  it("the front page stays under 60 words, wheels and hidden labels included", () => {
+    expect(seen(home).length).toBeLessThanOrEqual(60);
   });
-  it.each([true, false])("/try stays under 100 words before the first question (AI on: %s)", (aiOn) => {
+  it.each([true, false])("/try stays under 30 words before the first question (AI on: %s)", (aiOn) => {
     const page = renderToStaticMarkup(createElement(TryIt, { aiOn } as never));
     const box = renderToStaticMarkup(createElement(AskAI, { input: {} as never, sample: true, aiOn }));
-    expect(seen(page).length + seen(box).length).toBeLessThanOrEqual(100);
+    expect(seen(page).length + seen(box).length).toBeLessThanOrEqual(30);
   });
-  it("the limit, the switched-off AI and whose machine it is stay visible", () => {
-    const text = seen(home(false)).join(" ");
-    expect(text).toContain("it has not judged a real saving yet");
-    expect(text).toContain("Live AI is off here");
+  it("what is drawn, what is real and whose machine it is stay visible", () => {
+    const text = seen(home).join(" ");
     // The caption says what is drawn and what is real; the bill in the picture says whose electricity it is.
     expect(text).toContain("Drawn scene, real meter readings.");
     expect(text).toContain("One air conditioner");
     expect(seen(renderToStaticMarkup(createElement(TryIt, { aiOn: false } as never))).join(" ")).toContain("one sample air conditioner, not yours");
+    expect(renderToStaticMarkup(createElement(AskAI, { input: {} as never, sample: true, aiOn: false }))).toContain("Live AI is off here");
+  });
+  it("the limits that left the front page are open on /details", () => {
+    const text = seen(how(false)).join(" ");
+    for (const s of ["it has not judged a real saving yet. No change to this air conditioner is on record.", "Live AI is off here. Examples show its recorded answers.", "6 of 16 looked like savings", "0 of 16 fooled JimatProof", "Week against week, overlapping. No change on record in 29 days."]) expect(text).toContain(s);
+    expect(text).toContain("The plug, the customer, her room and the RM200 are made up.");
   });
   it("each step of who does what is 12 words or fewer", () => {
-    const steps = home(true).match(/<ol class="flow">[\s\S]*?<\/ol>/)![0].match(/<li>[\s\S]*?<\/li>/g)!;
+    const steps = how(true).match(/<ol class="flow">[\s\S]*?<\/ol>/)![0].match(/<li>[\s\S]*?<\/li>/g)!;
     expect(steps).toHaveLength(3);
     for (const s of steps) expect(seen(s).length).toBeLessThanOrEqual(12);
   });

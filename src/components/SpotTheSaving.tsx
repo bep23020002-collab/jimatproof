@@ -79,7 +79,7 @@ export default function SpotTheSaving({ rounds }: { rounds: Round[] }) {
           Picked to be tricky. In {simulated === 2 ? "two" : simulated} rounds, the cut was simulated.
         </p>
         <div className="btns">
-          <a className="btn primary big" href="/#claim">
+          <a className="btn primary big" href="/try">
             Check what you were told
           </a>
           <button

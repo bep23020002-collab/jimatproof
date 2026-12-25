@@ -49,6 +49,22 @@
 .details .verdict, .details .summary > div, .details details.audit > summary { border: 0; }
 .details .verdict .tag, .details table.t th, .details .summary b { text-transform: none; letter-spacing: 0; font-size: 13.5px; }
 .details details.audit > summary { min-height: 48px; }
+/* who does what, the limit, week against week */
+.details .limit { border: 0; border-radius: 16px; background: #ffc233; color: #2b1d00; padding: 15px 18px; font-size: 18px; line-height: 1.35; margin: 0; }
+.details .flow { display: grid; gap: 6px; }
+.details .flow li, .details .flow li + li { margin: 0; border: 0; border-radius: 14px; background: var(--page-2); padding: 14px 16px; font-size: 17px; line-height: 1.35; }
+.details .flow li + li::before { content: none; }
+.details .two > div { border: 0; border-radius: 16px; padding: 16px 14px 15px; text-align: left; background: #14564c; color: #fff6e2; font-size: 16px; line-height: 1.25; }
+.details .two > div.fooled { background: #c8321f; }
+.details .two b { font-size: 38px; font-weight: 800; letter-spacing: -0.055em; line-height: 1.1; margin-top: 10px; white-space: nowrap; }
+.weeks { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.weeks i { aspect-ratio: 1; border-radius: 3px; background: rgb(255 246 226 / 0.24); }
+.weeks i.hit { background: #ffc233; }
+@media (min-width: 760px) {
+  .details .flow { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .details .two { max-width: 760px; }
+  .details .two b { font-size: 52px; }
+}
 @media (max-width: 760px) {
   .details header.top span.badge { display: none; }
   .details .hero { padding: 12px 0 20px; margin-bottom: 24px; }
