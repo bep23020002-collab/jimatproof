@@ -19,7 +19,7 @@ export default function Home({ game }: { game: SellerGame }) {
         <SellIt game={game}>
           <div className="pitch">
             <h1>
-              This plug does nothing. <em>Can you sell it?</em>
+              This “power-saving” plug does nothing. <em>Can you sell it?</em>
             </h1>
           </div>
           <p className="source">Drawn scene, real meter readings.</p>

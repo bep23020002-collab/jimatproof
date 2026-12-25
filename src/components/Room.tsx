@@ -362,6 +362,14 @@ export default function Room({ opening, n, cash }: { opening: number; n: number;
           <rect x="90" y="220" width="45" height="54" rx="9" fill="#ffc233" />
           <path d="M115 238l-9 12h7l-2 9 9-12h-7z" fill="#fffaf0" />
           <circle cx="112.500" cy="229" r="3.400" fill="#8a6410" />
+          {/* what sellers of such plugs say: the tag alone tells what this plug claims to be */}
+          <g className="tag" transform="translate(1 5) rotate(-7 54 250)">
+            <path d="M80 238q11-12 31-14" fill="none" stroke="#fffaf0" strokeWidth="1.800" />
+            <path d="M24 226h52l10 12v26q0 6-6 6H24q-6 0-6-6v-32q0-6 6-6z" fill="#fffaf0" />
+            <circle cx="77.500" cy="237" r="2.600" fill="#14564c" />
+            <text x="48" y="243" textAnchor="middle" className="saves">SAVES</text>
+            <text x="50" y="264" textAnchor="middle" className="claim">30%</text>
+          </g>
         </g>
       </g>
       <FreeArm {...part("reach")} />

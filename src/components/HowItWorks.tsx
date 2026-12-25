@@ -74,7 +74,7 @@ export default function HowItWorks({ days, week, aiOn }: { days: number; week: {
         <h2>The game</h2>
         <div className="card">
           <p style={{ margin: 0 }}>
-            Its {o.results} numbers are real: each compares 3 days of this air conditioner with the 3 days before, with no change on record. The plug, the customer, her room and the RM200 are made up. It opens on the worst number, then draws
+            Its {o.results} numbers are real: each compares 3 days of this air conditioner with the 3 days before, with no change on record. The plug, its “saves 30%”, the customer, her room and the RM200 are made up. It opens on the worst number, then draws
             the others in random order without repeats. She buys at {BUYS}% less or more, always. {o.good} of the {o.rest} others reach that, so it takes {o.mean.toFixed(1)} tries on average, and 5 or fewer in {Math.round(o.within[4] * 100)}% of games. Nothing is
             steered. The stamp is the answer JimatProof&apos;s own rules give for 3 days against 3 days: too early to tell.
           </p>

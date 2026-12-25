@@ -43,13 +43,16 @@ describe("few words on screen", () => {
     // The caption says what is drawn and what is real; the bill in the picture says whose electricity it is.
     expect(text).toContain("Drawn scene, real meter readings.");
     expect(text).toContain("One air conditioner");
+    // Without this nobody knows why a plug is for sale: the title and the tag on it say what it claims to be.
+    expect(text).toContain("This “power-saving” plug does nothing.");
+    expect(text).toContain("SAVES 30%");
     expect(seen(renderToStaticMarkup(createElement(TryIt, { aiOn: false } as never))).join(" ")).toContain("one sample air conditioner, not yours");
     expect(renderToStaticMarkup(createElement(AskAI, { input: {} as never, sample: true, aiOn: false }))).toContain("Live AI is off here");
   });
   it("the limits that left the front page are open on /details", () => {
     const text = seen(how(false)).join(" ");
     for (const s of ["it has not judged a real saving yet. No change to this air conditioner is on record.", "Live AI is off here. Examples show its recorded answers.", "6 of 16 looked like savings", "0 of 16 fooled JimatProof", "Week against week, overlapping. No change on record in 29 days."]) expect(text).toContain(s);
-    expect(text).toContain("The plug, the customer, her room and the RM200 are made up.");
+    expect(text).toContain("The plug, its “saves 30%”, the customer, her room and the RM200 are made up.");
   });
   it("each step of who does what is 12 words or fewer", () => {
     const steps = how(true).match(/<ol class="flow">[\s\S]*?<\/ol>/)![0].match(/<li>[\s\S]*?<\/li>/g)!;

@@ -1,8 +1,8 @@
 "use client";
 
-// The front page game, with one action: you hold a plug that does nothing, and you try other days until the number sells it.
+// The front page game, with one action: you hold a "power-saving" plug that does nothing, and you try other days until the number sells it.
 // Every number is a real comparison of 3 days with the 3 days before, with no change on record (data/seller-game.json,
-// scripts/seller-game.ts), drawn in random order without repeats; only the plug, the customer, her room and the price are
+// scripts/seller-game.ts), drawn in random order without repeats; only the plug, its claim, the customer, her room and the price are
 // made up. She buys from a fixed limit on (BUYS). The stamp is what JimatProof's own rules answer on 6 days: too early to tell.
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -15,7 +15,7 @@ export interface SellerGame {
 }
 
 const PRICE = 200;
-const LESSON = "Real number. 3 days prove nothing.";
+const LESSON = "The plug did nothing. You picked lucky days.";
 /** Milliseconds: the number rolls, she takes the plug, the sale is held, the stamp plays. */
 const ROLL = 560;
 const TAKE = 420;
@@ -197,7 +197,7 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
   );
 
   return (
-    <section ref={root} className="sell" aria-label="Game: sell a plug that does nothing. The numbers are from one air conditioner." data-stage={stage} data-mood={mood} data-fresh={fresh || undefined} data-done={done || undefined} data-away={away || undefined} onClick={skip}>
+    <section ref={root} className="sell" aria-label="Game: sell a “power-saving” plug that does nothing. The numbers are from one air conditioner." data-stage={stage} data-mood={mood} data-fresh={fresh || undefined} data-done={done || undefined} data-away={away || undefined} onClick={skip}>
       {children}
       <div className="scene">
         <div className="quake">
