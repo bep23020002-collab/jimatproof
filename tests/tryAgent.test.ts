@@ -72,7 +72,6 @@ describe("Gemini on /try (recorded replies, no real calls)", () => {
   it("takes the verdict from the check code ran, and keeps Gemini's words when every number is from the code", async () => {
     fetchMock
       .mockResolvedValueOnce(reply([{ functionCall: { name: "check_time_share", args: { fromHour: 18, toHour: 23, kind: "mostly" } } }]))
-      .mockResolvedValueOnce(reply([{ text: "Done." }]))
       .mockResolvedValueOnce(
         reply([
           {
@@ -91,13 +90,13 @@ describe("Gemini on /try (recorded replies, no real calls)", () => {
     expect(r.verdict).toBe("true");
     expect(r.check?.evidence).toMatch(/^In these 3 days of readings, 75% of its energy/);
     expect(r.trace?.[0].name).toBe("check_time_share");
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(2); // one to pick the check, one to explain it
+    for (const [, init] of fetchMock.mock.calls) expect(JSON.parse((init as RequestInit).body as string).generationConfig.thinkingConfig).toEqual({ thinkingLevel: "LOW" });
   });
 
   it("drops Gemini's words when it writes a number the code never produced", async () => {
     fetchMock
       .mockResolvedValueOnce(reply([{ functionCall: { name: "check_time_share", args: { fromHour: 18, toHour: 23, kind: "mostly" } } }]))
-      .mockResolvedValueOnce(reply([{ text: "Done." }]))
       .mockResolvedValueOnce(
         reply([
           {
@@ -126,6 +125,21 @@ describe("Gemini on /try (recorded replies, no real calls)", () => {
     const r = await runTryAgent(input, "It's an inverter.");
     expect(r.source).toBe("code-only");
     expect(r.reason).toMatch(/without running it/);
+  });
+
+  it("goes to the next model when one refuses the request, and asks again when a check could not run", async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "thinking level not supported" } }), { status: 400 }))
+      .mockResolvedValueOnce(reply([{ functionCall: { name: "no_such_check", args: {} } }]))
+      .mockResolvedValueOnce(reply([{ functionCall: { name: "check_time_share", args: { fromHour: 18, toHour: 23, kind: "mostly" } } }]))
+      .mockResolvedValueOnce(
+        reply([{ text: JSON.stringify({ appliance: "", claimTested: "Most of its energy is used between 18:00 and 23:00.", basedOn: "check_time_share", explanation: "75% of its energy falls between 18:00 and 23:00.", nextStep: "Keep logging for 7 days." }) }]),
+      );
+    const r = await runTryAgent(input, "It's mostly used in the evening.");
+    expect(r.source).toBe("gemini");
+    expect(r.verdict).toBe("true");
+    expect(r.model).not.toBe("test-model");
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("falls back when every model is busy", async () => {

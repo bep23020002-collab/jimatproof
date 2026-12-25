@@ -230,7 +230,7 @@ No claim was typed. Read this meter for a non-engineer:
 2. Run check_inverter and check_time_share for the window with the most energy (kind "mostly"), and set basedOn to check_time_share; claimTested is that window claim.
 3. Explain what the meter shows in 2–3 plain sentences with the checks' numbers, and one next step.`;
   try {
-    const { answer, trace, model } = await runAgent<TryAnswer>({ system: SYSTEM, prompt, tools: tools(a, long, q), schema: SCHEMA, maxToolCalls: 4 });
+    const { answer, trace, model } = await runAgent<TryAnswer>({ system: SYSTEM, prompt, tools: tools(a, long, q), schema: SCHEMA, maxToolCalls: 4, quick: Boolean(q) });
     const g = checkObject(answer, allowedNumbers({ facts, trace, question: q }));
     const check = codeResultFor(trace, answer.basedOn);
     const { nextStep, ...rest } = answer;
