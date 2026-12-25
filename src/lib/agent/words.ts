@@ -70,6 +70,15 @@ export function filledIn(args: Record<string, unknown>): string[] {
   return out;
 }
 
+/** The test the AI picked, in a few words: for a change, the two sides that were compared. */
+export function testPicked(r: Pick<TryResult, "answer" | "trace">): string | undefined {
+  const name = r.answer?.basedOn;
+  if (!name || !TEST_WORDS[name]) return undefined;
+  const at = name === "check_change" && [...(r.trace ?? [])].reverse().find((t) => t.name === name)?.args.at;
+  const day = typeof at === "string" ? filledIn({ at })[0]?.replace(/ \d{4}(,.*)?$/, "") : "";
+  return day ? `before and after ${day}.` : TEST_WORDS[name];
+}
+
 /** Why code replaced the AI's advice, in the order in which runTryAgent checks it. Null when it was kept. */
 export function whyReplaced(r: Pick<TryResult, "answer" | "check" | "nextStepWas" | "trace">): string | null {
   const was = r.nextStepWas;

@@ -18,7 +18,7 @@ export type { SellerGame };
 
 const PRICE = 200;
 /** What the sale was made of. One slip sells with no change in the running time; then it was luck, and the page must not say more. */
-export const lessonOf = (ran: number) => ["The plug did nothing.", ran < 0 ? "You picked days the AC ran less." : "You picked lucky days."];
+export const lessonOf = (ran: number) => ["3 days can’t prove it.", ran < 0 ? "You picked days the AC ran less." : "You picked lucky days."];
 /** Milliseconds: the number rolls, the sale is held, the stamp plays. */
 const ROLL = 560;
 const HOLD = 1350;
@@ -256,7 +256,7 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
           {stage !== "stamped" ? (
             <>
               <p className="cue" id="cue">
-                Pick 3 days to show her
+                Pick one card. Each is 3 days.
               </p>
               <div className="hand" role="group" aria-labelledby="cue">
                 {[0, 1, 2].map((k) => (

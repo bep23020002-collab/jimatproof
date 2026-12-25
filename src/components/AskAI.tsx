@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { TryResult } from "@/lib/agent/tryAgent";
-import { TEST_WORDS } from "@/lib/agent/words";
+import { testPicked, whyReplaced } from "@/lib/agent/words";
 import { type ClaimInput, VERDICT_LABEL, type Verdict } from "@/lib/claims";
 import { EXAMPLES } from "@/lib/examples";
 import { oneLine } from "@/lib/short";
@@ -34,7 +34,7 @@ function sourceText(r: TryResult & { cached?: boolean }): string {
   return "Read by simple rules, without AI";
 }
 
-export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInput; sample: boolean; aiOn: boolean; first?: string | null }) {
+export default function AskAI({ input, sample, aiOn, first, days }: { input: ClaimInput; sample: boolean; aiOn: boolean; first?: string | null; /** Days of readings a verdict on the sample rests on. */ days?: number }) {
   const [q, setQ] = useState(first ?? "");
   const asked = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -80,7 +80,7 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
   const shown = examples[0].q;
   const line = r ? oneLine(r) : "";
   /** The test the AI chose, in words; nothing when simple rules chose it. */
-  const picked = r?.answer && !r.pickedByCode ? TEST_WORDS[r.answer.basedOn] : undefined;
+  const picked = r && !r.pickedByCode ? testPicked(r) : undefined;
   return (
     <>
       <form
@@ -117,7 +117,7 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
           <Asker mood={moodFor(r)} />
           {r.question && r.question !== q.trim() && <p className="asked">“{r.question}”</p>}
           {r.pickedByCode && r.check && <p className="whose">Read as: “{r.check.claim}”</p>}
-          {r.verdict && sample && <p className="whose">{example?.madeUp ? "Made-up example, on" : "On"} the sample air conditioner:</p>}
+          {r.verdict && sample && <p className="whose">{example?.madeUp ? `“${example.label}.” Made-up example, on` : "On"} {days ? `${days} days of ` : ""}the sample air conditioner:</p>}
           {r.verdict && <p className={`bigverdict ${VERDICT_CLASS[r.verdict]}`}>{VERDICT_LABEL[r.verdict]}</p>}
           {!r.verdict && r.info && !r.needsDate && <p className="bigverdict muted">Not tested</p>}
           <p className="explain">{line}</p>
@@ -136,9 +136,9 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
           )}
           {picked && r.verdict && (
             <p className="did2">
-              <span className="who ai">AI</span> picked “{picked}”
+              <span className="who ai">AI</span> read it and picked a test: {picked}
               <br />
-              <span className="who code">Code</span> ran it and decided.
+              <span className="who code">Code</span> ran it and decided.{whyReplaced(r) && " It also threw out the AI’s advice."}
             </p>
           )}
           <p className="muted">{sourceText(r)}</p>

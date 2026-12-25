@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { TEST_WORDS } from "@/lib/agent/words";
+import { TEST_WORDS, testPicked } from "@/lib/agent/words";
 import { EXAMPLES, HELP_HER } from "@/lib/examples";
 
 const runs = JSON.parse(fs.readFileSync("data/try-ai-recorded.json", "utf8")) as { question: string | null; result: { verdict?: string; answer?: { basedOn: string }; trace?: { name: string }[]; pickedByCode?: boolean } }[];
@@ -18,5 +18,6 @@ describe("the game's way on, Let AI help her", () => {
     expect(r?.pickedByCode).toBeFalsy();
     expect(TEST_WORDS[r!.answer!.basedOn]).toBeTruthy();
     expect(r!.trace!.some((t) => t.name === r!.answer!.basedOn)).toBe(true);
+    expect(testPicked(r as never)).toBe("before and after 14 Dec.");
   });
 });

@@ -189,7 +189,7 @@ export default function TryIt({ sampleDays, earlier, switchTest, landlordRm, aiO
           <Asker mood="flat" />
         </div>
         {isPublic && band && band.spreadPct >= STEADY_SPREAD_PCT && <p className="limit">Its power is not steady, so JimatProof will not judge a change on it.</p>}
-        {a ? <AskAI key={source} input={a} sample={isSample} aiOn={aiOn} first={isSample ? askFirst : null} /> : <p className="muted">{error ? "" : "Loading…"}</p>}
+        {a ? <AskAI key={source} input={a} sample={isSample} aiOn={aiOn} first={isSample ? askFirst : null} days={useAll ? earlier!.days.total : undefined} /> : <p className="muted">{error ? "" : "Loading…"}</p>}
         {error && <p className="err">{error}</p>}
 
         <details className="fold big">
