@@ -8,7 +8,7 @@ import HowItWorks from "@/components/HowItWorks";
 import TryIt from "@/components/TryIt";
 import { withoutGemini } from "@/lib/agent/tryAgent";
 import { loadEarlier } from "@/lib/earlier";
-import { oneLine } from "@/lib/short";
+import { notTheirs, oneLine } from "@/lib/short";
 import { loadRecorded } from "@/lib/tryStore";
 import game from "../data/seller-game.json";
 import everyday from "./fixtures/everyday-claims.json";
@@ -97,5 +97,19 @@ describe("the one sentence under a verdict", () => {
   });
   it("a device nobody measured gets no verdict word", () => {
     expect(say("This plug saves 30%")).toMatch(/^No meter has tested yours/);
+  });
+});
+
+describe("a visitor's own claim about a change, asked of the sample", () => {
+  const r = (verdict: string, id = "change") => ({ verdict, check: { id } }) as never;
+  // A strict reviewer typed "I replaced my old aircon with a new one on 12 Dec and it uses 25% less power" and got "False".
+  it("gets no verdict, true or false: nothing was changed on that meter", () => {
+    for (const v of ["false", "true", "likely", "not_proven"]) expect(notTheirs(r(v), true, false)).toBe(true);
+  });
+  it("still says too early when the dates are too short", () => expect(notTheirs(r("too_early"), true, false)).toBe(false));
+  it("leaves the made-up examples, the visitor's own file and claims about hours alone", () => {
+    expect(notTheirs(r("false"), true, true)).toBe(false);
+    expect(notTheirs(r("false"), false, false)).toBe(false);
+    expect(notTheirs(r("false", "share-only-23-8"), true, false)).toBe(false);
   });
 });

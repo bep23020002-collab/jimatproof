@@ -35,6 +35,19 @@ export function shortAnswer(c: Pick<ClaimResult, "id" | "claim" | "verdict" | "e
   return firstSentence(c.evidence);
 }
 
+/**
+ * Is this the visitor's own claim about a change, asked of the sample? Nothing was changed on that meter, so a true claim
+ * ("my new air conditioner uses 25% less") would get the same "False" as a made-up one. It gets no verdict then.
+ * "Too early" stays: that is about the dates, and it holds for any machine.
+ */
+export function notTheirs(r: Pick<TryResult, "check" | "verdict">, sample: boolean, madeUp: boolean): boolean {
+  return sample && !madeUp && r.check?.id === "change" && r.verdict !== "too_early";
+}
+
+/** What is said instead of a verdict. */
+export const CANT_JUDGE = "Can't judge yours";
+export const CANT_JUDGE_WHY = "Nothing was changed on this sample meter, so it cannot test your change.";
+
 /** The one sentence shown under the verdict on /try. */
 export function oneLine(r: Pick<TryResult, "needsDate" | "check" | "info" | "answer" | "question">): string {
   if (r.needsDate) return "Which day did it change?";

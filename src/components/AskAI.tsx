@@ -5,7 +5,7 @@ import type { TryResult } from "@/lib/agent/tryAgent";
 import { testPicked, whyReplaced } from "@/lib/agent/words";
 import { type ClaimInput, VERDICT_LABEL, type Verdict } from "@/lib/claims";
 import { EXAMPLES } from "@/lib/examples";
-import { oneLine } from "@/lib/short";
+import { CANT_JUDGE, CANT_JUDGE_WHY, notTheirs, oneLine } from "@/lib/short";
 import AiSteps from "./AiSteps";
 import { Asker } from "./Room";
 
@@ -23,6 +23,14 @@ export function onEnter(e: KeyboardEvent<HTMLTextAreaElement>) {
   if (e.key !== "Enter" || e.shiftKey) return;
   e.preventDefault();
   e.currentTarget.form?.requestSubmit();
+}
+
+/** Opens "Use your own meter" further down the page (components/TryIt.tsx). */
+function openOwnMeter() {
+  const d = document.getElementById("own-meter") as HTMLDetailsElement | null;
+  if (!d) return;
+  d.open = true;
+  d.scrollIntoView({ block: "start" });
 }
 
 const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Kuching", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
@@ -78,7 +86,8 @@ export default function AskAI({ input, sample, aiOn, first, days }: { input: Cla
   const examples = EXAMPLES.filter((x) => sample || !/\d Dec/.test(x.q));
   // The grey sentence in an empty box is one of the examples, and the button checks what the box shows.
   const shown = examples[0].q;
-  const line = r ? oneLine(r) : "";
+  const theirs = !!r && notTheirs(r, sample, !!example?.madeUp);
+  const line = !r ? "" : theirs ? CANT_JUDGE_WHY : oneLine(r);
   /** The test the AI chose, in words; nothing when simple rules chose it. */
   const picked = r && !r.pickedByCode ? testPicked(r) : undefined;
   return (
@@ -114,13 +123,18 @@ export default function AskAI({ input, sample, aiOn, first, days }: { input: Cla
 
       {r && (
         <div className="card ai-answer" ref={answer}>
-          <Asker mood={moodFor(r)} />
+          <Asker mood={theirs ? "flat" : moodFor(r)} />
           {r.question && r.question !== q.trim() && <p className="asked">“{r.question}”</p>}
           {r.pickedByCode && r.check && <p className="whose">Read as: “{r.check.claim}”</p>}
-          {r.verdict && sample && <p className="whose">{example?.madeUp ? `“${example.label}.” Made-up example, on` : "On"} {days ? `${days} days of ` : ""}the sample air conditioner:</p>}
-          {r.verdict && <p className={`bigverdict ${VERDICT_CLASS[r.verdict]}`}>{VERDICT_LABEL[r.verdict]}</p>}
+          {r.verdict && sample && !theirs && <p className="whose">{example?.madeUp ? `“${example.label}.” Made-up example, on` : "On"} {days ? `${days} days of ` : ""}the sample air conditioner:</p>}
+          {r.verdict && <p className={`bigverdict ${theirs ? "muted" : VERDICT_CLASS[r.verdict]}`}>{theirs ? CANT_JUDGE : VERDICT_LABEL[r.verdict]}</p>}
           {!r.verdict && r.info && !r.needsDate && <p className="bigverdict muted">Not tested</p>}
           <p className="explain">{line}</p>
+          {theirs && (
+            <button type="button" className="btn big" onClick={openOwnMeter}>
+              Use your own meter
+            </button>
+          )}
           {r.needsDate && r.question && (
             <div className="votes">
               {sample ? (
@@ -138,7 +152,7 @@ export default function AskAI({ input, sample, aiOn, first, days }: { input: Cla
             <p className="did2">
               <span className="who ai">AI</span> read it and picked a test: {picked}
               <br />
-              <span className="who code">Code</span> ran it and decided.{whyReplaced(r) && " It also threw out the AI’s advice."}
+              <span className="who code">Code</span> ran it {theirs ? `on the sample: ${oneLine(r).replace(/^While/, "while").replace(/^The/, "the")}` : "and decided."}{whyReplaced(r) && " It also threw out the AI’s advice."}
             </p>
           )}
           <p className="muted">{sourceText(r)}</p>
@@ -146,6 +160,8 @@ export default function AskAI({ input, sample, aiOn, first, days }: { input: Cla
             <summary>{r.check ? "Show the numbers" : "Tell me more"}</summary>
             {r.answer && (
               <>
+                {theirs && <p>This is about the sample air conditioner, not yours.</p>}
+                {example?.madeUp && r.check && <p>The claim is made up: nothing was fitted or changed. The AI repeats the claim&apos;s words.</p>}
                 {r.answer.appliance && (
                   <p>
                     <b>Probably:</b> {r.answer.appliance}
@@ -157,7 +173,7 @@ export default function AskAI({ input, sample, aiOn, first, days }: { input: Cla
                   Next: {r.answer.nextStep}
                   {r.nextStepWas && " (This tip is written by code, not by Gemini.)"}
                 </p>
-                <AiSteps r={r} />
+                <AiSteps r={r} noVerdict={theirs} />
               </>
             )}
             {r.info && <p>{r.info}</p>}

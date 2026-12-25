@@ -192,7 +192,7 @@ export default function TryIt({ sampleDays, earlier, switchTest, landlordRm, aiO
         {a ? <AskAI key={source} input={a} sample={isSample} aiOn={aiOn} first={isSample ? askFirst : null} days={useAll ? earlier!.days.total : undefined} /> : <p className="muted">{error ? "" : "Loading…"}</p>}
         {error && <p className="err">{error}</p>}
 
-        <details className="fold big">
+        <details id="own-meter" className="fold big">
           <summary>Use your own meter</summary>
           <div className="card">
             <div className="btns" style={{ marginTop: 0 }}>

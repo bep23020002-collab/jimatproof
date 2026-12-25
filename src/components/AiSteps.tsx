@@ -6,7 +6,7 @@ import { VERDICT_LABEL } from "@/lib/claims";
 const firstSentence = (s: string) => s.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? s;
 
 /** Who did what in one run: the AI's steps and the code's, taken from the record of that run. */
-export default function AiSteps({ r }: { r: TryResult }) {
+export default function AiSteps({ r, noVerdict = false }: { r: TryResult; /** The visitor's own claim, run on the sample: no verdict on it. */ noVerdict?: boolean }) {
   if (!r.answer || !r.trace?.length) return null;
   const call = [...r.trace].reverse().find((t) => t.name === r.answer!.basedOn);
   if (!call || !TEST_WORDS[call.name]) return null;
@@ -26,10 +26,10 @@ export default function AiSteps({ r }: { r: TryResult }) {
     },
     {
       who: "Code",
-      did: "ran the test on the meter and decided",
+      did: noVerdict ? "ran the test on the sample meter" : "ran the test on the meter and decided",
       what: (
         <>
-          {result?.evidence ?? result?.inWords ?? ""} {r.verdict && <b>{VERDICT_LABEL[r.verdict]}.</b>}
+          {result?.evidence ?? result?.inWords ?? ""} {r.verdict && !noVerdict && <b>{VERDICT_LABEL[r.verdict]}.</b>}
         </>
       ),
     },

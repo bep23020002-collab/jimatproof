@@ -88,7 +88,7 @@ export function whyReplaced(r: Pick<TryResult, "answer" | "check" | "nextStepWas
     const size = r.check?.evidence.match(/rule out a cut of (\d+)% or more/)?.[1];
     return `It says the change did nothing. The meter ${size ? `only rules out a cut of ${size}% or more` : "cannot show that"}.`;
   }
-  if (change && r.check?.verdict === "false" && promisesSaving(was)) return "It promises a saving that no test here has measured.";
+  if (change && r.check?.verdict === "false" && promisesSaving(was)) return "It talks about a saving that no test here has measured.";
   if (r.answer.basedOn.startsWith("check_time") && GENERIC_ADVICE.test(was)) return "General advice. No test here says that it would save anything.";
   if (unbackedDays(was, r.trace ?? [])) return "It names a number of days that no test had given.";
   if (change && r.check?.id === "change-other") return "For hours or the bill no short test settles it, so code gives a fixed answer.";
