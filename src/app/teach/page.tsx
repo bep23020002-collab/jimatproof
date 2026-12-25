@@ -20,7 +20,7 @@ export default function Teach() {
 
       <h2>1. Vote (2 minutes)</h2>
       <p>
-        These are real readings from one air conditioner in a student house. In some rounds nothing was changed, and people just used it less. In others, a computer then cut its power by 20%, to copy a better machine. For each one, vote: did
+        These are real readings from one air conditioner in a student house. In some rounds no change is on record, and people just used it less. In others, a computer then cut its power by 20%, to copy a better machine. For each one, vote: did
         the machine change, was it just used less, or is it too early to tell?
       </p>
       <table className="t">
@@ -98,8 +98,8 @@ export default function Teach() {
                       ? "People ran it for longer, so the total hid the change."
                       : `People also ran it for less time, so the total made a ${r.cutPct}% cut look like ${r.plainPct}%.`
                     : r.days < 7
-                      ? "With less than a week on each side nobody can know. (In fact nothing was changed: it was just used less.)"
-                      : "Nothing was changed. Under 10% up or down is normal."}
+                      ? "With less than a week on each side nobody can know. (No change is on record: it was just used less.)"
+                      : "No change is on record. Under 10% up or down is normal."}
                 </td>
               </tr>
             ))}
