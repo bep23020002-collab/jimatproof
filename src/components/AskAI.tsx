@@ -77,6 +77,9 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
   }
 
   const example = EXAMPLES.find((x) => x.q === r?.question);
+  const examples = EXAMPLES.filter((x) => sample || !/\d Dec/.test(x.q));
+  // The grey sentence in an empty box is one of the examples, and the button checks what the box shows.
+  const shown = examples[0].q;
   const line = r ? oneLine(r) : "";
   return (
     <>
@@ -84,25 +87,27 @@ export default function AskAI({ input, sample, aiOn, first }: { input: ClaimInpu
         className="ask"
         onSubmit={(e) => {
           e.preventDefault();
-          if (q.trim()) ask(q);
+          const claim = q.trim() ? q : shown;
+          setQ(claim);
+          ask(claim);
         }}
       >
-        <textarea rows={2} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onEnter} maxLength={300} placeholder="This plug saves 30%" aria-label="A claim about this appliance" />
-        <button className="btn primary big" disabled={busy || !q.trim()}>
+        <textarea rows={3} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onEnter} maxLength={300} placeholder={shown} aria-label="A claim about this appliance" />
+        <button className="btn primary big" disabled={busy}>
           {busy ? "Checking…" : "Check it"}
         </button>
       </form>
       {q.length >= 300 && <p className="muted">Only the first 300 characters are read.</p>}
-      <details className="fold">
+      <details className="fold" open>
         <summary>Examples</summary>
         <div className="chips">
-          {EXAMPLES.filter((x) => sample || !/\d Dec/.test(x.q)).map((x) => (
+          {examples.map((x) => (
             <button key={x.label} type="button" className="chip" disabled={busy} onClick={() => (setQ(x.q), ask(x.q))}>
               {x.label}
             </button>
           ))}
         </div>
-        <p className="muted">{aiOn ? "An AI picks the test. Code decides." : "Live AI is off here. Examples show its recorded answers."}</p>
+        <p className="muted">{aiOn ? "Examples show recorded AI answers." : "Live AI is off here. Examples show its recorded answers."}</p>
       </details>
       {error && <p className="err">{error}</p>}
       {busy && <p className="muted" aria-live="polite">{aiOn ? "This can take up to 30 seconds." : "Checking…"}</p>}

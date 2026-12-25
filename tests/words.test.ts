@@ -33,10 +33,11 @@ describe("few words on screen", () => {
   it("the front page stays under 60 words, wheels and hidden labels included", () => {
     expect(seen(home).length).toBeLessThanOrEqual(60);
   });
-  it.each([true, false])("/try stays under 30 words before the first question (AI on: %s)", (aiOn) => {
+  // The examples and who does what are open on purpose: without them a visitor does not see that an AI is at work.
+  it.each([true, false])("/try stays at 56 words or fewer before the first question (AI on: %s)", (aiOn) => {
     const page = renderToStaticMarkup(createElement(TryIt, { aiOn } as never));
     const box = renderToStaticMarkup(createElement(AskAI, { input: {} as never, sample: true, aiOn }));
-    expect(seen(page).length + seen(box).length).toBeLessThanOrEqual(30);
+    expect(seen(page).length + seen(box).length).toBeLessThanOrEqual(56);
   });
   it("what is drawn, what is real and whose machine it is stay visible", () => {
     const text = seen(home).join(" ");
@@ -48,6 +49,13 @@ describe("few words on screen", () => {
     expect(text).toContain("SAVES 30%");
     expect(seen(renderToStaticMarkup(createElement(TryIt, { aiOn: false } as never))).join(" ")).toContain("one sample air conditioner, not yours");
     expect(renderToStaticMarkup(createElement(AskAI, { input: {} as never, sample: true, aiOn: false }))).toContain("Live AI is off here");
+  });
+  it("the button on /try checks the sentence its box shows, and the examples are open", () => {
+    const box = renderToStaticMarkup(createElement(AskAI, { input: {} as never, sample: true, aiOn: false }));
+    expect(box).toContain(`placeholder="${EXAMPLES[0].q}"`);
+    expect(box).not.toMatch(/<button[^>]*disabled/);
+    expect(seen(box).join(" ")).toContain(EXAMPLES[0].label);
+    expect(seen(renderToStaticMarkup(createElement(TryIt, { aiOn: false } as never))).join(" ")).toContain("AI picks the test. Code decides.");
   });
   it("the limits that left the front page are open on /details", () => {
     const text = seen(how(false)).join(" ");

@@ -43,6 +43,7 @@
 .home [data-stage="sold"] .go { opacity: 0.35; transition: opacity 0.16s ease-out; }
 .home .days { position: absolute; left: 41%; top: 17.5%; width: 17%; height: 20%; border: 0; border-radius: 8px; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .home .quiet { display: grid; place-items: center; min-height: 44px; font-size: 15.5px; font-weight: 600; color: var(--soft); text-underline-offset: 3px; }
+.home button.quiet { width: 100%; padding: 0; border: 0; background: none; font-family: inherit; text-decoration: underline; cursor: pointer; }
 
 /* what the seller put away: slips in a jacket pocket */
 .home .bin { display: block; margin: 0; font-size: 14px; color: var(--soft); }

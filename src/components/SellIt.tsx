@@ -105,14 +105,17 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
   const root = useRef<HTMLElement>(null);
   const deck = useRef<number[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const next = useRef<HTMLButtonElement>(null);
+  const next = useRef<HTMLAnchorElement>(null);
   const restart = useRef(false);
   const soldAt = useRef(0);
+  /** When the way on opened: a key pressed once too often in the game must not leave the page. */
+  const doneAt = useRef(0);
   const reel = useRoll(root, opening);
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (done) {
+      doneAt.current = performance.now();
       next.current?.focus({ preventScroll: true });
       // On a short screen, or after many tries, the way on is just below the edge. Nothing moves when it already shows.
       next.current?.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
@@ -246,12 +249,12 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
               {!done && <Pocket hidden={hidden} leaving />}
               <div className="after">
                 <p className="lesson">{LESSON}</p>
-                <button ref={next} className="btn primary big" onClick={again}>
+                <a ref={next} className="btn primary big" href="/try" onClick={(e) => performance.now() - doneAt.current < 500 && e.preventDefault()}>
+                  Check what you were told
+                </a>
+                <button className="quiet" onClick={again}>
                   Play again
                 </button>
-                <a className="quiet" href="/try">
-                  Check a claim
-                </a>
               </div>
             </>
           )}

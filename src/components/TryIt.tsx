@@ -181,7 +181,7 @@ export default function TryIt({ sampleDays, earlier, switchTest, landlordRm, aiO
           <h1>What were you told?</h1>
           <p className="lead">
             {isSample || !a
-              ? "Checked on one sample air conditioner, not yours."
+              ? "AI picks the test. Code decides. Checked on one sample air conditioner, not yours."
               : isPublic
                 ? "Checked on an office air conditioner in Bangkok, from public data."
                 : "Checked on the file you loaded."}
