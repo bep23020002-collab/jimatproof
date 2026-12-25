@@ -340,6 +340,10 @@
     {
       "at": "2026-12-24T16:20:26.000Z",
       "text": "Three more AI agents read the public site as first-time visitors. Fixed: the page said that the agent caught the mix-up of the two units, but it only caught that the hours did not fit; the plan of 25 °C said that the meter can prove it, although this test cannot judge a temperature setting, so code now refuses the plan; \"too early to tell\" is now an answer in the game; a sentence that denies a change, or is about another machine, no longer gets a verdict. New: one recorded run is shown step by step, with what the AI did, what code did, and the advice that code threw out. No test and no result changed."
+    },
+    {
+      "at": "2026-12-25T04:56:14.000Z",
+      "text": "Two AI reviewers found wording that said too much. \"Any cut of 10% or more would have shown\" is now \"these readings rule out a cut of 10% or more\": how often the test finds a 10% cut is another figure, about half the time in 14 days. The 3% in the UTeM study is the authors' own calculation, not a bill before and after, so a sentence that read it that way is gone. A claim that a plug-in device saves electricity is now tested as power, the only way such a device can save. When the AI promises a saving that no test has measured, code replaces the advice. No rule for power claims and no result changed."
     }
   ],
   "identify": {

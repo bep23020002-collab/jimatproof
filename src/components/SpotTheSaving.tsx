@@ -28,8 +28,8 @@ function why(r: Round, a: Vote): { title: string; text: string; checker: string 
     };
   if (r.days < 7)
     return {
-      title: a === "early" ? "That is the honest answer." : "It was just used less.",
-      text: `Nothing was changed: ${r.days === 1 ? "it was one quiet day after a busy one" : "people ran it for less time"}. But ${r.days === 1 ? "one day" : `${r.days} days`} cannot show that.`,
+      title: a === "early" ? "That is the best answer." : a === "luck" ? "It happens to be true, but nobody could know it yet." : "It was just used less.",
+      text: `Nothing was changed: ${r.days === 1 ? "it was one quiet day after a busy one" : "people ran it for less time"}. But ${r.days === 1 ? "one day" : `${r.days} days`} cannot show that, so “too early to tell” is the best answer.`,
       checker: "Too early to tell. It needs 7 days before and 7 days after.",
     };
   return {
@@ -120,7 +120,7 @@ export default function SpotTheSaving({ rounds, audit, totalDays }: { rounds: Ro
             ) : (
               <>
                 <p className={`reveal ${right(answers[i], r) ? "ok-t" : "bad-t"}`}>
-                  {right(answers[i], r) ? "✓ Right. " : "✗ Wrong. "}
+                  {!right(answers[i], r) ? "✗ Wrong. " : r.days < 7 && answers[i] === "luck" ? "✓ A lucky guess. " : "✓ Right. "}
                   <span>{why(r, answers[i]).title}</span>
                 </p>
                 <p>{why(r, answers[i]).text}</p>
@@ -222,7 +222,7 @@ function OthersCard({ o }: { o: OtherUnits }) {
       <b>And on air conditioners that are not mine? {ran.length} office units in Bangkok, from a public dataset</b>
       <p>
         With my rules unchanged, week against week over six months: the total “saved” in <b>{t.totalFalse} of {t.comparisons.toLocaleString("en")}</b>, JimatProof in{" "}
-        <b className="bad-t">{t.jimatproofFalse}</b>. All {t.jimatproofFalse} came from the {ran.length - steady.length} units whose power swings with the load. On the {steady.length === 1 ? "one unit" : `${steady.length} units`} that
+        <b className="bad-t">{t.jimatproofFalse}</b> (it judged {t.comparisons - t.tooEarly} and called the rest too early). All {t.jimatproofFalse} came from the {ran.length - steady.length} units whose power swings with the load. On the {steady.length === 1 ? "one unit" : `${steady.length} units`} that
         {steady.length === 1 ? " draws" : " draw"} a steady power: <b className="ok-t">{sum(steady, (u) => u.weekAgainstWeek.jimatproofFalse)} of {sum(steady, (u) => u.weekAgainstWeek.comparisons)}</b>.
       </p>
       <p style={{ marginBottom: 0 }}>

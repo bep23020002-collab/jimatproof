@@ -216,7 +216,7 @@ function powerMoved(f: ChangeFacts, capital = true): string {
 /** The smallest tested cut that the readings rule out. Smaller ones may still be there: "not 30%" is not "nothing". */
 function ruledOut(f: ChangeFacts): string {
   const i = f.claimP.findIndex((p) => p !== null && p < 0.05);
-  return i < 0 ? "" : `Any cut of ${CLAIM_SIZES[i] + CLAIM_MARGIN}% or more would have shown; a smaller one could still be hidden.`;
+  return i < 0 ? "" : `These readings rule out a cut of ${CLAIM_SIZES[i] + CLAIM_MARGIN}% or more; a smaller one could still be hidden.`;
 }
 
 
@@ -228,7 +228,7 @@ export function judgeChange(f: ChangeFacts, metric: UseMetric = "avgW", claimedP
   const label = USE_METRIC[metric].label;
   const claim = claimedPct === null ? `The change made ${whenText(f.at)} cut its ${label}.` : `The change made ${whenText(f.at)} cut its ${label} by ${claimedPct}%.`;
   const rule = `Only for appliances that draw a steady power (most uses within ${STEADY_SPREAD_PCT}% of each other, on each side of the change). Needs about a week of uses on each side. True only if uses after the change are at least ${MIN_DROP_PCT}% lower and luck alone (whole days shuffled) explains it less than 5% of the time.${
-    claimedPct === null ? "" : ` False if even a cut ${CLAIM_MARGIN} points smaller than claimed would have shown, and luck would hide it less than 5% of the time.`
+    claimedPct === null ? "" : ` False if the readings rule out even a cut ${CLAIM_MARGIN} points smaller than claimed: luck would hide one less than 5% of the time.`
   }${metric === "avgW" ? " It tests the power drawn in each use, thermostat pauses included, because the total also moves with how long people run it." : ""}`;
   if (!f.weekEachSide)
     return {
@@ -282,6 +282,12 @@ const TIME_WORDS = /\b(timers?|schedules?|scheduled|(switch|turn)(es|ed|ing)?( \
 const SETTING_WORDS = /\b(thermostat|set ?point|temperature|(eco|sleep) mode|set(ting)? (it |the \w+ )?(to|at) \d{2}|\d{2} ?(°|degrees?\b|deg\b|c\b)|degrees? (warmer|cooler|higher|lower))|°c/i;
 const TOTAL_WORDS = /\b(sav(e|es|ed|ing|ings)|bills?|ringgit|costs?|money|kwh|electricity|energy|usage|total|units|uses? less|used less)\b|\bRM ?\d/i;
 
+/** A plug-in "saver" can only save by making the machine draw less power, so its claim is testable even when it is put as "saves 30% electricity". */
+const GADGET_WORDS = /\b((power|energy|electricity)[- ]?(savers?|saving (device|plug|box|gadget)s?)|savers?|plug-in (device|box|gadget))\b/i;
+export function isGadget(question: string | null): boolean {
+  return Boolean(question && GADGET_WORDS.test(question));
+}
+
 /**
  * A timer cuts hours and a bill moves with how long people run things, so testing either as power gives a confident
  * wrong answer: an AI reviewer typed "a timer cut the bill by 40%" and got "False" from a power test.
@@ -291,7 +297,7 @@ export function changeAbout(question: string | null): ChangeAbout | null {
   if (!question) return null;
   if (TIME_WORDS.test(question)) return "running_time";
   if (SETTING_WORDS.test(question)) return "thermostat_setting";
-  if (POWER_WORDS.test(question)) return "power";
+  if (GADGET_WORDS.test(question) || POWER_WORDS.test(question)) return "power";
   return TOTAL_WORDS.test(question) ? "bill_or_total" : null;
 }
 
@@ -310,7 +316,16 @@ export function judgeNotPower(f: ChangeFacts, about: Exclude<ChangeAbout, "power
       ? `This is about how long it runs, and people change that from week to week anyway.${timeSeen ? ` When code cut the running time by 20%, this meter noticed in only ${timeSeen.checker} of ${timeSeen.comparisons} tests.` : ""} So it cannot say yes or no.`
       : about === "thermostat_setting"
         ? "A warmer setting does not make the machine draw less while it runs. It makes it stop sooner and for longer, and this test can miss that. So it cannot say yes or no."
-        : "A bill also depends on how long people run it, so this meter cannot say yes or no.";
+        : "";
+  // The question most people ask. Two answers, because the meter knows one and not the other.
+  if (about === "bill_or_total")
+    return {
+      id: "change-other",
+      claim,
+      verdict: "not_proven",
+      evidence: `The machine: ${powerMoved(f, false)} ${ruledOut(f)} The bill: this meter cannot say, because a bill also depends on how long people run it.${ruledOut(f) ? " A bigger saving could only come from running it less." : ""}`.replace(/ {2,}/g, " "),
+      rule,
+    };
   return { id: "change-other", claim, verdict: "not_proven", evidence: why + power, rule };
 }
 

@@ -93,7 +93,7 @@ describe("a claim that names a size", () => {
   it("nothing changed: a claimed 30% is false, not just unproven", () => {
     const r = claimChange(input(895), at, "avgW", "all", 30);
     expect(r.verdict).toBe("false");
-    expect(r.evidence).toContain("Any cut of 10% or more would have shown");
+    expect(r.evidence).toContain("rule out a cut of 10% or more");
     expect(claimChange(input(895), at).verdict).toBe("not_proven");
   });
   it("a real 30% cut: the claim holds", () => {
@@ -129,6 +129,10 @@ describe("claims about hours or the bill are not judged as power", () => {
     expect(changeAbout("My new thermostat setting of 25 degrees on 10 Dec saved 20%")).toBe("thermostat_setting");
     expect(changeAbout("Since 10 Dec we set it to 26 and the power fell by 20%")).toBe("thermostat_setting");
     expect(changeAbout("The new filter from 10 Dec saves 15%")).toBe("bill_or_total");
+    // A device that is only plugged in can only work through the power, however the seller puts it.
+    expect(changeAbout("The seller says the plug-in saver I fitted on 14 Dec cuts my electricity by 30%.")).toBe("power");
+    expect(changeAbout("The seller says this plug-in saver I fitted on 10 Dec saves 30% electricity")).toBe("power");
+    expect(changeAbout("This new timer saver from 5 Dec cut the bill")).toBe("running_time");
     expect(changeAbout("I fitted it on 14 Dec and it draws 20% less")).toBe("power");
   });
   it("never answers True or False, and says what the power did", () => {

@@ -8,7 +8,7 @@ import AiSteps, { OneRun } from "./AiSteps";
 const VERDICT_CLASS: Record<Verdict, string> = { true: "ok-t", likely: "ok-t", false: "bad-t", unlikely: "bad-t", not_proven: "muted", too_early: "muted" };
 
 export const EXAMPLES = [
-  "The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.",
+  "The seller says the plug-in saver I fitted on 14 Dec cuts my electricity by 30%.",
   "It's mostly used in the evening.",
   "Nobody runs it during office hours, 9 to 5.",
   "My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.",
@@ -149,6 +149,22 @@ export default function AskAI({ input, sample, aiOn, run, first }: { input: Clai
                   ? (r.info ?? "The AI is not available, and the simple rules could not read this sentence, so there is no answer. Try English, with a date and a size (“since 10 Dec it uses 15% less power”), or a sentence about when it runs (“Nobody uses it after midnight”).")
                   : "The fixed checks on this page need no AI and still work."}
             </p>
+          )}
+          {r.needsDate && r.question && (
+            <div className="btns">
+              {sample ? (
+                <>
+                  {["1 Dec", "7 Dec", "14 Dec"].map((d) => (
+                    <button key={d} type="button" className="btn" disabled={busy} onClick={() => { const next = `${r.question} (changed on ${d})`; setQ(next); ask(next); }}>
+                      On {d}
+                    </button>
+                  ))}
+                  <span className="muted" style={{ alignSelf: "center" }}>The sample has readings from 24 Nov to 22 Dec 2026.</span>
+                </>
+              ) : (
+                <span className="muted">Add the date to your sentence, for example “on 10 July”.</span>
+              )}
+            </div>
           )}
           <AiSteps r={r} />
           {r.check && r.pickedByCode && <p className="muted">Rule: {r.check.rule}</p>}

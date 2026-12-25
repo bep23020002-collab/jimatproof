@@ -172,7 +172,7 @@ export default function Dashboard({ state, run }: { state: AppState; run: TryRes
                 “It used {state.earlier.rounds[0]?.plainPct}% less electricity.” <em>Real saving, or luck?</em>
               </h1>
               <p>
-Using it less also cuts a bill. But it does not prove that a gadget, a setting or a new machine worked. JimatProof, a student project, checks a power meter to tell the two
+People buy “power savers” because of numbers like this. But using less also cuts a bill, and proves nothing about the gadget. JimatProof, a student project, checks a power meter to tell the two
                 apart. {run ? <a href="#run">An AI picks the test, code does the numbers</a> : "An AI picks the test, code does the numbers"}, and when it is not sure, it says so.
               </p>
             </div>
@@ -199,9 +199,10 @@ Using it less also cuts a bill. But it does not prove that a gadget, a setting o
                     </a>
                   ))}
                 </div>
-                <p className="muted" style={{ marginBottom: 0 }}>
-                  Plug-in “savers” are still sold in Malaysia. Researchers at UTeM tested one that was advertised to save 15% to 40%: the air
-                  conditioner drew 743.8 W before and 743 W after, and the bill fell by about 3% (<a href="https://www.thestar.com.my/news/true-or-not/2026/11/11/quickcheck-can-plug-in-energy-saving-devices-cut-your-electricity-bill">The Star, Nov 2026</a>).
+                <p style={{ margin: "14px 0 0" }}>
+                  <b>Why check?</b> In 2025 the UK consumer group Which? tested eight plug-in “energy savers” and <a href="https://www.which.co.uk/policy-and-insight/article/illegal-and-potentially-dangerous-scam-eco-plugs-still-widely-available-to-buy-on-online-marketplaces-which-investigation-warns-a6edD7x0ZG5S">found no evidence that they worked</a>. Malaysia&apos;s Energy Commission has{" "}
+                  <a href="https://www.st.gov.my/has-any-energy-saving-device-esd-been-approved-energy-commission">never approved one</a>. When UTeM researchers tested one that was advertised to save 15% to 40%, they <a href="https://ijeeas.utem.edu.my/ijeeas/article/view/6093">put the saving at about 3%</a>, or RM5.27 a month, for a device{" "}
+                  <a href="https://www.thestar.com.my/news/true-or-not/2026/11/11/quickcheck-can-plug-in-energy-saving-devices-cut-your-electricity-bill">priced at RM200 to RM300</a>. If you buy one and then happen to use less, your bill says that it worked.
                 </p>
               </div>
             </section>
@@ -482,6 +483,9 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                   <p>
                     <b>{plan.output.action}</b>
                   </p>
+                  {(() => {
+                    const expected = (
+                      <>
                   <p>{plan.output.why}</p>
                   <div className="grid2">
                     <div className="kpi">
@@ -501,6 +505,17 @@ SEB charges the whole month at the rate of the band the house's total falls in; 
                     </div>
                   </div>
                   <p className="muted">Assumption: {plan.output.estimate.assumption}</p>
+                      </>
+                    );
+                    return refusedPlan ? (
+                      <details className="math">
+                        <summary>What Gemini expected this to save (not used: the plan is refused)</summary>
+                        {expected}
+                      </details>
+                    ) : (
+                      expected
+                    );
+                  })()}
                   {plan.output.firstIdea && (
                     <div className="conflict">
                       <b>The agent changed its mind after code checked its first idea</b>

@@ -26,6 +26,19 @@ export function saysNoEffect(text: string): boolean {
   return /\b(no|zero|without( any)?) (real |actual |measurable |meaningful |significant )?(effect|difference|impact|benefit|savings?)\b|\b(does|did|do) (nothing|not (work|reduce|cut|save|lower))\b|\b(doesn't|didn't) (work|reduce|cut|save|lower|do anything)\b/i.test(text);
 }
 
+/**
+ * "A 10% cut would have shown clearly" is about how often the test finds such a cut, which is another figure (a 10% cut
+ * is found about half the time in 14 days). The check only says which cuts these readings rule out.
+ */
+export function saysWouldShow(text: string): boolean {
+  return /\bwould (have )?((clearly|definitely|easily|certainly|surely) )?(show(n|ed)?( up)?|be(en)? (\w+ )?(visible|seen|clear|obvious|noticeable|detected)|appear(ed)?)\b/i.test(text);
+}
+
+/** "You can save more than 30% by running it an hour less": a promise no test here has measured, even when every number in it is known. */
+export function promisesSaving(text: string): boolean {
+  return /\b(can|could|will|would|should|to|by)\b[^.]{0,60}\b(sav(e|es|ing|ings)|cut|cuts|lower|lowers|reduce|reduces|improve|improves)\b|\bproven way\b/i.test(text);
+}
+
 /** Advice to move the use to another hour or to solar power: no check here says that it would save anything. */
 export const GENERIC_ADVICE = /\b(solar|off-?peak|peak|tariffs?|shift(ing)?|rates?)\b/i;
 
@@ -47,7 +60,7 @@ export function filledIn(args: Record<string, unknown>): string[] {
   if (typeof args.at === "string") {
     const [day, time] = args.at.split(" ");
     const d = new Date(`${day}T00:00:00Z`);
-    out.push(Number.isNaN(d.getTime()) ? args.at : `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}${time ? `, ${time}` : ""}`);
+    out.push(Number.isNaN(d.getTime()) ? args.at : `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}${time && time !== "00:00" ? `, ${time}` : ""}`);
   }
   const pct = args.claimedPct ?? args.cutPct;
   if (pct !== undefined) out.push(`${pct}%`);
@@ -63,9 +76,10 @@ export function whyReplaced(r: Pick<TryResult, "answer" | "check" | "nextStepWas
   if (!was || !r.answer || r.answer.basedOn === "days_to_prove") return null;
   const change = r.answer.basedOn === "check_change";
   if (change && r.check?.verdict !== "true" && saysNoEffect(was)) {
-    const size = r.check?.evidence.match(/Any cut of (\d+)% or more/)?.[1];
+    const size = r.check?.evidence.match(/rule out a cut of (\d+)% or more/)?.[1];
     return `It says the change did nothing. The meter ${size ? `only rules out a cut of ${size}% or more` : "cannot show that"}.`;
   }
+  if (change && r.check?.verdict === "false" && promisesSaving(was)) return "It promises a saving that no test here has measured.";
   if (r.answer.basedOn.startsWith("check_time") && GENERIC_ADVICE.test(was)) return "General advice. No test here says that it would save anything.";
   if (unbackedDays(was, r.trace ?? [])) return "It names a number of days that no test had given.";
   if (change && r.check?.id === "change-other") return "For hours or the bill no short test settles it, so code gives a fixed answer.";

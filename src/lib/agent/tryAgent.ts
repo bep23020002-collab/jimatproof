@@ -3,12 +3,12 @@
 // come from code; Gemini only picks the check, fills in its parameters and writes the words, and
 // its words must pass the number guard.
 
-import { type ChangeAbout, type ChangeFacts, type ClaimInput, type ClaimResult, type ShareKind, type Verdict, changeAbout, changeFacts, deniesChange, fromTable, judgeChange, judgeNotPower, noteHour, claimHotter, claimInverter, claimNightOnly, claimTimeShare } from "../claims";
+import { type ChangeAbout, type ChangeFacts, type ClaimInput, type ClaimResult, type ShareKind, type Verdict, changeAbout, changeFacts, deniesChange, isGadget, fromTable, judgeChange, judgeNotPower, noteHour, claimHotter, claimInverter, claimNightOnly, claimTimeShare } from "../claims";
 import { type EarlierSummary, proofFor } from "../earlier";
 import { powerCurve } from "../validate";
 import { type FunctionDeclaration, type ToolCallTrace, geminiConfigured, runAgent } from "./gemini";
 import { allowedNumbers, checkObject } from "./guard";
-import { GENERIC_ADVICE, saysNoEffect, unbackedDays } from "./words";
+import { GENERIC_ADVICE, promisesSaving, saysNoEffect, saysWouldShow, unbackedDays } from "./words";
 
 export { saysNoEffect, unbackedDays };
 
@@ -41,6 +41,8 @@ export interface TryResult {
   nextStepWas?: string;
   /** Gemini was not available, so code read the claim itself. */
   pickedByCode?: boolean;
+  /** The sentence is about a change but gives no date: the page asks for one. */
+  needsDate?: boolean;
   /** Said by code when no test fits but something useful is known. */
   info?: string;
   /** Can this server ask Gemini at all? Set by the API route, so the page does not offer a live run it cannot make. */
@@ -69,7 +71,7 @@ Rules:
 - Never compute numbers yourself. Run a check (a tool) and quote its numbers exactly.
 - The tool's verdict is final. Explain it; never contradict it or soften it.
 - Plain English a student or parent understands. No variable names, no statistics jargon ("luck alone would do this 3% of the time", not "p-value"). In nextStep, give a number of days only if a check returned it.
-- A meter can rule out a cut of a given size; it cannot prove that something has no effect at all. Never write that a device or change "does nothing", "has no effect" or "made no real difference".
+- A meter can rule out a cut of a given size; it cannot prove that something has no effect at all. Never write that a device or change "does nothing", "has no effect" or "made no real difference". Say it as "the readings rule out a cut of X% or more"; never that a cut "would have shown" or "would have been seen": how often the test finds a cut is another figure.
 - If no check can test the claim, say so and set basedOn to "none".
 - The home is in Malaysia (tropical: homes are cooled, not heated). Common large loads: air conditioners (a fixed-speed unit draws a steady 700–1,500 W and stops fully between runs; an inverter unit varies its power), water heaters, rice cookers, kettles, irons, washing machines; fridges cycle at 100–200 W.
 - The next step must be about data or a test that would settle the question (how long to log, what to change and when, what to compare). No generic energy tips, no tariff or off-peak advice.`;
@@ -125,6 +127,8 @@ function tools(a: ClaimInput, long?: LongRecord, question: string | null = null)
         const about = changeAbout(question) ?? (["running_time", "bill_or_total", "thermostat_setting"].includes(String(x.about)) ? (x.about as ChangeAbout) : "power");
         const r = about === "power" ? judgeChange(facts, "avgW", size) : judgeNotPower(facts, about, size, long?.timeSeen);
         if (claimed > 0 && claimed < 10) r.evidence += ` (You said ${claimed}%. A change under 10% is too small for this test.)`;
+        if (about === "power" && isGadget(question) && !/\b(power|watts?)\b/i.test((question ?? "").replace(/power[- ]?sav\w+/gi, "")) && (r.verdict === "false" || r.verdict === "not_proven"))
+          r.evidence = `A plug-in device can only save by making the machine draw less power, so that was tested. ${r.evidence}${r.verdict === "false" ? " If the bill fell by that much, most of it came from something else." : ""}`;
         // Only worth saying when the visitor named an hour.
         return /\d\s*(am|pm)\b|\d:\d\d|\bnoon\b/i.test(question ?? "") ? noteHour(r, ready, t) : r;
       },
@@ -243,7 +247,9 @@ No claim was typed. Read this meter for a non-engineer:
     if (answer.basedOn === "check_change" && check?.verdict !== "true") {
       if (saysNoEffect(answer.explanation))
         return { source: "code-only", question: q, answer: null, verdict: check?.verdict ?? null, check, model, trace, rejected: answer, reason: "Gemini wrote that the change has no effect at all, which a meter cannot show, so its words were not used.", at };
-      if (saysNoEffect(answer.nextStep))
+      if (saysWouldShow(answer.explanation))
+        return { source: "code-only", question: q, answer: null, verdict: check?.verdict ?? null, check, model, trace, rejected: answer, reason: "Gemini wrote that a cut would surely have been seen. The test only says which cuts these readings rule out, so its words were not used.", at };
+      if (saysNoEffect(answer.nextStep) || (check?.verdict === "false" && promisesSaving(answer.nextStep)))
         return { source: "gemini", question: q, answer: { ...answer, nextStep: safeStep }, nextStepWas: answer.nextStep, verdict: check?.verdict ?? null, check, model, trace, at };
     }
     // Gemini answered this one with "14 days" and nothing else.
@@ -322,6 +328,14 @@ export function otherMachine(question: string): string | null {
   return question.match(/\b(fridge|refrigerator|freezer|washing machine|washer|dryer|kettle|rice cooker|oven|microwave|tv|television|computer|laptop|lamps?|lights?|bulbs?|water heater|shower|fan(?! speed))\b/i)?.[0].toLowerCase() ?? null;
 }
 
+/** "It uses less since I cleaned it last week": a change with an effect, but no date the readings can be split at. */
+export function changeWithoutDate(question: string): boolean {
+  return (
+    /\b(since|clean(ed|ing)|fitt(ed|ing)|install(ed|ing)|replac(ed|ing)|servic(ed|ing)|repair(ed|ing)|fix(ed|ing)|plugged|bought|switched|new (filter|remote|thermostat|unit|aircon|air ?conditioner|gadget|timer|plug))\b/i.test(question) &&
+    /\b(less|sav(e|es|ed|ing)|cut|cuts|lower|cheaper|half|third|quarter|reduc\w*|drop\w*|efficient)\b|%/i.test(question)
+  );
+}
+
 /** With Gemini busy, capped or missing, code can still read the simplest claims. No AI words, and the page says so. */
 export function withoutGemini(a: ClaimInput, question: string | null, reason: string, long?: LongRecord): TryResult {
   const at = new Date().toISOString();
@@ -339,8 +353,9 @@ export function withoutGemini(a: ClaimInput, question: string | null, reason: st
   if (!check && gadget)
     return {
       ...none,
-      info: "Nobody measured your gadget, so there is no answer about it here. What is known: Malaysia's Energy Commission says it has never approved an energy-saving device, and when UTeM researchers tested a plug-in one, the air conditioner drew 743.8 W before and 743 W after, and the bill fell by about 3%, far from the 15% to 40% advertised. To test yours, you need power readings from the same appliance: a week before and a week after.",
+      info: "Nobody measured your gadget, so there is no answer about it here. What is known: Malaysia's Energy Commission says it has never approved an energy-saving device, and when UTeM researchers tested a plug-in one, they put the saving at about 3%, far from the 15% to 40% advertised. To test yours, you need power readings from the same appliance: a week before and a week after.",
     };
+  if (!check && changeWithoutDate(question)) return { ...none, needsDate: true, info: "When was it changed? The test compares the readings before and after that day." };
   return check ? { ...none, verdict: check.verdict, check, pickedByCode: true } : none;
 }
 

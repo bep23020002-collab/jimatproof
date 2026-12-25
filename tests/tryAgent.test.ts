@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { kindMismatch, parseTryInput, readChange, readHours, otherMachine, runTryAgent } from "@/lib/agent/tryAgent";
+import { kindMismatch, parseTryInput, readChange, readHours, changeWithoutDate, otherMachine, runTryAgent } from "@/lib/agent/tryAgent";
 import { analyse, claimTimeShare, timeShare } from "@/lib/claims";
 import { type Reading, localTime } from "@/lib/readings";
 import { takeLiveRun, tryKey } from "@/lib/tryStore";
@@ -251,7 +251,7 @@ describe("who did what in a run", () => {
     expect(filledIn({ cutPct: 20 })).toEqual(["20%"]);
   });
   it("gives the reason code had for replacing the advice, or none", () => {
-    const check = { id: "change", claim: "c", verdict: "false" as const, evidence: "Any cut of 10% or more would have shown; a smaller one could still be hidden.", rule: "r" };
+    const check = { id: "change", claim: "c", verdict: "false" as const, evidence: "These readings rule out a cut of 10% or more; a smaller one could still be hidden.", rule: "r" };
     const answer = { appliance: "", claimTested: "", basedOn: "check_change" as const, explanation: "e", nextStep: "n" };
     expect(whyReplaced({ answer, check, trace: [], nextStepWas: "Since the device did not reduce the power draw, remove it." })).toContain("only rules out a cut of 10% or more");
     expect(whyReplaced({ answer, check, trace: [], nextStepWas: "Log for 5 more days." })).toContain("no test had given");
@@ -277,5 +277,23 @@ describe("sentences that must not get a verdict", () => {
     expect(deniesChange("Setting it to 25 instead of 23 since 10 Dec did not cut its power by 20%")).toBe(true);
     expect(deniesChange("The filter I changed on 10 Dec made no difference")).toBe(true);
     for (const x of ["The seller says the plug-in energy saver I fitted on 14 Dec at 8 am cut its power by 30%.", "My landlord says a timer I set on 5 Dec at 6 pm cut the bill by 40%.", "Nobody runs it during office hours, 9 to 5.", "I cleaned the filter on 10 Dec and now it uses 15% less power."]) expect(deniesChange(x)).toBe(false);
+  });
+});
+
+import { promisesSaving, saysWouldShow } from "@/lib/agent/words";
+describe("claims the test does not support, and a change with no date", () => {
+  it("knows the difference between ruling a cut out and being sure to see one", () => {
+    for (const x of ["A cut of 10% or more would have clearly shown up.", "Even 25% would have been visible.", "a real drop would show clearly".replace("show clearly", "clearly show")]) expect(saysWouldShow(x)).toBe(true);
+    for (const x of ["The readings rule out a cut of 10% or more.", "Power rose by 1.3%, so 30% does not fit.", "That would need a longer test."]) expect(saysWouldShow(x)).toBe(false);
+  });
+  it("does not let the AI promise a saving that no test has measured", () => {
+    // Gemini wrote this on 25 Dec 2026; every number in it was known, so the number guard let it through.
+    expect(promisesSaving("Since this appliance draws about 879 W while running, you can save more than the promised 30% by simply running it for one hour less each day.")).toBe(true);
+    expect(promisesSaving("Ask for proof: a week of meter readings before and a week after, on the same appliance.")).toBe(false);
+  });
+  it("asks when it was changed instead of giving up", () => {
+    expect(changeWithoutDate("My aircon uses less electricity since I cleaned it last week")).toBe(true);
+    expect(changeWithoutDate("The technician serviced it last Monday and says it now saves me a third on electricity")).toBe(true);
+    for (const x of ["It mostly runs in the evening", "My uncle likes it", "The kids leave it on all night while they sleep"]) expect(changeWithoutDate(x)).toBe(false);
   });
 });
