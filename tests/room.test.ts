@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { moodFor } from "@/components/AskAI";
 import { odds } from "@/components/HowItWorks";
-import { BUYS, pose, reach, take } from "@/components/Room";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import Room, { BUYS, pose, reach } from "@/components/Room";
 import { reactionTo } from "@/components/SellIt";
+import { billLength } from "@/components/stage/cast";
 import game from "../data/seller-game.json";
 
 const n = (p: number, part: string) => Number(String(pose(p)[part].transform).match(/-?[\d.]+/)![0]);
@@ -19,13 +22,11 @@ describe("the room follows the number, in proportion", () => {
       expect([pose(p).more.opacity, pose(p).less.opacity]).toEqual(p < 0 ? [1, 0] : [0, 1]);
     }
   });
-  it("the bill and the clock grow with the electricity used, not more and not less", () => {
+  it("the bill grows with the electricity used, not more and not less, moving or still", () => {
     const paper = (p: number) => n(p, "paper") - n(100, "paper");
     for (const p of game.threeDays) {
       expect(paper(p) / paper(0)).toBeCloseTo((100 - p) / 100, 6);
-      expect(n(p, "hour") / n(0, "hour")).toBeCloseTo((100 - p) / 100, 6);
-      expect(n(p, "pie1") + n(p, "pie2")).toBeCloseTo(n(p, "hour"), 6);
-      expect(n(p, "hour")).toBeLessThan(360);
+      expect(billLength(p) / billLength(0)).toBeCloseTo((100 - p) / 100, 9);
     }
   });
   it("the air conditioner blows harder for more, and rests at the best number", () => {
@@ -59,9 +60,14 @@ describe("one button: she decides, by a fixed limit", () => {
     for (const p of game.threeDays) expect(reach(p) === 1).toBe(p >= BUYS);
     expect(reach(BUYS - 1)).toBeLessThan(0.85);
   });
-  it("the plug leaves with her hand from where it was", () => {
-    expect(take(0).plug.transform).toBe("translate(0px, 0px)");
-    expect(take(0).reach.transform).toBe(pose(BUYS).reach.transform);
+  it("the plug is in one hand only: his until she buys, then hers, and the RM200 is his", () => {
+    const seen = (mood: string, sold: boolean, stamped = false) => [...renderToStaticMarkup(createElement(Room, { opening: -103, mood, sold, stamped })).matchAll(/src="\/art\/(arm|hand|note|aunty-\w+)\.webp"/g)].map((m) => m[1]);
+    for (const mood of ["worry", "look", "glare", "no", "flat", "hope"]) {
+      expect(seen(mood, false).filter((x) => x === "arm")).toHaveLength(1);
+      expect(seen(mood, false).some((x) => ["hand", "note", "aunty-joy", "aunty-shock"].includes(x))).toBe(false);
+    }
+    expect(new Set(seen("joy", true))).toEqual(new Set(["aunty-joy", "hand", "note"]));
+    expect(new Set(seen("shock", true, true))).toEqual(new Set(["aunty-shock"]));
   });
   it("the tries stated on /details are what every order of the real numbers gives", () => {
     const o = odds();

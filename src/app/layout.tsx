@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://jimatproof.vercel.app"),
   title: "JimatProof: real saving, or luck?",
   description,
-  openGraph: { title, description, url: "/", siteName: "JimatProof", type: "website", images: [{ url: "/og.png", width: 1200, height: 630, alt: "Drawing: a woman frowns at a long electricity bill for one air conditioner while a hand holds out a plug with a tag: saves 30%." }] },
+  openGraph: { title, description, url: "/", siteName: "JimatProof", type: "website", images: [{ url: "/og.png", width: 1200, height: 630, alt: "AI-drawn picture: a woman frowns at a long electricity bill for one air conditioner while a hand holds out a plug with a tag: saves 30%." }] },
   twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
 };
 

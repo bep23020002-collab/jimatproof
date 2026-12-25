@@ -42,7 +42,7 @@ describe("few words on screen", () => {
   it("what is drawn, what is real and whose machine it is stay visible", () => {
     const text = seen(home).join(" ");
     // The caption says what is drawn and what is real; the bill in the picture says whose electricity it is.
-    expect(text).toContain("Drawn scene, real meter readings.");
+    expect(text).toContain("AI-drawn scene, real meter readings.");
     expect(text).toContain("One air conditioner");
     // Without this nobody knows why a plug is for sale: the title and the tag on it say what it claims to be.
     expect(text).toContain("This “power-saving” plug does nothing.");

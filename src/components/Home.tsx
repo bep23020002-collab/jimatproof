@@ -22,7 +22,7 @@ export default function Home({ game }: { game: SellerGame }) {
               This “power-saving” plug does nothing. <em>Can you sell it?</em>
             </h1>
           </div>
-          <p className="source">Drawn scene, real meter readings.</p>
+          <p className="source">AI-drawn scene, real meter readings.</p>
         </SellIt>
       </main>
     </div>

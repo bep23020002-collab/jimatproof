@@ -7,7 +7,9 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { VERDICT_LABEL } from "@/lib/claims";
-import Room, { BUYS, pose, take } from "./Room";
+import Room, { BUYS, pose } from "./Room";
+import { pic } from "./stage/cast";
+import { type Beat, play, type Play } from "./stage/play";
 
 export interface SellerGame {
   /** How much less the total was, in whole percent; minus means more. Sorted by size, no dates. */
@@ -16,9 +18,8 @@ export interface SellerGame {
 
 const PRICE = 200;
 const LESSON = "The plug did nothing. You picked lucky days.";
-/** Milliseconds: the number rolls, she takes the plug, the sale is held, the stamp plays. */
+/** Milliseconds: the number rolls, the sale is held, the stamp plays. */
 const ROLL = 560;
-const TAKE = 420;
 const HOLD = 1350;
 const STAMP = 1500;
 
@@ -56,8 +57,6 @@ function useRoll(root: React.RefObject<HTMLElement | null>, opening: number) {
   const show = (v: number) => {
     at.current = v;
     put(pose(v));
-    // The meter turns as fast as the electricity used.
-    root.current?.querySelector(".spin")?.getAnimations?.().forEach((a) => (a.playbackRate = (100 - v) / 100));
   };
   const stop = () => cancelAnimationFrame(frame.current);
   useEffect(() => stop, []);
@@ -78,17 +77,7 @@ function useRoll(root: React.RefObject<HTMLElement | null>, opening: number) {
       const from = at.current;
       run(ROLL, (t) => show(t === 1 ? to : from + (to - from) * (1 - (1 - t) ** 3.4)), end);
     },
-    /** Her hand is on the plug: she waits a moment, then takes it to her side. */
-    take() {
-      run(TAKE + 180, (t) => {
-        const k = Math.max(0, (t * (TAKE + 180) - 180) / TAKE);
-        put(take(k * k * (3 - 2 * k)));
-      });
-    },
-    taken() {
-      stop();
-      put(take(1));
-    },
+    value: () => at.current,
   };
 }
 
@@ -151,7 +140,6 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
   function sell() {
     setStage("sold");
     soldAt.current = performance.now();
-    reel.take();
     timer.current = setTimeout(() => {
       setStage("stamped");
       timer.current = setTimeout(() => setDone("played"), still() ? 0 : STAMP);
@@ -160,7 +148,6 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
   function skip() {
     if (!sold || done || performance.now() - soldAt.current < 700) return;
     clearTimeout(timer.current);
-    reel.taken();
     setStage("stamped");
     setDone("skipped");
   }
@@ -191,6 +178,18 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
   const reaction = reactionTo(now);
   const customer = rolling ? "…" : fresh ? "Does it save power?" : reaction.says(now);
   const mood = rolling ? "look" : stage === "stamped" ? "shock" : fresh ? "worry" : reaction.mood;
+  // The painted scene acts out the same state (stage/play.ts). Where it cannot be drawn, the still pictures in Room.tsx stay.
+  const scene = useRef<Play | null>(null);
+  const beat: Beat = { mood, stage, fresh, rolling, skipped: done === "skipped", n: hidden.length };
+  useEffect(() => {
+    const canvas = root.current?.querySelector("canvas");
+    if (canvas) scene.current = play(canvas, root.current!, reel.value, beat);
+    return () => scene.current?.close();
+    // The scene is opened once; what changes later goes through set().
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => scene.current?.set(beat));
+  useEffect(() => scene.current?.away(away), [away]);
   const tries = `Sold in ${hidden.length} ${hidden.length === 1 ? "try" : "tries"}.`;
   const start = pose(opening);
   const wheel = (name: string) => (
@@ -204,7 +203,7 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
       {children}
       <div className="scene">
         <div className="quake">
-          <Room opening={opening} n={hidden.length} cash={sold} />
+          <Room opening={opening} mood={mood} sold={sold} stamped={stage === "stamped"} />
           <button className="days" onClick={pick} tabIndex={-1} aria-hidden="true" />
           <p className="bubble" aria-hidden="true" key={customer}>
             {customer}
@@ -215,7 +214,7 @@ export default function SellIt({ game, children }: { game: SellerGame; children?
                 <small>JimatProof</small>
                 {VERDICT_LABEL.too_early}
               </p>
-              <Stamper />
+              <img className="stamper" src={pic("stamp")} alt="" draggable={false} />
             </div>
           )}
         </div>
@@ -304,14 +303,3 @@ const Unrolled = ({ hidden }: { hidden: number[] }) =>
       </div>
     </div>
   );
-
-const Stamper = () => (
-  <svg className="stamper" viewBox="0 0 160 150" aria-hidden="true">
-    <ellipse cx="80" cy="26" rx="27" ry="24" fill="#7e4724" />
-    <ellipse cx="72" cy="18" rx="10" ry="7" fill="#b8753f" />
-    <path d="M69 46h22l6 48H63z" fill="#9a5a30" />
-    <rect x="14" y="92" width="132" height="34" rx="9" fill="#7e4724" />
-    <rect x="14" y="92" width="132" height="10" rx="5" fill="#9a5a30" />
-    <rect x="20" y="126" width="120" height="13" rx="3" fill="#c8321f" />
-  </svg>
-);
