@@ -37,7 +37,7 @@ export default function Home({ rounds, days, week, run, aiOn }: HomeProps) {
         <SpotTheSaving rounds={rounds} />
 
         <section>
-          <h2>Nobody changed the machine for {days} days. False savings found:</h2>
+          <h2>No change on record in {days} days. False savings found:</h2>
           <div className="two">
             <div>
               <b className="bad-t">
@@ -93,7 +93,7 @@ export default function Home({ rounds, days, week, run, aiOn }: HomeProps) {
         </section>
 
         <p className="limit">
-          <b>The limit:</b> it has not judged a real saving yet. Nobody has changed this air conditioner.
+          <b>The limit:</b> it has not judged a real saving yet. No change to this air conditioner is on record.
         </p>
         <p className="links">
           <a href="/details">Details and evidence</a> <a href="/teach">For teachers</a>

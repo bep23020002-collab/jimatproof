@@ -4,7 +4,7 @@
 
 **"It used 46% less electricity." The owner had changed nothing.** That is three real days of one air conditioner against the three days before.
 
-**29 days, nothing changed, each week against the week before: the total looked like a saving of 10% or more in 6 of 16 overlapping comparisons. JimatProof: 0.** It does not call luck a saving, and it says so when it cannot judge. The 16 overlap: 29 days hold about two separate pairs of weeks. No real change has been made on this unit yet, so every "cut" below is simulated by code.
+**29 days, no change on record, each week against the week before: the total looked like a saving of 10% or more in 6 of 16 overlapping comparisons. JimatProof: 0.** It does not call luck a saving, and it says so when it cannot judge. The 16 overlap: 29 days hold about two separate pairs of weeks. No change to this unit is on record yet, so every "cut" below is simulated by code.
 
 *Jimat* means "save" in Malay. JimatProof is an AI agent on a real ESP32 power meter that asks one question: did the change work, or did you just use it less? Type what someone told you ("this plug cut its power by 30%"), Gemini picks the right test, code runs it on the meter's readings, and the meter decides.
 
@@ -12,7 +12,7 @@ The meter (GridGuard: ESP32-WROOM-32 + PZEM-004T) is on the shared living-room a
 
 | Week against week | Total electricity | JimatProof |
 |---|---|---|
-| **29 days (24 Nov to 22 Dec), nothing changed:** false savings | 6 of 16 | **0 of 16** |
+| **29 days (24 Nov to 22 Dec), no change on record:** false savings | 6 of 16 | **0 of 16** |
 | 20% less power, put in by code: seen | 13 of 16 | **16 of 16** |
 | **18 older days, in September:** false savings | 2 of 5 | **0 of 5** |
 | 20% less power, put in by code: seen | 4 of 5 | **5 of 5** |

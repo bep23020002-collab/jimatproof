@@ -116,14 +116,14 @@ export default function Dashboard({ state, run }: { state: AppState; run: TryRes
       return {
         cls: "wait",
         tag: "Monitoring",
-        big: "My notes said it runs only at night. The agent saw daytime use and asked, and I found that I had described another unit. Nothing was changed here, so it claims no saving.",
+        big: "My notes said it runs only at night. The agent saw daytime use and asked, and I found that I had described another unit. No change is on record here, so it claims no saving.",
         sub: `${facts.billing.applianceMonthKwh} kWh a month on the shared living-room air conditioner, paid by the landlord.${
           state.earlier
-            ? ` Tested at ${state.earlier.everyTime.week.tests} moments when nothing had changed (they share most of their days), JimatProof called ${state.earlier.everyTime.week.falseSavings || "none"} of them a saving.`
+            ? ` Tested at ${state.earlier.everyTime.week.tests} moments with no change on record (they share most of their days), JimatProof called ${state.earlier.everyTime.week.falseSavings || "none"} of them a saving.`
             : state.validation.power?.daysNeeded
             ? ` With ${state.validation.power.daysNeeded} days of normal use, the checker catches a ${state.validation.power.cutPct}% cut ${Math.round((state.validation.power.points.find((x) => x.days === state.validation.power!.daysNeeded)?.rate ?? 0) * 100)}% of the time (weeks rebuilt from ${state.validation.power.realDays} real days).`
             : ""
-        } No change was made, so nothing is claimed.`,
+        } No change is on record, so nothing is claimed.`,
       };
     if (!plan) return { cls: "wait", tag: "Measuring", big: `Learning the normal pattern: ${dayStats.length} meter day${dayStats.length === 1 ? "" : "s"} recorded`, sub: "The agent proposes one change once it has seen normal days. Nothing changes without your approval." };
     if (!plan.approvedAt) return { cls: "wait", tag: "Proposed", big: plan.output.action, sub: "Waiting for the owner's approval." };
@@ -228,7 +228,7 @@ export default function Dashboard({ state, run }: { state: AppState; run: TryRes
             <b>What it would check</b>
             <span>
               {plan ? plan.output.action : "One change, once it has seen normal days."} Any change is checked use by use against the same outdoor temperature — and the
-              checker is tested on days when nothing changed.
+              checker is tested on days with no change on record.
             </span>
           </div>
         </div>
@@ -1035,7 +1035,7 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
           </span>
           <p style={{ margin: "6px 0" }}>
             <b>
-              Tested at {earlier.everyTime.week.tests} different moments when nothing had changed: {earlier.everyTime.week.falseSavings} were called a saving.
+              Tested at {earlier.everyTime.week.tests} different moments with no change on record: {earlier.everyTime.week.falseSavings} were called a saving.
             </b>{" "}
             That is with a week or more on each side. The table shows how often a shorter or longer test of the daytime alone catches a cut.
           </p>
@@ -1046,7 +1046,7 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
                   <th>Days of normal use (weeks rebuilt from {earlier.checker.power20.realDays} real days)</th>
                   <th className="r">Catches a 20% cut</th>
                   <th className="r">Catches a 10% cut</th>
-                  <th className="r">False saving when nothing changed</th>
+                  <th className="r">False saving, no change on record</th>
                 </tr>
               </thead>
               <tbody>
@@ -1081,7 +1081,7 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
                     With {v.power.daysNeeded} days of normal use it catches a {v.power.cutPct}% cut{" "}
                     {Math.round((v.power.points.find((p) => p.days === v.power!.daysNeeded)?.rate ?? 0) * 100)}% of the time
                   </b>
-                  , and calls a saving when nothing changed in {Math.round((v.power.points.find((p) => p.days === v.power!.daysNeeded)?.falseRate ?? 0) * 100)}% of
+                  , and calls a saving with no change on record in {Math.round((v.power.points.find((p) => p.days === v.power!.daysNeeded)?.falseRate ?? 0) * 100)}% of
                   weeks.
                 </>
               ) : (
@@ -1097,7 +1097,7 @@ function ValidationPanel({ v, earlier }: { v: Validation; earlier: EarlierSummar
                 <tr>
                   <th>Days of data (rebuilt from {v.power.realDays} real days)</th>
                   <th className="r">Catches a {v.power.cutPct}% cut</th>
-                  <th className="r">False saving when nothing changed</th>
+                  <th className="r">False saving, no change on record</th>
                 </tr>
               </thead>
               <tbody>

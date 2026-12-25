@@ -23,8 +23,8 @@ const drop = (r: Round) => Math.abs(Math.round(r.usePct ?? 0));
 function result(r: Round, a: Vote): string {
   if (r.truth === "cut") return `The machine got better: a ${r.cutPct}% cut, simulated on real readings.`;
   const n = r.days === 1 ? "One day is" : `${r.days} days are`;
-  if (r.days < 7) return a === "early" ? `${n} too few to tell.` : a === "luck" ? `It is true, but ${r.days === 1 ? "one day" : `${r.days} days`} cannot show it.` : `Nobody changed anything. And ${n.toLowerCase()} too few to tell.`;
-  return "Nobody changed anything. People just used it less.";
+  if (r.days < 7) return a === "early" ? `${n} too few to tell.` : a === "luck" ? `It is true, but ${r.days === 1 ? "one day" : `${r.days} days`} cannot show it.` : `No change on record. And ${n.toLowerCase()} too few to tell.`;
+  return "No change on record. People just used it less.";
 }
 
 function why(r: Round): { text: string; checker: string } {
@@ -261,11 +261,11 @@ export function MethodBars({ audit, everyTime, pauses, totalDays, heldOut, other
     <>
       <div className="methods">
         <div className="card">
-          <b>Nothing changed. Who “finds” a saving?</b>
+          <b>No change on record. Who “finds” a saving?</b>
           <Bar name="Total electricity" n={week.plainFalse} of={week.comparisons} cls="bad" />
           <Bar name="JimatProof" n={week.checkerFalse} of={week.comparisons} cls="good" />
           <p className="muted">
-            {totalDays} days of real readings. Each week is compared with the week before, so the {week.comparisons} overlap (about two separate pairs of weeks). “A saving” means at least 10% less. I changed nothing, but a housemate could have moved the thermostat without telling me. JimatProof has not judged a real saving yet: nobody has changed this machine.
+            {totalDays} days of real readings. Each week is compared with the week before, so the {week.comparisons} overlap (about two separate pairs of weeks). “A saving” means at least 10% less. I changed nothing, but a housemate could have moved the thermostat without telling me. JimatProof has not judged a real saving yet: no change to this machine is on record.
           </p>
         </div>
         <div className="card">

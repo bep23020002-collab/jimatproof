@@ -323,7 +323,7 @@ export default function TryIt({ sampleDays, earlier, switchTest, landlordRm, aiO
                       <tr>
                         <th>Days of data (rebuilt from {power.realDays} real days)</th>
                         <th className="r">Catches a {power.cutPct}% cut</th>
-                        {power.points[0].falseRate !== null && <th className="r">False saving when nothing changed</th>}
+                        {power.points[0].falseRate !== null && <th className="r">False saving, no change on record</th>}
                       </tr>
                     </thead>
                     <tbody>
