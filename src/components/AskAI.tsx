@@ -133,6 +133,7 @@ export default function AskAI({ input, sample, aiOn, run, first }: { input: Clai
                 </p>
               )}
               <p className="explain">{r.answer.explanation}</p>
+              {r.info && <p>{r.info}</p>}
               {!r.verdict && r.answer.basedOn === "none" && <p className="muted">A meter can&apos;t test this.</p>}
               <p className="muted" style={{ margin: "4px 0" }}>
                 Next: {r.answer.nextStep}

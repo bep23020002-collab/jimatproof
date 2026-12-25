@@ -1,3 +1,4 @@
+import { withoutGemini } from "@/lib/agent/tryAgent";
 import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { kindMismatch, parseTryInput, readChange, readHours, changeWithoutDate, otherMachine, runTryAgent } from "@/lib/agent/tryAgent";
@@ -295,5 +296,24 @@ describe("claims the test does not support, and a change with no date", () => {
     expect(changeWithoutDate("My aircon uses less electricity since I cleaned it last week")).toBe(true);
     expect(changeWithoutDate("The technician serviced it last Monday and says it now saves me a third on electricity")).toBe(true);
     for (const x of ["It mostly runs in the evening", "My uncle likes it", "The kids leave it on all night while they sleep"]) expect(changeWithoutDate(x)).toBe(false);
+  });
+});
+
+import everyday from "./fixtures/everyday-claims.json";
+import { isGadget } from "@/lib/claims";
+describe("everyday sentences, read by code when the AI is not available", () => {
+  const f = JSON.parse(fs.readFileSync("data/earlier-readings-summary.json", "utf8"));
+  const long = { changes: f.changes, provable: f.provable, record: f.record, days: f.days, timeSeen: f.audit.seenByMetric.minutes };
+  const day = Date.parse("2026-12-20T10:00:00+08:00");
+  const input = { ...f.record, uses: [{ start: day, end: day + 3_600_000, day: "2026-12-20", minutes: 60, onMinutes: 60, runs: 1, kwh: 0.88, avgW: 880, tempC: 30, rainMm: 0 }] };
+  it.each(everyday.claims as [string, string][])("%s -> %s", (q, want) => {
+    const r = withoutGemini(input as never, q, "x", long as never);
+    const got = r.verdict ? "verdict" : r.needsDate ? "date" : /^This sample is/.test(r.info ?? "") ? "other" : r.info ? "gadget" : "none";
+    expect(got).toBe(want);
+  });
+  it("a dated claim about a plug is tested as power, however it is put; a smart plug is a meter", () => {
+    expect(withoutGemini(input as never, "The seller says this plug I fitted on 14 Dec saves 30% electricity.", "x", long as never).verdict).toBe("false");
+    expect(isGadget("My smart plug says it uses 20% less since 10 Dec")).toBe(false);
+    expect(isGadget("The device mostly runs at night")).toBe(false);
   });
 });

@@ -3,7 +3,7 @@
 // come from code; Gemini only picks the check, fills in its parameters and writes the words, and
 // its words must pass the number guard.
 
-import { type ChangeAbout, type ChangeFacts, type ClaimInput, type ClaimResult, type ShareKind, type Verdict, changeAbout, changeFacts, deniesChange, isGadget, fromTable, judgeChange, judgeNotPower, noteHour, claimHotter, claimInverter, claimNightOnly, claimTimeShare } from "../claims";
+import { type ChangeAbout, type ChangeFacts, type ClaimInput, type ClaimResult, type ShareKind, type Verdict, changeAbout, changeFacts, deniesChange, isGadget, saysLower, fromTable, judgeChange, judgeNotPower, noteHour, claimHotter, claimInverter, claimNightOnly, claimTimeShare } from "../claims";
 import { type EarlierSummary, proofFor } from "../earlier";
 import { powerCurve } from "../validate";
 import { type FunctionDeclaration, type ToolCallTrace, geminiConfigured, runAgent } from "./gemini";
@@ -239,6 +239,10 @@ No claim was typed. Read this meter for a non-engineer:
     if (!g.ok && checkObject(rest, known).ok && check) answer.nextStep = safeStep; // only the suggestion had a made-up number
     else if (!g.ok)
       return { source: "code-only", question: q, answer: null, verdict: check?.verdict ?? null, check, model, trace, rejected: answer, reason: `Number guard rejected figures not in the code's results: ${g.unknown.join(", ")}`, at };
+    if (q && answer.basedOn === "none") {
+      const byCode = withoutGemini(a, q, "", long);
+      if (!byCode.verdict && (byCode.needsDate || byCode.info)) return { source: "gemini", question: q, answer, verdict: null, check: null, model, trace, at, needsDate: byCode.needsDate, info: byCode.info };
+    }
     const mismatch = kindMismatch(q, trace, answer.basedOn);
     if (mismatch) return { source: "code-only", question: q, answer: null, verdict: null, check: null, model, trace, rejected: answer, reason: mismatch, at };
     if (answer.basedOn !== "none" && answer.basedOn !== "days_to_prove" && !check)
@@ -328,13 +332,24 @@ export function otherMachine(question: string): string | null {
   return question.match(/\b(fridge|refrigerator|freezer|washing machine|washer|dryer|kettle|rice cooker|oven|microwave|tv|television|computer|laptop|lamps?|lights?|bulbs?|water heater|shower|fan(?! speed))\b/i)?.[0].toLowerCase() ?? null;
 }
 
-/** "It uses less since I cleaned it last week": a change with an effect, but no date the readings can be split at. */
+/**
+ * "It uses less since I cleaned it last week", "it halved my bill": something is said to be lower, but there is no date the
+ * readings can be split at, so the page asks for one. Not for questions that want advice, for two habits compared ("cheaper
+ * than turning it off"), or for one time of day against another.
+ */
 export function changeWithoutDate(question: string): boolean {
-  return (
-    /\b(since|clean(ed|ing)|fitt(ed|ing)|install(ed|ing)|replac(ed|ing)|servic(ed|ing)|repair(ed|ing)|fix(ed|ing)|plugged|bought|switched|new (filter|remote|thermostat|unit|aircon|air ?conditioner|gadget|timer|plug))\b/i.test(question) &&
-    /\b(less|sav(e|es|ed|ing)|cut|cuts|lower|cheaper|half|third|quarter|reduc\w*|drop\w*|efficient)\b|%/i.test(question)
-  );
+  if (!saysLower(question)) return false;
+  if (/^\s*(how|what|which|why|when|where|who|should|can (i|we|you))\b/i.test(question) || /\bthan (turning|switching|leaving|running|using|keeping)\b/i.test(question)) return false;
+  const changed = /\b(since|after|now|clean\w*|fitt?(ed|ing)?|install\w*|replac\w*|servic\w*|repair\w*|fix\w*|bought|switched|changed|set(ting)?|new|timers?|filters?|curtains?|thermostat)\b/i.test(question);
+  if (/\b(mornings?|afternoons?|evenings?|nights?|midnight|daytime|weekends?|weekdays?)\b/i.test(question) && !changed) return false;
+  // A general question or a condition ("Is it cheaper to leave it on?", "less when it rains") is not about a change.
+  if (/^\s*(is|are|do|does|did|will|would)\b/i.test(question) && !changed) return false;
+  if (/\b(when|if|while)\b/i.test(question) && !changed) return false;
+  return changed || /\b(it|electric(ity)?|energy|power|bills?|kwh|watts?|consum\w+|usage|air ?con\w*|air[- ]?conditioners?|a\/?c)\b/i.test(question);
 }
+
+const GADGET_INFO =
+  "Nobody measured that device here, so there is no True or False. What is known: Malaysia's Energy Commission says it has never approved an energy-saving device. When the UK consumer group Which? tested eight plug-in ones in 2025, it found no evidence that they worked. When UTeM researchers tested one that was advertised to save 15% to 40%, they put the saving at about 3%. To check yours, you need power readings from the same machine: a week before and a week after.";
 
 /** With Gemini busy, capped or missing, code can still read the simplest claims. No AI words, and the page says so. */
 export function withoutGemini(a: ClaimInput, question: string | null, reason: string, long?: LongRecord): TryResult {
@@ -343,19 +358,14 @@ export function withoutGemini(a: ClaimInput, question: string | null, reason: st
   if (!question || a.uses.length === 0) return none;
   const change = readChange(question, long ? Date.parse(`${long.days.last}T23:59:00+08:00`) : Math.max(...a.uses.map((u) => u.end)));
   const hours = readHours(question);
+  // The question most visitors really have. Without a date no test can answer it, so say what is known and what would.
+  if (!change && isGadget(question)) return { ...none, info: GADGET_INFO };
   const other = long ? otherMachine(question) : null;
   if (other) return { ...none, info: `This sample is an air conditioner, so it has no answer about your ${other}. To check that, load a file from a meter on it.` };
   const run = (name: TryTool, args: Record<string, unknown>) => tools(a, long, question).find((t) => t.decl.name === name)!.run(args) as ClaimResult;
-  const check = change ? run("check_change", { at: change.at, claimedPct: change.claimedPct ?? undefined }) : /\binverter\b/i.test(question) ? run("check_inverter", {}) : /\b(hotter|hot days?|warmer)\b/i.test(question) ? run("check_hotter", {}) : hours ? run("check_time_share", { ...hours }) : null;
+  const check = change ? run("check_change", { at: change.at, claimedPct: change.claimedPct ?? undefined }) : /\binverter\b/i.test(question) && !saysLower(question) ? run("check_inverter", {}) : /\b(hotter|hot days?|warmer)\b/i.test(question) ? run("check_hotter", {}) : hours ? run("check_time_share", { ...hours }) : null;
   if (check && change && deniesChange(question)) return { ...none, info: `Your sentence says that it did not change. The test only checks claims that something got lower, so there is no True or False. What the meter saw: ${check.evidence}` };
-  // The question most visitors really have. No test here can answer it, so say what is known and what would.
-  const gadget = /\b(savers?|saving (device|gadget|plug|box)|energy[- ]sav\w*|gadgets?|stabili[sz]ers?)\b/i.test(question);
-  if (!check && gadget)
-    return {
-      ...none,
-      info: "Nobody measured your gadget, so there is no answer about it here. What is known: Malaysia's Energy Commission says it has never approved an energy-saving device, and when UTeM researchers tested a plug-in one, they put the saving at about 3%, far from the 15% to 40% advertised. To test yours, you need power readings from the same appliance: a week before and a week after.",
-    };
-  if (!check && changeWithoutDate(question)) return { ...none, needsDate: true, info: "When was it changed? The test compares the readings before and after that day." };
+  if (!check && changeWithoutDate(question)) return { ...none, needsDate: true, info: "From which day? The test compares the readings before and after a change, so it needs the date." };
   return check ? { ...none, verdict: check.verdict, check, pickedByCode: true } : none;
 }
 

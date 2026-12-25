@@ -282,10 +282,31 @@ const TIME_WORDS = /\b(timers?|schedules?|scheduled|(switch|turn)(es|ed|ing)?( \
 const SETTING_WORDS = /\b(thermostat|set ?point|temperature|(eco|sleep) mode|set(ting)? (it |the \w+ )?(to|at) \d{2}|\d{2} ?(°|degrees?\b|deg\b|c\b)|degrees? (warmer|cooler|higher|lower))|°c/i;
 const TOTAL_WORDS = /\b(sav(e|es|ed|ing|ings)|bills?|ringgit|costs?|money|kwh|electricity|energy|usage|total|units|uses? less|used less)\b|\bRM ?\d/i;
 
-/** A plug-in "saver" can only save by making the machine draw less power, so its claim is testable even when it is put as "saves 30% electricity". */
-const GADGET_WORDS = /\b((power|energy|electricity)[- ]?(savers?|saving (device|plug|box|gadget)s?)|savers?|plug-in (device|box|gadget))\b/i;
+/** Something is said to get lower: electricity, a bill, power. */
+const LOWER_WORDS = /\b(less|sav(e|es|ed|er|ing|ings)|cuts?|cutting|slash(es|ed)?|lower(s|ed|ing)?|cheaper|half|halve[sd]?|halving|third|quarter|reduc(e|es|ed|ing|tion)|drop(s|ped)?|fell|fallen|(went|gone|goes|going|came|comes) down|more efficient)\b|\d ?% off\b/i;
+export function saysLower(question: string): boolean {
+  return LOWER_WORDS.test(question);
+}
+
+/** A plug-in "saver" by name. */
+const SAVER_WORDS = /\b(savers?|(power|energy|electricity|electric|bill)[- ]?saving (device|plug|box|gadget|card|unit|sticker|chip)s?|power factor (correct\w+|device|box)|voltage (stabili[sz]er|optimi[sz]er)|stabili[sz]ers?|gadgets?|eco ?plugs?|penjimat|alat jimat|kotak jimat)\b/i;
+/** Words that also have other meanings ("the device mostly runs at night", a smart plug that measures): a saver only when something is said to get lower. */
+const PLUG_WORDS = /(?<!\bsmart )\b(plugs?|devices?|boxe?s?|stickers?)\b(?! (shows?|measures?|reads?|records?|logs?)\b)/i;
+/** Somebody is selling something. */
+const SELLER_WORDS = /\b(sellers?|salesm[ae]n|sales(person|people|lady|guy)|shops?|ads?|adverts?|advertis\w+|promot\w+|tiktok|shopee|lazada|online)\b/i;
+/** What a seller may also sell or do, and what is not plugged in between: those claims are about a change to the machine. */
+const REAL_CHANGE_WORDS = /\b(air ?con\w*|air[- ]?conditioners?|a\/?c|unit|inverter|compressor|filters?|gas|refill|cleaning|clean(ed)?|servic\w+|repair\w*|timers?|thermostats?|curtains?|insulation|fridge|refrigerator|fans?|lights?|bulbs?|led)\b/i;
+
+/**
+ * Is the claim about a plug-in "saver"? Such a device can only save by making the machine draw less power, so with a date
+ * the claim is testable even when it is put as "saves 30% electricity".
+ */
 export function isGadget(question: string | null): boolean {
-  return Boolean(question && GADGET_WORDS.test(question));
+  if (!question) return false;
+  if (SAVER_WORDS.test(question)) return true;
+  if (PLUG_WORDS.test(question) && /\b(works?|working|nothing|scam|fake|useless|legit)\b/i.test(question)) return true;
+  if (!LOWER_WORDS.test(question)) return false;
+  return PLUG_WORDS.test(question) || (SELLER_WORDS.test(question) && !REAL_CHANGE_WORDS.test(question));
 }
 
 /**
@@ -297,7 +318,7 @@ export function changeAbout(question: string | null): ChangeAbout | null {
   if (!question) return null;
   if (TIME_WORDS.test(question)) return "running_time";
   if (SETTING_WORDS.test(question)) return "thermostat_setting";
-  if (GADGET_WORDS.test(question) || POWER_WORDS.test(question)) return "power";
+  if (isGadget(question) || POWER_WORDS.test(question)) return "power";
   return TOTAL_WORDS.test(question) ? "bill_or_total" : null;
 }
 
